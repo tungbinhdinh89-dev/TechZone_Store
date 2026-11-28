@@ -380,6 +380,25 @@ export const api = {
     return result.path
   },
 
+  async uploadAvatar(file: File) {
+    if (!memory.csrfToken) await refresh()
+    const form = new FormData()
+    form.append("image", file)
+    const result = await request<{path: string; csrfToken: string}>("/api/store/avatar-upload", {
+      method: "POST",
+      headers: { "X-CSRF-Token": memory.csrfToken },
+      body: form,
+    })
+    generation += 1
+    pending = null
+    publish({ ...memory, csrfToken: result.csrfToken,
+      users: memory.users.map(user => user.id === memory.session ? { ...user, avatar: result.path } : user),
+      revision: memory.revision + 1,
+    })
+    try { await refresh() } catch { throw new Error("Đã lưu ảnh đại diện nhưng chưa tải lại dữ liệu. Vui lòng tải lại trang.") }
+    return result.path
+  },
+
   async list<T,>(
     resource: string,
     parameters: Record<string, string | number | undefined> = {},

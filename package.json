@@ -24,6 +24,7 @@
     "backend:test": "node scripts/backend.mjs test",
     "backend:test-db": "node scripts/backend.mjs test-db",
     "backend:test-http": "node backend/tests/http.mjs",
+    "backend:test-avatar": "node backend/tests/avatar-http.mjs",
     "backend:lint": "node scripts/backend.mjs lint",
     "dev:backend": "node scripts/backend.mjs serve"
   },

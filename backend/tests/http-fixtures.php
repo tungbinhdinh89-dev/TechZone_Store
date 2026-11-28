@@ -13,7 +13,16 @@ $token=$argv[2]??'';
 if(!preg_match('/^[a-f0-9]{16}$/D',$token))throw new RuntimeException('Invalid fixture token.');
 $pdo=Database::connect($config);$app=new Application($pdo);
 $prefix='it-'.$token.'-';
-if(($argv[1]??'')==='setup'){
+if(($argv[1]??'')==='avatar-images'){
+    $result=[];
+    foreach(['png','jpg','webp','wide'] as $format){
+        $image=imagecreatetruecolor($format==='wide'?2049:2,2);
+        ob_start();
+        match($format){'jpg'=>imagejpeg($image), 'webp'=>imagewebp($image), default=>imagepng($image)};
+        $result[$format]=base64_encode(ob_get_clean());imagedestroy($image);
+    }
+    echo json_encode($result,JSON_THROW_ON_ERROR);
+}elseif(($argv[1]??'')==='setup'){
     (new Migrator($pdo,dirname(__DIR__).'/database/migrations'))->run();
     $users=new UserRepository($pdo);
     $seedUser=$users->byEmail('seed-owner@example.invalid');
@@ -25,10 +34,16 @@ if(($argv[1]??'')==='setup'){
     $app->catalog->save(['id'=>'','name'=>$name,'brand'=>'Integration','category'=>$app->catalog->categories()[0]['id'],'price'=>'100000.00','oldPrice'=>'120000.00','stock'=>5,'image'=>'/assets/images/cpu-intel.webp','specs'=>['Integration fixture'],'featured'=>true]);
     $product=$app->catalog->listing(['q'=>$name])['items'][0];
     echo json_encode(['email'=>$email,'password'=>$password,'adminId'=>$admin,'product'=>$product,'shipping'=>$app->site->shipping()],JSON_THROW_ON_ERROR);
+}elseif(in_array($argv[1]??'',['avatar-fail-on','avatar-fail-off'],true)){
+    $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
+    if ($argv[1]==='avatar-fail-on') $pdo->exec("CREATE TRIGGER avatar_fail_$token BEFORE UPDATE ON users FOR EACH ROW BEGIN IF NEW.email = '{$prefix}member@example.invalid' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Avatar test write failure'; END IF; END");
 }elseif(($argv[1]??'')==='cleanup'){
+    $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
     $q=$pdo->prepare('SELECT id FROM users WHERE email LIKE ?');$q->execute([$prefix.'%@example.invalid']);$ids=$q->fetchAll(PDO::FETCH_COLUMN);
     if($ids!==[]){
         $marks=implode(',',array_fill(0,count($ids),'?'));
+        $avatars=$pdo->prepare('SELECT avatar_path FROM users WHERE id IN ('.$marks.')');$avatars->execute($ids);
+        foreach($avatars->fetchAll(PDO::FETCH_COLUMN) as $path) \App\Support\Uploader::deleteAvatar($path ?: null);
         $pdo->prepare('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE user_id IN ('.$marks.'))')->execute($ids);
         $pdo->prepare('DELETE FROM orders WHERE user_id IN ('.$marks.')')->execute($ids);
         $pdo->prepare('DELETE FROM cart_items WHERE cart_id IN (SELECT id FROM carts WHERE user_id IN ('.$marks.'))')->execute($ids);

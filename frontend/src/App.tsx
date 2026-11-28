@@ -25,6 +25,7 @@ import {
   LogOut,
 } from "lucide-react"
 import ShopProvider from "./context"
+import UserAvatar from "./UserAvatar"
 import { useShop } from "./shop-context"
 import { api } from "./service"
 import { money } from "./data"
@@ -128,7 +129,7 @@ function Header({ route }: { route: string }) {
                 }
               }}>
               <summary aria-label="Menu tài khoản">
-                <User size={25} strokeWidth={1.5} />
+                <UserAvatar user={user} />
                 <span>{user.name.split(" ").slice(-2).join(" ")}</span>
                 <ChevronDown size={14} />
               </summary>

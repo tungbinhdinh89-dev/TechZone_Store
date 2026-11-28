@@ -30,7 +30,7 @@ npm run dev:backend
 
 `backend:setup` tải PHP 8.3 NTS x64, Composer 2 và CA bundle vào `.tools/`, kiểm checksum; không sửa PATH/registry hay tạo Windows service. Cần Microsoft Visual C++ 2015–2022 x64 runtime. Máy hiện tại dùng PHP **8.3.36**. Scripts tự chọn PHP portable; đặt `PHP_BINARY` nếu cần dùng bản khác.
 
-Máy đã có PHP: cần **fileinfo, mbstring, PDO/PDO MySQL**, chạy `composer install --working-dir=backend`. Composer chỉ cung cấp PSR-4 autoload. Có thể dùng `php backend/console.php migrate` và các command trong console trực tiếp. Biến shell ưu tiên hơn `.env`; loader hỗ trợ KEY=value, quote, comment nguyên dòng, không interpolation.
+Máy đã có PHP: cần **fileinfo, mbstring, GD, PDO/PDO MySQL**, chạy `composer install --working-dir=backend`. Composer chỉ cung cấp PSR-4 autoload. Có thể dùng `php backend/console.php migrate` và các command trong console trực tiếp. Biến shell ưu tiên hơn `.env`; loader hỗ trợ KEY=value, quote, comment nguyên dòng, không interpolation.
 
 `backend:init` tạo DB ứng dụng và DB test nếu chưa có; không drop/truncate hoặc ghi đè `.env`. `backend:connection` chỉ đọc kết nối/version/bảng, không xuất credentials. `backend:migrate` áp dụng bảy migration có checksum; không sửa SQL đã áp dụng.
 
@@ -80,6 +80,20 @@ Cookie HttpOnly/SameSite Lax, đổi session ID khi login/logout; file session �
 - FE: Tài khoản → Thông tin cá nhân → Đổi mật khẩu; Admin → Tài khoản → Đặt lại mật khẩu. PHP Views tương ứng chưa nằm trong phạm vi tích hợp React này; ticket chưa được đánh dấu Done/đóng tự động.
 
 ## Ranh giới nghiệp vụ
+
+### Ticket #66 — ảnh đại diện của người dùng
+
+Tại **Tài khoản → Thông tin cá nhân → Ảnh đại diện**, chọn ảnh để xem trước, bấm Lưu hoặc Hủy. Chọn/hủy chưa gọi API. Avatar được dùng ở header, sidebar tài khoản và form hồ sơ; khi chưa có ảnh hoặc tải ảnh lỗi thì hiển thị icon mặc định. Không có PHP View hồ sơ riêng trong branch hiện tại; luồng này tích hợp React theo DB-03.
+
+`POST /api/store/avatar-upload`: multipart duy nhất trường `image`, cookie session cùng origin và header `X-CSRF-Token`. Không nhận user_id/path; user đích luôn lấy từ session, yêu cầu active. Guest/tài khoản khóa trả 401, CSRF sai 403, input/file sai 422, content type sai 415. Response `{success,data:{path,csrfToken},message,errors}`; snapshot/DTO user bổ sung `avatar` (chuỗi đường dẫn hoặc rỗng), không xuất hash. API avatar không cấp quyền admin-upload cho Member.
+
+Giới hạn đồng nhất client/server: JPG/JPEG, PNG, WebP, 1 byte–5 MB, mỗi chiều tối đa 2048 pixel. PHP kiểm MIME Fileinfo, đuôi file, kích thước thật và giải mã bằng **GD**, sau đó encode lại để bỏ metadata/payload nối đuôi. File tên random trong `backend/public/uploads/avatars/`; không nhận URL ngoài/SVG. Mỗi lần lưu có URL mới nên không dùng lại cache ảnh cũ.
+
+PHP cần bật `extension=gd` (Linux/macOS cài/bật GD cho PHP 8.3). `backend:setup` bật GD cho cả portable install mới/cũ; `backend:doctor` kiểm extension. Khi bật extension hoặc đổi php.ini cần **khởi động lại backend PHP**. Máy local hiện tại đã bật GD. Composer khai báo ext-gd; không có package/framework PHP mới, không cần migration vì users.avatar_path đã có.
+
+Upload xong, UserService khóa user trong transaction, kiểm lại active/credential version rồi mới cập nhật avatar_path. Nếu DB lỗi thì rollback và xóa file mới. Chỉ sau commit mới dọn ảnh cũ; chỉ xóa đường dẫn đúng dạng random trong uploads/avatars, không xóa static asset/file ngoài thư mục hoặc ảnh còn được user khác tham chiếu. Nếu kiểm tham chiếu/dọn ảnh cũ lỗi thì giữ ảnh cũ để xử lý sau và log thông báo chung; ảnh mới đã lưu vẫn hợp lệ.
+
+Evidence kỹ thuật #66: `npm run backend:test-avatar` pass 5 nhóm kịch bản trên DB `_test`: (1) Guest/CSRF/user_id giả/mượn admin-upload; (2) PNG/JPEG/WebP, đọc lại/login và thay ảnh cũ; (3) giả MIME/đuôi, ảnh hỏng, quá 5 MB/2048 px; (4) trigger giả lập lỗi DB xác nhận giữ ảnh cũ và dọn file mới; (5) user bị khóa và DTO không lộ hash. Fixtures/file được dọn sau kiểm tra. Test frontend xác nhận multipart chỉ gửi image, có CSRF và response refresh cũ không ghi đè avatar mới. Chưa ghi nhận ảnh chụp kiểm tra trình duyệt/mobile; cần người dùng review UI trước khi đóng ticket.
 
 `Application.php` wiring thủ công một PDO cho các module. `StoreController` parse request, gọi Service, trả Response; SQL trong Repository. Catalog sở hữu giá/tồn kho; Sales gọi CatalogService trong cùng transaction. Identity sở hữu user/session; Editorial lấy tên tác giả qua UserService. Guest cart theo PHP Session, Member cart/yêu thích theo MySQL.
 

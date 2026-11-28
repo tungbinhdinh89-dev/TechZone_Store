@@ -8,6 +8,7 @@ use App\Core\ApiException;
 use App\Core\Session;
 use App\Modules\User\Repositories\UserRepository;
 use App\Support\Input;
+use App\Support\Uploader;
 use PDO;
 use PDOException;
 
@@ -123,6 +124,33 @@ final readonly class UserService
         $this->users->profile((int) $user['id'], Input::text($data, 'name', 150, 2), $phone, Input::text($data, 'address', 2000));
     }
 
+    public function avatar(array $file): string
+    {
+        $user = $this->requireUser();
+        $path = Uploader::avatar($file);
+        try {
+            $this->pdo->beginTransaction();
+            $row = $this->users->find((int)$user['id'],true);
+            if (!$row || $row['status'] !== 'active'
+                || !hash_equals(hash('sha256',$row['password_hash']),$_SESSION['credential_version'] ?? '')) {
+                throw new ApiException('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.',401);
+            }
+            $old = $row['avatar_path'];
+            $this->users->avatar((int)$user['id'],$path);
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            Uploader::deleteAvatar($path);
+            throw $error;
+        }
+        // Cleanup is after commit; never roll back a successful upload because cleanup failed.
+        if ($old) {
+            try { if (!$this->users->avatarInUse($old)) Uploader::deleteAvatar($old); }
+            catch (\Throwable) { error_log('Avatar reference check failed; old image retained.'); }
+        }
+        return $path;
+    }
+
     public function listing(array $query): array
     {
         $this->requireAdmin();
@@ -174,6 +202,6 @@ final readonly class UserService
     {
         return ['id' => (string) $row['id'], 'name' => $row['full_name'], 'email' => $row['email'],
             'role' => strtoupper($row['role']), 'phone' => $row['phone'] ?? '', 'address' => $row['address'] ?? '',
-            'active' => $row['status'] === 'active'];
+            'active' => $row['status'] === 'active', 'avatar' => $row['avatar_path'] ?? ''];
     }
 }
