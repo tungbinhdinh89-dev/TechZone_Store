@@ -11,7 +11,7 @@ use InvalidArgumentException;
 
 final readonly class ProductController
 {
-    public function __construct(private ProductQueryService $products, private View $view)
+    public function __construct(private ProductQueryService $products, private View $view, private ?\App\Modules\Site\Services\SiteService $site=null)
     {
     }
 
@@ -45,6 +45,7 @@ final readonly class ProductController
         $content = $this->view->render($template, $data);
         return new Response($this->view->render('layouts/public', [
             'content' => $content, 'title' => $title,
+            'presentation' => $this->site?->presentation() ?? [],
             'description' => 'Máy tính và linh kiện chính hãng tại TechZone. Tìm sản phẩm, giá và thông số.',
         ]), $status);
     }

@@ -44,20 +44,16 @@ function useRoute() {
   return route
 }
 function Brand({ light = false }: { light?: boolean }) {
+  const p=useShop().db.presentation ?? {}
   return (
     <Button
       variant="subtle"
       className={`brand ${light ? "brand-light" : ""}`}
       onClick={() => go("/")}
-      aria-label="TechZone - Trang chủ"
+      aria-label={`${p['brand-name'] || 'Thương hiệu'} - Trang chủ`}
     >
-      <span className="brand-mark">
-        <Zap size={25} fill="currentColor" strokeWidth={1.5} />
-      </span>
-      <span>
-        tech<span className="brand-accent">zone</span>
-        <span className="brand-period">.</span>
-      </span>
+      {p['brand-logo'] && <img className="cms-brand-logo" src={p['brand-logo']} alt="" />}
+      <span>{p['brand-name'] || 'Thương hiệu'}</span>
     </Button>
   )
 }
@@ -72,8 +68,7 @@ function Header({ route }: { route: string }) {
   }, [route])
   const count = api.cart(db).reduce((n, i) => n + i.quantity, 0)
   const setting = (id: string, fallback: string) =>
-    db.content.settings.find((s) => s.id === id && s.status === "published")
-      ?.body ?? fallback
+    db.presentation?.[id] || fallback
   return (
     <header className="site-header">
       <div className="top-strip">
@@ -294,7 +289,7 @@ function Home() {
   const categories = db.categories
   const liked = api.favorites(db)
   const [tab, setTab] = useState("all")
-  const [slide, setSlide] = useState(0)
+  const presentation=db.presentation ?? {}
   const [seconds, setSeconds] = useState(
     () =>
       Math.max(
@@ -328,49 +323,25 @@ function Home() {
           <span className="tiny-dot" /> NÂNG CẤP CÔNG NGHỆ, NÂNG TẦM TRẢI NGHIỆM
         </span>
         <span>
-          Đồng hành cùng mọi đam mê của bạn <ArrowUpRight size={14} />
+          {presentation['home-intro'] || 'Nội dung giới thiệu đang cập nhật'} <ArrowUpRight size={14} />
         </span>
       </div>
       <section className="hero-layout" aria-label="Ưu đãi nổi bật">
         <aside className="hero-categories">
           <CategoryList />
         </aside>
-        <div className={`hero-banner hero-slide-${slide}`}>
+        <div className="hero-banner">
           <div className="hero-grid" />
           <div className="hero-copy">
             <span className="hero-eyebrow">
               <span />{" "}
-              {slide === 0
-                ? "PC GAMING THẾ HỆ MỚI"
-                : "SỨC MẠNH CHO NHÀ SÁNG TẠO"}
+              {presentation['hero-eyebrow']}
             </span>
             <div role="heading" aria-level={1} className="hero-title">
-              {slide === 0 ? (
-                <>
-                  Hiệu năng đỉnh cao.
-                  <br />
-                  <span>
-                    Bứt phá mọi
-                    <br />
-                    giới hạn.
-                  </span>
-                </>
-              ) : (
-                <>
-                  Kiến tạo ý tưởng.
-                  <br />
-                  <span>
-                    Làm chủ mọi
-                    <br />
-                    thử thách.
-                  </span>
-                </>
-              )}
+              {presentation['hero-title'] || 'Banner đang cập nhật'}
             </div>
             <p>
-              Cấu hình mạnh mẽ. Thiết kế ấn tượng.
-              <br />
-              Sẵn sàng cho mọi trận đấu.
+              {presentation['hero-description']}
             </p>
             <div className="hero-price">
               Chỉ từ{" "}
@@ -384,12 +355,12 @@ function Home() {
                 )}
               </strong>
             </div>
-            <Button
-              onClick={() => go("/products?category=pc")}
+            {presentation['hero-cta-url'] && presentation['hero-cta-label'] && <Button
+              onClick={() => go(presentation['hero-cta-url'])}
               iconEnd={<ArrowRight size={16} />}
             >
-              Khám phá ngay
-            </Button>
+              {presentation['hero-cta-label']}
+            </Button>}
             <div className="hero-logos">
               <span>
                 intel<span className="logo-reg">®</span>
@@ -402,25 +373,13 @@ function Home() {
               </span>
             </div>
           </div>
-          <img
+          {presentation['hero-image'] && <img
             className="hero-pc"
-            src="/images/hero-pc.webp"
-            alt="Máy tính gaming hiệu năng cao với hệ thống tản nhiệt và đèn RGB"
-          />
+            src={presentation['hero-image']}
+            alt={presentation['hero-title'] || 'Banner cửa hàng'}
+          />}
           <div className="hero-orbit" />
           <span className="hero-corner-label">POWERED BY PASSION.</span>
-          <div className="hero-pagination">
-            {[0, 1].map((s) => (
-              <IconButton
-                key={s}
-                aria-label={`Banner ${s + 1}`}
-                className={slide === s ? "selected" : ""}
-                variant="subtle"
-                onClick={() => setSlide(s)}
-                icon={<span />}
-              />
-            ))}
-          </div>
         </div>
         <div className="hero-promos">
           <div className="promo promo-gpu">
@@ -678,10 +637,10 @@ function Home() {
 }
 function Footer() {
   const { db, act } = useShop()
+  const brand=db.presentation?.['brand-name'] || 'Thương hiệu'
   const [email, setEmail] = useState("")
   const settings = (id: string, fallback: string) =>
-    db.content.settings.find((s) => s.id === id && s.status === "published")
-      ?.body ?? fallback
+    db.presentation?.[id] || fallback
   return (
     <footer>
       <div className="newsletter">
@@ -724,9 +683,7 @@ function Footer() {
         <div className="footer-brand">
           <Brand />
           <p>
-            Điểm đến công nghệ.
-            <br />
-            Đồng hành cùng mọi đam mê.
+            {db.presentation?.['home-intro'] || 'Nội dung giới thiệu đang cập nhật'}
           </p>
           <div className="footer-hotline">
             <Headphones size={24} />
@@ -738,8 +695,8 @@ function Footer() {
           <p>{settings("setting-hours", "Chưa cập nhật")}</p>
         </div>
         <div>
-          <strong>Về TechZone</strong>
-          <NavLink to="/about">Giới thiệu TechZone</NavLink>
+          <strong>Về {brand}</strong>
+          <NavLink to="/about">Giới thiệu {brand}</NavLink>
           <NavLink to="/news">Tin công nghệ</NavLink>
           <NavLink to="/services">Dịch vụ của chúng tôi</NavLink>
           <NavLink to="/contact">Liên hệ & góp ý</NavLink>
@@ -752,10 +709,10 @@ function Footer() {
           <NavLink to="/pricing">Bảng giá dịch vụ</NavLink>
         </div>
         <div>
-          <strong>Kết nối với TechZone</strong>
+          <strong>Kết nối với {brand}</strong>
           <p>
             <MapPin size={15} />{" "}
-            {db.content.company.find((c) => c.status === "published")?.extra ||
+            {db.presentation?.['setting-address'] ||
               "Địa chỉ đang được cập nhật"}
           </p>
           <p>
@@ -770,7 +727,7 @@ function Footer() {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© 2026 TechZone. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} {brand}. All rights reserved.</span>
         <span>Đồng hành cùng đam mê công nghệ</span>
         <NavLink to="/policies">Điều khoản & quyền riêng tư</NavLink>
       </div>

@@ -152,6 +152,7 @@ export type Metrics = {
 }
 
 export type Database = {
+  presentation?: Record<string,string>
   version: number
 
   categories: Category[]

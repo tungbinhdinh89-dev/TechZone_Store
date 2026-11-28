@@ -34,6 +34,23 @@ if(($argv[1]??'')==='avatar-images'){
     $app->catalog->save(['id'=>'','name'=>$name,'brand'=>'Integration','category'=>$app->catalog->categories()[0]['id'],'price'=>'100000.00','oldPrice'=>'120000.00','stock'=>5,'image'=>'/assets/images/cpu-intel.webp','specs'=>['Integration fixture'],'featured'=>true]);
     $product=$app->catalog->listing(['q'=>$name])['items'][0];
     echo json_encode(['email'=>$email,'password'=>$password,'adminId'=>$admin,'product'=>$product,'shipping'=>$app->site->shipping()],JSON_THROW_ON_ERROR);
+}elseif(($argv[1]??'')==='presentation-backup'){
+    $keys=array_keys(\App\Modules\Site\Services\PresentationFields::LIMITS);
+    $query=$pdo->prepare('SELECT setting_key,title,setting_value,status FROM site_settings WHERE setting_key IN ('.implode(',',array_fill(0,count($keys),'?')).')');$query->execute($keys);
+    echo json_encode($query->fetchAll(),JSON_THROW_ON_ERROR);
+}elseif(($argv[1]??'')==='presentation-restore'){
+    $rows=json_decode(file_get_contents('php://stdin'),true,64,JSON_THROW_ON_ERROR);
+    $keys=array_keys(\App\Modules\Site\Services\PresentationFields::LIMITS);
+    $pdo->beginTransaction();
+    try{
+        $pdo->prepare('DELETE FROM site_settings WHERE setting_key IN ('.implode(',',array_fill(0,count($keys),'?')).')')->execute($keys);
+        $insert=$pdo->prepare('INSERT INTO site_settings(setting_key,title,setting_value,status) VALUES(?,?,?,?)');
+        foreach($rows as $row){if(!in_array($row['setting_key'],$keys,true))throw new RuntimeException('Invalid restore key.');$insert->execute([$row['setting_key'],$row['title'],$row['setting_value'],$row['status']]);}
+        $pdo->commit();
+    }catch(Throwable $error){$pdo->rollBack();throw $error;}
+}elseif(($argv[1]??'')==='presentation-fail-on'){
+    $pdo->exec('DROP TRIGGER IF EXISTS presentation_fail_'.$token);
+    $pdo->exec("CREATE TRIGGER presentation_fail_$token BEFORE UPDATE ON site_settings FOR EACH ROW BEGIN IF NEW.setting_key='hero-title' AND NEW.setting_value='force-failure-$token' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Presentation test failure'; END IF; END");
 }elseif(($argv[1]??'')==='article-metadata'){
     $query=$pdo->prepare('SELECT a.summary,a.keywords,a.seo_title,a.meta_description,a.slug,a.published_at FROM articles a JOIN users u ON u.id=a.author_id WHERE u.email=? ORDER BY a.id');$query->execute([$prefix.'admin@example.invalid']);
     echo json_encode($query->fetchAll(),JSON_THROW_ON_ERROR);
@@ -51,6 +68,7 @@ if(($argv[1]??'')==='avatar-images'){
     $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
     if ($argv[1]==='avatar-fail-on') $pdo->exec("CREATE TRIGGER avatar_fail_$token BEFORE UPDATE ON users FOR EACH ROW BEGIN IF NEW.email = '{$prefix}member@example.invalid' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Avatar test write failure'; END IF; END");
 }elseif(($argv[1]??'')==='cleanup'){
+    $pdo->exec('DROP TRIGGER IF EXISTS presentation_fail_'.$token);
     $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
     $q=$pdo->prepare('SELECT id FROM users WHERE email LIKE ?');$q->execute([$prefix.'%@example.invalid']);$ids=$q->fetchAll(PDO::FETCH_COLUMN);
     if($ids!==[]){
