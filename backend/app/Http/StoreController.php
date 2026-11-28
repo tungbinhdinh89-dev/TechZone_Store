@@ -140,6 +140,10 @@ final readonly class StoreController
             case 'admin-category-save':$this->app->catalog->saveCategory($data);break;
             case 'admin-category-delete':$this->app->catalog->deleteCategory(Input::id($data['id']??null));break;
             case 'admin-user-toggle':$this->app->users->toggle(Input::id($data['id']??null));break;
+            case 'admin-user-save':$this->app->users->adminProfile($data);break;
+            case 'admin-user-delete':
+                if (array_diff(array_keys($data),['id']) !== []) throw new ApiException('Chỉ gửi mã tài khoản cần xóa.');
+                $this->app->users->delete(Input::id($data['id']??null));break;
             case 'admin-order-status':$this->app->orders->status($data);break;
             case 'admin-shipping':$this->app->site->saveShipping($data);break;
             case 'admin-content-save':$this->saveContent($data,(int)$actor['id']);break;

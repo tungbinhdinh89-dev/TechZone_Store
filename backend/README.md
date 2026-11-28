@@ -81,6 +81,18 @@ Cookie HttpOnly/SameSite Lax, đổi session ID khi login/logout; file session �
 
 ## Ranh giới nghiệp vụ
 
+### Ticket #67 — Admin sửa và xóa mềm thành viên
+
+Tại **Admin → Tài khoản**, có form Sửa tên/email/điện thoại/địa chỉ, xác nhận Xóa và bộ lọc active/locked/disabled cùng tìm kiếm/phân trang SQL. `disabled` hiển thị **Đã xóa**, phân biệt khóa tạm thời (`locked`); không có thao tác khôi phục trong phạm vi này. Bản ghi disabled không được sửa/mở khóa thông thường. Email cũ vẫn được giữ và không đăng ký trùng lại để tránh gán nhầm lịch sử tài khoản. Chỉ số thành viên loại trừ disabled.
+
+- `POST /api/store/admin-user-save`: JSON `{id,name,email,phone,address}`. Allowlist nghiêm ngặt; field role/password_hash/status hoặc field khác trả 422. Email phải unique (409 khi trùng), tên 2–150 ký tự, email tối đa 254, điện thoại tối đa 30 và đúng định dạng Việt Nam nếu nhập, địa chỉ tối đa 2000. Client cũng kiểm các ràng buộc này, giữ form khi lỗi.
+- `POST /api/store/admin-user-delete`: JSON duy nhất `{id}`; chuyển users.status sang disabled. Không DELETE user, orders/order_items và không sửa snapshot/thông tin nhận hàng lịch sử. Tài khoản đã xóa không đăng nhập được, session cũ bị từ chối ở request tiếp theo.
+- `GET /api/store/list/users?admin=1&status=active|locked|disabled&q=...&page=...`: lọc trạng thái, bổ sung DTO `status` (vẫn giữ `active` cho consumer cũ); không xuất hash.
+- Sửa/xóa yêu cầu Admin + CSRF; Guest 401, Member/sai CSRF 403, dữ liệu sai 422, trùng email/tự xóa/tài khoản đã xóa 409, không tìm thấy ID 404. Reset mật khẩu giữ endpoint cũ, không nhận password qua form sửa user.
+- Không tự khóa/xóa tài khoản hiện tại hoặc làm mất Admin active cuối cùng. Khóa toàn bộ Admin active theo thứ tự rồi khóa target, kiểm lại quyền actor trong transaction; sửa/khóa/xóa dùng cùng thứ tự khóa để xử lý thao tác đồng thời. Không cần migration vì status disabled đã có.
+
+Evidence kỹ thuật: `npm run backend:test-members` pass 4 nhóm trên DB `_test`, tự dọn fixture: quyền/CSRF/allowlist/validation và duplicate email không cập nhật một phần; sửa hồ sơ và email rồi đăng nhập lại; so sánh toàn bộ orders/order_items trước-sau sửa/xóa, chặn login/session/toggle khôi phục, lọc/phân trang và tự xóa; hai Admin đồng thời xóa nhau chỉ một thành công và còn một tài khoản active. UI hiện tích hợp React theo DB-03; chưa có ảnh kiểm tra trực quan desktop/mobile, cần review trước khi đóng ticket.
+
 ### Ticket #66 — ảnh đại diện của người dùng
 
 Tại **Tài khoản → Thông tin cá nhân → Ảnh đại diện**, chọn ảnh để xem trước, bấm Lưu hoặc Hủy. Chọn/hủy chưa gọi API. Avatar được dùng ở header, sidebar tài khoản và form hồ sơ; khi chưa có ảnh hoặc tải ảnh lỗi thì hiển thị icon mặc định. Không có PHP View hồ sơ riêng trong branch hiện tại; luồng này tích hợp React theo DB-03.

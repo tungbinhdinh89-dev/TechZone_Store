@@ -161,16 +161,54 @@ final readonly class UserService
 
     public function toggle(int $id): void
     {
+        $this->changeAccess($id,false);
+    }
+
+    public function delete(int $id): void
+    {
+        $this->changeAccess($id,true);
+    }
+
+    public function adminProfile(array $data): void
+    {
+        $this->requireAdmin();
+        if (array_diff(array_keys($data),['id','name','email','phone','address']) !== []) throw new ApiException('Chỉ được sửa tên, email, điện thoại và địa chỉ.');
+        $id = Input::id($data['id'] ?? null);
+        $name = Input::text($data,'name',150,2);
+        $email = Input::email($data);
+        $phone = Input::text($data,'phone',30);
+        $address = Input::text($data,'address',2000);
+        if ($phone !== '' && !preg_match('/^(0|\+84)[0-9]{9,10}$/D',preg_replace('/\s+/','',$phone))) throw new ApiException('Số điện thoại không hợp lệ.');
+        $this->pdo->beginTransaction();
+        try {
+            // Same lock order as disable/toggle: active admins, then target user.
+            $this->users->activeAdmins();
+            $this->requireAdmin();
+            $target = $this->users->find($id,true) ?? throw new ApiException('Không tìm thấy tài khoản.',404);
+            if ($target['status'] === 'disabled') throw new ApiException('Tài khoản đã xóa không thể chỉnh sửa.',409);
+            $this->users->adminProfile($id,$name,$email,$phone,$address);
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) throw new ApiException('Email này đã được sử dụng.',409);
+            throw $error;
+        }
+    }
+
+    private function changeAccess(int $id, bool $delete): void
+    {
         $actor = $this->requireAdmin();
-        if ((int) $actor['id'] === $id) throw new ApiException('Không thể khóa tài khoản đang đăng nhập.', 409);
+        if ((int) $actor['id'] === $id) throw new ApiException('Không thể khóa hoặc xóa tài khoản đang đăng nhập.', 409);
         $this->pdo->beginTransaction();
         try {
             $admins = $this->users->activeAdmins();
-            $user = $this->users->find($id) ?? throw new ApiException('Không tìm thấy tài khoản.', 404);
+            $this->requireAdmin();
+            $user = $this->users->find($id,true) ?? throw new ApiException('Không tìm thấy tài khoản.', 404);
+            if ($user['status'] === 'disabled') throw new ApiException('Tài khoản đã xóa; không thể sửa hoặc mở khóa.',409);
             if ($user['role'] === 'admin' && $user['status'] === 'active' && count($admins) <= 1) {
-                throw new ApiException('Không thể khóa quản trị viên cuối cùng.', 409);
+                throw new ApiException('Không thể khóa hoặc xóa quản trị viên cuối cùng.', 409);
             }
-            $this->users->toggle($id);
+            if ($delete) $this->users->disable($id); else $this->users->toggle($id);
             $this->pdo->commit();
         } catch (\Throwable $error) { $this->pdo->rollBack(); throw $error; }
     }
@@ -202,6 +240,6 @@ final readonly class UserService
     {
         return ['id' => (string) $row['id'], 'name' => $row['full_name'], 'email' => $row['email'],
             'role' => strtoupper($row['role']), 'phone' => $row['phone'] ?? '', 'address' => $row['address'] ?? '',
-            'active' => $row['status'] === 'active', 'avatar' => $row['avatar_path'] ?? ''];
+            'active' => $row['status'] === 'active', 'status' => $row['status'], 'avatar' => $row['avatar_path'] ?? ''];
     }
 }
