@@ -56,6 +56,7 @@ final readonly class StoreController
             'products'=>$this->app->catalog->get(Input::id($id),$admin),
             'articles'=>$this->app->articles->get(Input::id($id),$admin),
             'orders'=>$this->app->orders->get(Input::id($id),$admin),
+            'carts'=>$this->app->cart->detail(Input::id($id)),
             default=>throw new ApiException('Không tìm thấy dữ liệu.',404),
         });
     }
@@ -74,6 +75,7 @@ final readonly class StoreController
             'users'=>$this->users($query),
             'categories'=>$this->app->catalog->categoryListing($query),
             'orders'=>$this->app->orders->listing($query,$admin),
+            'carts'=>$this->app->cart->listing($query),
             'company','services','pricing','settings','media'=>$this->app->site->listing($resource,$query,$admin),
             default=>throw new ApiException('Không tìm thấy dữ liệu.',404),
         };
@@ -141,6 +143,7 @@ final readonly class StoreController
             case 'admin-category-delete':$this->app->catalog->deleteCategory(Input::id($data['id']??null));break;
             case 'admin-user-toggle':$this->app->users->toggle(Input::id($data['id']??null));break;
             case 'admin-user-save':$this->app->users->adminProfile($data);break;
+            case 'admin-cart-status':$this->app->cart->processing($data);break;
             case 'admin-user-delete':
                 if (array_diff(array_keys($data),['id']) !== []) throw new ApiException('Chỉ gửi mã tài khoản cần xóa.');
                 $this->app->users->delete(Input::id($data['id']??null));break;

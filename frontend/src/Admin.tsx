@@ -4,6 +4,7 @@ import RemotePager from "./RemotePager"
 import PasswordForm from "./PasswordForm"
 import MemberEditor from "./MemberEditor"
 import CategoryAdmin from "./CategoryAdmin"
+import CartAdmin from "./CartAdmin"
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "./tailadmin/Table"
 import {
   Button,
@@ -56,7 +57,7 @@ import {
 import { Empty, go, ProductImage, Title, categoryName } from "./ui"
 import { OrderCard } from "./StorePages"
 
-type Section = "dashboard" | "products" | "categories" | "orders" | "users" | CmsGroup
+type Section = "dashboard" | "products" | "categories" | "orders" | "carts" | "users" | CmsGroup
 const contentIcons = {
   articles: FileText,
   comments: MessageCircle,
@@ -1187,7 +1188,7 @@ export default function Admin({ route }: { route: string }) {
   const section: Section =
     initial &&
       (initial in cmsGroups ||
-        ["products", "categories", "orders", "users", "dashboard"].includes(initial))
+        ["products", "categories", "orders", "carts", "users", "dashboard"].includes(initial))
       ? initial
       : "dashboard"
   const [menu, setMenu] = useState(false)
@@ -1238,6 +1239,7 @@ export default function Admin({ route }: { route: string }) {
           { id: "products", label: "Sản phẩm", icon: Package },
           { id: "categories", label: "Danh mục", icon: LayoutGrid },
           { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
+          { id: "carts", label: "Giỏ hàng", icon: ShoppingCart },
           { id: "users", label: "Tài khoản", icon: Users },
         ].map(({ id, label, icon: Icon }) => (
           <Button
@@ -1311,6 +1313,7 @@ export default function Admin({ route }: { route: string }) {
                     products: "Sản phẩm",
                     categories: "Danh mục",
                     orders: "Đơn hàng",
+                    carts: "Giỏ hàng",
                     users: "Tài khoản",
                   }[(section as "dashboard")]}
             </strong>
@@ -1335,6 +1338,8 @@ export default function Admin({ route }: { route: string }) {
             <CategoryAdmin />
           ) : section === "orders" ? (
             <Orders />
+          ) : section === "carts" ? (
+            <CartAdmin />
           ) : section === "users" ? (
             <UsersPage />
           ) : (

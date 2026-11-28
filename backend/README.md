@@ -81,6 +81,20 @@ Cookie HttpOnly/SameSite Lax, đổi session ID khi login/logout; file session �
 
 ## Ranh giới nghiệp vụ
 
+### Ticket #69 — quản trị trạng thái giỏ hàng
+
+Migration mới **010_cart_processing.sql** thêm processing_status (default unprocessed cho giỏ cũ), processing_by, processing_updated_at, revision và index lọc trạng thái. Chạy `./scripts/update.ps1` (Bash: `bash ./scripts/update.sh`) trước khi dùng bản này; không sửa các migration đã apply. Không mất cart_items hoặc thay đổi giá/tồn kho khi backfill. Khi DDL lỗi có thể đã áp dụng một phần: sao lưu, kiểm tra schema/ledger rồi xử lý phần còn thiếu, không drop bảng/giỏ để chạy lại. Muốn quay về code cũ có thể giữ nguyên các cột bổ sung; không tự rollback bằng xóa dữ liệu.
+
+**Admin → Giỏ hàng** dùng bảng TailAdmin, có tìm theo mã giỏ/mã thành viên, lọc trạng thái và phân trang SQL; tên/email chủ giỏ lấy theo trang qua UserService (không truy vấn chéo bảng User trong CartRepository). Chi tiết chỉ đọc sản phẩm/SKU/số lượng/tồn kho/giá hiện tại và tạm tính; không tính thành giá chốt, không cho Admin sửa hàng hoặc checkout hộ. Chỉ quản lý giỏ Member đã lưu MySQL, không thu thập giỏ Guest từ session khác. Giỏ trống sau checkout vẫn xuất hiện và không được đánh dấu xử lý.
+
+- `GET /api/store/list/carts?q=...&status=...&page=...&perPage=...`: chỉ Admin, kể cả không gửi admin=1. DTO có id/userId/owner, lineCount/quantity, status, version, updatedAt, processedBy/processedAt; không đưa cart_admin vào snapshot public.
+- `GET /api/store/item/carts/{id}`: chỉ Admin, có owner/items/subtotal; khóa cart khi đọc header và dòng hàng để không trộn snapshot checkout đồng thời. Các thông tin Catalog/User lấy qua service đúng boundary.
+- `POST /api/store/admin-cart-status`: JSON duy nhất `{id,status,version}` + CSRF. Chuyển unprocessed → processing; processing → processed hoặc unprocessed; processed → unprocessed để mở lại. Enum sai 422, ID không tồn tại 404, version cũ/chuyển trạng thái sai/giỏ trống 409; Guest 401, Member/sai CSRF 403. UI có nút tải lại khi gặp xung đột.
+
+Chính sách trạng thái trên là quyết định triển khai, không phải enum do assignment quy định. Mỗi thay đổi trạng thái lưu actor/thời điểm và tăng version. Member sửa thực sự số lượng/nội dung giỏ (kể cả gộp Guest) reset unprocessed, xóa thông tin xử lý và tăng version; gửi lại cùng số lượng không reset. Checkout giữ khóa cart và transaction hiện có, xóa dòng hàng rồi reset trạng thái/version. Admin dùng cùng khóa + version nên request cũ không ghi đè thay đổi Member/checkout. Đánh dấu trạng thái không tạo đơn, không trừ/hoàn kho hoặc chỉnh snapshot đơn hàng.
+
+Evidence: `npm run backend:test-carts` pass 4 nhóm trên DB `_test`: phân trang/chi tiết và quyền/CSRF/enum/payload; lưu trạng thái và reset khi Member sửa, so sánh stock/orders không đổi; đua Member sửa với trạng thái và đua hai checkout với trạng thái (một đơn, trừ kho một lần); giỏ Guest và merge sau login. Migration áp dụng qua test fixture, fixture/file được dọn sau test. Chưa có ảnh review trực quan desktop/mobile; cần người dùng review màn hình trước khi đóng #69.
+
 ### Ticket #68 — metadata bài viết
 
 Admin → Tin tức bổ sung mô tả ngắn, từ khóa, tiêu đề SEO và mô tả SEO. Mô tả ngắn tách biệt nội dung bài, dùng ở danh sách/đầu bài viết. Form có nhãn/giới hạn và giữ dữ liệu khi lỗi; không thêm migration vì articles đã có đủ cột.

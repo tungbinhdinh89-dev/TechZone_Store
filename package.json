@@ -27,6 +27,7 @@
     "backend:test-avatar": "node backend/tests/avatar-http.mjs",
     "backend:test-members": "node backend/tests/member-http.mjs",
     "backend:test-articles": "node backend/tests/article-http.mjs",
+    "backend:test-carts": "node backend/tests/cart-http.mjs",
     "backend:lint": "node scripts/backend.mjs lint",
     "dev:backend": "node scripts/backend.mjs serve"
   },

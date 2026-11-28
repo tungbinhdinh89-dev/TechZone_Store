@@ -337,6 +337,7 @@ export const api = {
 
   saveUser(values: Pick<User, "id" | "name" | "email" | "phone" | "address">) { return mutate("admin-user-save",values) },
   deleteUser(id: string) { return mutate("admin-user-delete",{id}) },
+  cartProcessing(id: string, status: string, version: number) { return mutate("admin-cart-status",{id,status,version}) },
 
   saveContent(group: CmsGroup, record: Content) {
     return mutate("admin-content-save", { group, record })
