@@ -110,6 +110,12 @@ export const cmsGroups = {
 export type CmsGroup = keyof typeof cmsGroups
 
 export type Content = {
+  summary?: string
+  keywords?: string
+  seoTitle?: string
+  metaDescription?: string
+  slug?: string
+  publishedAt?: string | null
   id: string
 
   title: string

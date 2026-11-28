@@ -34,6 +34,9 @@ if(($argv[1]??'')==='avatar-images'){
     $app->catalog->save(['id'=>'','name'=>$name,'brand'=>'Integration','category'=>$app->catalog->categories()[0]['id'],'price'=>'100000.00','oldPrice'=>'120000.00','stock'=>5,'image'=>'/assets/images/cpu-intel.webp','specs'=>['Integration fixture'],'featured'=>true]);
     $product=$app->catalog->listing(['q'=>$name])['items'][0];
     echo json_encode(['email'=>$email,'password'=>$password,'adminId'=>$admin,'product'=>$product,'shipping'=>$app->site->shipping()],JSON_THROW_ON_ERROR);
+}elseif(($argv[1]??'')==='article-metadata'){
+    $query=$pdo->prepare('SELECT a.summary,a.keywords,a.seo_title,a.meta_description,a.slug,a.published_at FROM articles a JOIN users u ON u.id=a.author_id WHERE u.email=? ORDER BY a.id');$query->execute([$prefix.'admin@example.invalid']);
+    echo json_encode($query->fetchAll(),JSON_THROW_ON_ERROR);
 }elseif(($argv[1]??'')==='member-orders'){
     $orders=$pdo->prepare('SELECT o.* FROM orders o JOIN users u ON u.id=o.user_id WHERE u.email LIKE ? ORDER BY o.id');$orders->execute([$prefix.'member%@example.invalid']);
     $items=$pdo->prepare('SELECT i.* FROM order_items i JOIN orders o ON o.id=i.order_id JOIN users u ON u.id=o.user_id WHERE u.email LIKE ? ORDER BY i.id');$items->execute([$prefix.'member%@example.invalid']);

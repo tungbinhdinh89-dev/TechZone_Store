@@ -81,6 +81,20 @@ Cookie HttpOnly/SameSite Lax, đổi session ID khi login/logout; file session �
 
 ## Ranh giới nghiệp vụ
 
+### Ticket #68 — metadata bài viết
+
+Admin → Tin tức bổ sung mô tả ngắn, từ khóa, tiêu đề SEO và mô tả SEO. Mô tả ngắn tách biệt nội dung bài, dùng ở danh sách/đầu bài viết. Form có nhãn/giới hạn và giữ dữ liệu khi lỗi; không thêm migration vì articles đã có đủ cột.
+
+`POST /api/store/admin-content-save` với `group=articles` và `record` nhận các trường mới: `summary` → summary (tối đa 3000 ký tự); `keywords` → keywords (255); `seoTitle` → seo_title (200); `metaDescription` → meta_description (320). Title tối đa 200. Tất cả là chuỗi; explicit null/array bị từ chối. API list/item/snapshot bổ sung các trường trên, cùng `slug`, `publishedAt`; giữ nguyên id/title/body/extra/image/status/createdAt/userId. Đây là mở rộng tương thích cho consumer hiện có.
+
+Khi sửa, trường mới **không có trong payload** được giữ nguyên bằng COALESCE trong UPDATE; chuỗi rỗng là xóa giá trị có chủ ý. Việc sửa nội dung không sinh lại slug hoặc thay published_at của bài đã xuất bản. Khi tạo, trường thiếu mặc định rỗng; published vẫn có ngày xuất bản. Metadata là plain text, không được diễn giải như HTML.
+
+Trang React `/#/news/{id}` cập nhật document title và meta description/keywords qua DOM setters an toàn, đồng thời khôi phục metadata cũ khi rời trang. Trang đọc bài PHP **`/news/{id}`** xuất title/meta trực tiếp trong HTML, escape cả metadata/summary/body/ảnh; Vite proxy `/news/` tới PHP (cần khởi động lại Vite sau thay đổi config). SEO title trống dùng title; meta description trống dùng summary hoặc trích nội dung, giới hạn 320 ký tự. Đây là cải thiện SEO riêng bài viết, không tuyên bố toàn site đã đạt SEO hoặc thêm sitemap.
+
+Public list, item và PHP route chỉ cho bài published đến thời điểm xuất bản; nháp/ẩn trả 404 và không lộ metadata. Ghi vẫn yêu cầu Admin + CSRF. Không mở quyền ghi bài cho Member.
+
+Evidence kỹ thuật: `npm run backend:test-articles` pass 5 nhóm trên DB `_test`: lưu và đối chiếu cột DB/API/HTML head; consumer cũ giữ metadata/slug/ngày và validation giới hạn/kiểu; script/attribute payload được escape; fallback và xóa field có chủ ý; chặn nháp/ẩn trên cả ba đường public và xuất bản lại. Fixture tự dọn, có kiểm Guest/Member/CSRF. Chưa có ảnh chụp review form và DOM head trên trình duyệt/mobile; cần review trước khi đóng #68.
+
 ### Ticket #67 — Admin sửa và xóa mềm thành viên
 
 Tại **Admin → Tài khoản**, có form Sửa tên/email/điện thoại/địa chỉ, xác nhận Xóa và bộ lọc active/locked/disabled cùng tìm kiếm/phân trang SQL. `disabled` hiển thị **Đã xóa**, phân biệt khóa tạm thời (`locked`); không có thao tác khôi phục trong phạm vi này. Bản ghi disabled không được sửa/mở khóa thông thường. Email cũ vẫn được giữ và không đăng ký trùng lại để tránh gán nhầm lịch sử tài khoản. Chỉ số thành viên loại trừ disabled.

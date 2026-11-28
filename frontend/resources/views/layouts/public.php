@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= View::escape($title) ?></title>
     <meta name="description" content="<?= View::escape($description) ?>">
+    <?php if (!empty($keywords)): ?><meta name="keywords" content="<?= View::escape($keywords) ?>"><?php endif; ?>
     <link rel="icon" href="/assets/favicon.svg">
     <link rel="stylesheet" href="/assets/catalog.css">
 </head>

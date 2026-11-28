@@ -23,8 +23,8 @@ final readonly class ArticleRepository
     public function find(int $id):?array{$s=$this->pdo->prepare('SELECT * FROM articles WHERE id=?');$s->execute([$id]);return $s->fetch()?:null;}
     public function save(?int $id,array $v):void
     {
-        if($id)$this->pdo->prepare('UPDATE articles SET title=?,content=?,section=?,thumbnail_path=?,status=?,published_at=IF(?=\'published\',COALESCE(published_at,UTC_TIMESTAMP()),published_at) WHERE id=?')->execute([...array_slice($v,0,5),$v[4],$id]);
-        else $this->pdo->prepare("INSERT INTO articles(title,content,section,thumbnail_path,status,author_id,slug,summary,published_at) VALUES(?,?,?,?,?,?,?,'',IF(?='published',UTC_TIMESTAMP(),NULL))")->execute([...array_slice($v,0,5),$v[5],Input::slug($v[0]).'-'.bin2hex(random_bytes(4)),$v[4]]);
+        if($id)$this->pdo->prepare('UPDATE articles SET title=?,content=?,section=?,thumbnail_path=?,status=?,published_at=IF(?=\'published\',COALESCE(published_at,UTC_TIMESTAMP()),published_at),summary=COALESCE(?,summary),keywords=COALESCE(?,keywords),seo_title=COALESCE(?,seo_title),meta_description=COALESCE(?,meta_description) WHERE id=?')->execute([...array_slice($v,0,5),$v[4],...array_slice($v,6,4),$id]);
+        else $this->pdo->prepare("INSERT INTO articles(title,content,section,thumbnail_path,status,author_id,slug,summary,keywords,seo_title,meta_description,published_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,IF(?='published',UTC_TIMESTAMP(),NULL))")->execute([...array_slice($v,0,5),$v[5],Input::slug($v[0]).'-'.bin2hex(random_bytes(4)),...array_map(static fn($value)=>$value??'',array_slice($v,6,4)),$v[4]]);
     }
     public function delete(int $id):void{$this->pdo->prepare('DELETE FROM articles WHERE id=?')->execute([$id]);}
 }

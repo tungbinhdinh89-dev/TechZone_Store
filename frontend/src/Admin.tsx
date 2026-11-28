@@ -1059,6 +1059,11 @@ function CMS({ group }: { group: CmsGroup }) {
             onSubmit={(e) => {
               e.preventDefault()
               void act(async () => {
+                if (group === "articles") {
+                  for (const [key,max] of [["title",200],["summary",3000],["keywords",255],["seoTitle",200],["metaDescription",320]] as const) {
+                    if ([...(editing[key] ?? "").trim()].length > max) throw new Error(`Trường ${key} tối đa ${max} ký tự.`)
+                  }
+                }
                 await api.saveContent(group, editing)
                 setEditing(null)
               }, "Đã lưu nội dung.")
@@ -1070,6 +1075,7 @@ function CMS({ group }: { group: CmsGroup }) {
               }
               required
               value={editing.title}
+              maxLength={group === "articles" ? 200 : undefined}
               onChange={(v) => field("title", v)}
             />
             <TextareaField
@@ -1079,6 +1085,12 @@ function CMS({ group }: { group: CmsGroup }) {
               value={editing.body}
               onChange={(v) => field("body", v)}
             />
+            {group === "articles" && <>
+              <TextareaField label="Mô tả ngắn" description="Hiển thị ở danh sách và đầu bài viết; tối đa 3000 ký tự." maxLength={3000} value={editing.summary ?? ""} onChange={value=>field("summary",value)} />
+              <InputField label="Từ khóa" description="Phân cách bằng dấu phẩy; tối đa 255 ký tự." maxLength={255} value={editing.keywords ?? ""} onChange={value=>field("keywords",value)} />
+              <InputField label="Tiêu đề SEO" description="Tối đa 200 ký tự. Để trống dùng tiêu đề bài viết." maxLength={200} value={editing.seoTitle ?? ""} onChange={value=>field("seoTitle",value)} />
+              <TextareaField label="Mô tả SEO" description="Tối đa 320 ký tự. Để trống dùng mô tả ngắn hoặc trích nội dung." maxLength={320} value={editing.metaDescription ?? ""} onChange={value=>field("metaDescription",value)} />
+            </>}
             {extraLabels[group] && (
               <InputField
                 label={extraLabels[group]}
