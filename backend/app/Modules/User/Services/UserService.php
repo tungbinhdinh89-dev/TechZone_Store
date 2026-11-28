@@ -214,6 +214,7 @@ final readonly class UserService
     }
 
     public function names(array $ids): array { return $this->users->names(array_values(array_unique($ids))); }
+    public function summaries(array $ids): array { $this->requireAdmin(); return $this->users->summaries(array_values(array_unique($ids))); }
     public function favorites(int $id): array { return $this->users->favorites($id); }
     public function favorite(int $productId): void
     {

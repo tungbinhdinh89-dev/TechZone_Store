@@ -97,6 +97,13 @@ final readonly class UserRepository
         return $statement->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
+    public function summaries(array $ids): array
+    {
+        if ($ids === []) return [];
+        $query=$this->pdo->prepare('SELECT id,full_name AS name,email,status FROM users WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+        $query->execute($ids);return $query->fetchAll();
+    }
+
     public function favorites(int $id): array
     {
         $statement = $this->pdo->prepare('SELECT product_id FROM user_favorites WHERE user_id = ? ORDER BY created_at DESC');
