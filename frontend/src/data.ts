@@ -36,6 +36,7 @@ export type Product = {
 }
 
 export type User = {
+  avatar?: string
   id: string
 
   name: string

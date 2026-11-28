@@ -2,6 +2,8 @@ import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
 import PasswordForm from "./PasswordForm"
+import AvatarForm from "./AvatarForm"
+import UserAvatar from "./UserAvatar"
 import {
   Button,
   IconButton,
@@ -989,7 +991,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
       <div className="account-layout">
         <aside className="surface account-nav">
           <div className="account-avatar">
-            <User size={28} />
+            <UserAvatar user={user} />
           </div>
           <strong>{user.name}</strong>
           <span className="muted">{user.email}</span>
@@ -1129,6 +1131,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
             </form>
           )}
           {tab === "profile" && <PasswordForm />}
+          {tab === "profile" && <AvatarForm />}
         </section>
       </div>
     </main>

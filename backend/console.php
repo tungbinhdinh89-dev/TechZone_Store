@@ -12,7 +12,7 @@ if ($command === 'doctor') {
         'Composer autoload' => is_file(__DIR__ . '/vendor/autoload.php'),
         'backend/.env' => is_file(__DIR__ . '/.env'),
     ];
-    foreach (['pdo', 'pdo_mysql', 'fileinfo', 'mbstring'] as $extension) {
+    foreach (['pdo', 'pdo_mysql', 'fileinfo', 'mbstring', 'gd'] as $extension) {
         $checks[$extension] = extension_loaded($extension);
     }
     foreach ($checks as $name => $passed) {

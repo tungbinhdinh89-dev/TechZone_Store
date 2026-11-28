@@ -48,12 +48,17 @@ if (-not (Test-Path -LiteralPath $phpIni)) {
     $iniContent = Get-Content -LiteralPath (Join-Path $phpRoot 'php.ini-development') -Raw
     $extensionRoot = (Join-Path $phpRoot 'ext').Replace('\', '/')
     $iniContent = $iniContent.Replace(';extension_dir = "ext"', "extension_dir = `"$extensionRoot`"")
-    foreach ($extension in @('curl', 'fileinfo', 'mbstring', 'openssl', 'pdo_mysql')) {
+    foreach ($extension in @('curl', 'fileinfo', 'mbstring', 'gd', 'openssl', 'pdo_mysql')) {
         $iniContent = $iniContent.Replace(";extension=$extension", "extension=$extension")
     }
     $certificateIniPath = $certificatePath.Replace('\', '/')
     $iniContent += "`ncurl.cainfo = `"$certificateIniPath`"`nopenssl.cafile = `"$certificateIniPath`"`n"
     [IO.File]::WriteAllText($phpIni, $iniContent, [Text.UTF8Encoding]::new($false))
+}
+# Upgrade existing portable installs too; do not replace the user's php.ini.
+$existingIni = [IO.File]::ReadAllText($phpIni)
+if ($existingIni -match '(?m)^;extension=gd\s*$') {
+    [IO.File]::WriteAllText($phpIni, ($existingIni -replace '(?m)^;extension=gd\s*$', 'extension=gd'), [Text.UTF8Encoding]::new($false))
 }
 & $phpExecutable --version
 if ($LASTEXITCODE -ne 0) { throw 'PHP could not start. Install the Microsoft Visual C++ 2015-2022 x64 runtime.' }

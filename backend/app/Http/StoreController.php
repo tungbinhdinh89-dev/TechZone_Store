@@ -98,6 +98,13 @@ final readonly class StoreController
     public function mutate(string $action): Response
     {
         Session::protect();
+        if ($action === 'avatar-upload') {
+            $this->app->users->requireUser();
+            if (!str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''),'multipart/form-data')) throw new ApiException('Yêu cầu multipart/form-data.',415);
+            // No client-selected user ID or path is accepted by this endpoint.
+            if ($_POST !== [] || array_diff(array_keys($_FILES),['image']) !== []) throw new ApiException('Chỉ gửi trường image để đổi ảnh của chính bạn.');
+            return Response::json(['path'=>$this->app->users->avatar($_FILES['image'] ?? []),'csrfToken'=>Session::token()]);
+        }
         $actor = str_starts_with($action,'admin-') ? $this->app->users->requireAdmin() : null;
         if($action==='admin-upload'){
             $file=Uploader::image($_FILES['image']??[]);

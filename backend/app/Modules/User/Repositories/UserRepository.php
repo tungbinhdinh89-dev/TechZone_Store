@@ -11,9 +11,9 @@ final readonly class UserRepository
 {
     public function __construct(private PDO $pdo) {}
 
-    public function find(int $id): ?array
+    public function find(int $id, bool $lock = false): ?array
     {
-        $statement = $this->pdo->prepare('SELECT * FROM users WHERE id = ?');
+        $statement = $this->pdo->prepare('SELECT * FROM users WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''));
         $statement->execute([$id]);
         return $statement->fetch() ?: null;
     }
@@ -42,6 +42,18 @@ final readonly class UserRepository
     public function profile(int $id, string $name, string $phone, string $address): void
     {
         $this->pdo->prepare('UPDATE users SET full_name = ?, phone = ?, address = ? WHERE id = ?')->execute([$name, $phone, $address, $id]);
+    }
+
+    public function avatar(int $id, string $path): void
+    {
+        $this->pdo->prepare('UPDATE users SET avatar_path=? WHERE id=?')->execute([$path,$id]);
+    }
+
+    public function avatarInUse(string $path): bool
+    {
+        $statement = $this->pdo->prepare('SELECT id FROM users WHERE avatar_path=? LIMIT 1');
+        $statement->execute([$path]);
+        return $statement->fetchColumn() !== false;
     }
 
     public function listing(array $query): array

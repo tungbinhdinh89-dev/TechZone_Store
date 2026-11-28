@@ -5,6 +5,7 @@
   "require": {
     "php": "~8.3.0",
     "ext-fileinfo": "*",
+    "ext-gd": "*",
     "ext-mbstring": "*",
     "ext-pdo": "*",
     "ext-pdo_mysql": "*"

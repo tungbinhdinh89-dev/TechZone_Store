@@ -70,6 +70,35 @@ function state() {
   }
 }
 
+test("avatar upload sends only image and CSRF; stale reads cannot restore the old avatar", async () => {
+  const original = globalThis.fetch
+  const oldState = { ...state(), session: "7", users: [{ id: "7", name: "Member", role: "MEMBER", active: true, avatar: "/uploads/avatars/old.png" }] }
+  const newPath = "/uploads/avatars/new.png"
+  let reads = 0
+  let release
+  try {
+    globalThis.fetch = async (path, options) => {
+      if (options.method === "POST") {
+        assert.equal(path, "/api/store/avatar-upload")
+        assert.equal(options.headers["X-CSRF-Token"], "csrf-one")
+        assert.equal(options.headers["Content-Type"], undefined)
+        assert.deepEqual([...options.body.keys()], ["image"])
+        return response({ path: newPath, csrfToken: "csrf-one" })
+      }
+      reads += 1
+      if (reads === 2) return new Promise(resolve => { release = () => resolve(response(oldState)) })
+      return response(reads === 1 ? oldState : { ...oldState, users: [{ ...oldState.users[0], avatar: newPath }] })
+    }
+    const api = await fresh()
+    await api.refresh()
+    const stale = api.refresh()
+    await api.uploadAvatar(new File(["test"], "avatar.png", { type: "image/png" }))
+    release()
+    await stale
+    assert.equal(api.user().avatar, newPath)
+  } finally { globalThis.fetch = original }
+})
+
 test("starts empty and reads the server without consulting browser storage", async () => {
   const original = globalThis.fetch
 
