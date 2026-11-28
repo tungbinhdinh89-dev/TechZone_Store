@@ -60,12 +60,28 @@ final readonly class UserRepository
     {
         $pattern = Page::pattern(\App\Support\Input::text($query, 'q', 100));
         $where = " FROM users WHERE (full_name LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!')";
-        return Page::query($this->pdo, 'SELECT *' . $where . ' ORDER BY id DESC', 'SELECT COUNT(*)' . $where, [$pattern, $pattern], $query);
+        $parameters = [$pattern, $pattern];
+        $status = \App\Support\Input::text($query,'status',20);
+        if ($status !== '') {
+            if (!in_array($status,['active','locked','disabled'],true)) throw new \App\Core\ApiException('Trạng thái tài khoản không hợp lệ.');
+            $where .= ' AND status=?'; $parameters[] = $status;
+        }
+        return Page::query($this->pdo, 'SELECT *' . $where . ' ORDER BY id DESC', 'SELECT COUNT(*)' . $where, $parameters, $query);
     }
 
     public function toggle(int $id): void
     {
-        $this->pdo->prepare("UPDATE users SET status = CASE WHEN status = 'active' THEN 'locked' ELSE 'active' END WHERE id = ?")->execute([$id]);
+        $this->pdo->prepare("UPDATE users SET status = CASE WHEN status = 'active' THEN 'locked' ELSE 'active' END WHERE id = ? AND status IN ('active','locked')")->execute([$id]);
+    }
+
+    public function adminProfile(int $id, string $name, string $email, string $phone, string $address): void
+    {
+        $this->pdo->prepare('UPDATE users SET full_name=?,email=?,phone=?,address=? WHERE id=?')->execute([$name,$email,$phone,$address,$id]);
+    }
+
+    public function disable(int $id): void
+    {
+        $this->pdo->prepare("UPDATE users SET status='disabled' WHERE id=?")->execute([$id]);
     }
 
     public function activeAdmins(): array
@@ -121,6 +137,6 @@ final readonly class UserRepository
 
     public function memberCount(): int
     {
-        return (int) $this->pdo->query("SELECT COUNT(*) FROM users WHERE role = 'member'")->fetchColumn();
+        return (int) $this->pdo->query("SELECT COUNT(*) FROM users WHERE role = 'member' AND status <> 'disabled'")->fetchColumn();
     }
 }

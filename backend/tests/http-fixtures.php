@@ -34,6 +34,16 @@ if(($argv[1]??'')==='avatar-images'){
     $app->catalog->save(['id'=>'','name'=>$name,'brand'=>'Integration','category'=>$app->catalog->categories()[0]['id'],'price'=>'100000.00','oldPrice'=>'120000.00','stock'=>5,'image'=>'/assets/images/cpu-intel.webp','specs'=>['Integration fixture'],'featured'=>true]);
     $product=$app->catalog->listing(['q'=>$name])['items'][0];
     echo json_encode(['email'=>$email,'password'=>$password,'adminId'=>$admin,'product'=>$product,'shipping'=>$app->site->shipping()],JSON_THROW_ON_ERROR);
+}elseif(($argv[1]??'')==='member-orders'){
+    $orders=$pdo->prepare('SELECT o.* FROM orders o JOIN users u ON u.id=o.user_id WHERE u.email LIKE ? ORDER BY o.id');$orders->execute([$prefix.'member%@example.invalid']);
+    $items=$pdo->prepare('SELECT i.* FROM order_items i JOIN orders o ON o.id=i.order_id JOIN users u ON u.id=o.user_id WHERE u.email LIKE ? ORDER BY i.id');$items->execute([$prefix.'member%@example.invalid']);
+    echo json_encode(['orders'=>$orders->fetchAll(),'items'=>$items->fetchAll()],JSON_THROW_ON_ERROR);
+}elseif(($argv[1]??'')==='member-race-setup'){
+    $users=new UserRepository($pdo);$ids=[];
+    foreach([1,2] as $i)$ids[]=$users->create('Race admin',$prefix.'race'.$i.'@example.invalid',password_hash(bin2hex(random_bytes(24)),PASSWORD_DEFAULT),'admin');
+    echo json_encode($ids,JSON_THROW_ON_ERROR);
+}elseif(($argv[1]??'')==='member-race-result'){
+    $query=$pdo->prepare("SELECT COUNT(*) FROM users WHERE email LIKE ? AND status='active' AND role='admin'");$query->execute([$prefix.'race%@example.invalid']);echo $query->fetchColumn();
 }elseif(in_array($argv[1]??'',['avatar-fail-on','avatar-fail-off'],true)){
     $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
     if ($argv[1]==='avatar-fail-on') $pdo->exec("CREATE TRIGGER avatar_fail_$token BEFORE UPDATE ON users FOR EACH ROW BEGIN IF NEW.email = '{$prefix}member@example.invalid' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Avatar test write failure'; END IF; END");

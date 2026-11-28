@@ -36,6 +36,7 @@ export type Product = {
 }
 
 export type User = {
+  status?: "active" | "locked" | "disabled"
   avatar?: string
   id: string
 

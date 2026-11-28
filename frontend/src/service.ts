@@ -335,6 +335,9 @@ export const api = {
     return mutate("admin-user-toggle", { id })
   },
 
+  saveUser(values: Pick<User, "id" | "name" | "email" | "phone" | "address">) { return mutate("admin-user-save",values) },
+  deleteUser(id: string) { return mutate("admin-user-delete",{id}) },
+
   saveContent(group: CmsGroup, record: Content) {
     return mutate("admin-content-save", { group, record })
   },

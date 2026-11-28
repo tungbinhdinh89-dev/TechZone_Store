@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from "react"
 import { useRemoteList } from "./useRemoteData"
 import RemotePager from "./RemotePager"
 import PasswordForm from "./PasswordForm"
+import MemberEditor from "./MemberEditor"
 import CategoryAdmin from "./CategoryAdmin"
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "./tailadmin/Table"
 import {
@@ -673,16 +674,25 @@ function Orders() {
   )
 }
 function UsersPage() {
+  const [editingMember,setEditingMember] = useState<User | null>(null)
+  const [deletingMember,setDeletingMember] = useState<User | null>(null)
+  const [memberStatus,setMemberStatus] = useState("")
   const [resetMember, setResetMember] = useState<string | null>(null)
   const { db, act, busy, user } = useShop()
   const [query, setQuery] = useState("")
   const [page, setPage] = useState(1)
-  const remote = useRemoteList<User>("users", { admin: 1, q: query, page })
+  const remote = useRemoteList<User>("users", { admin: 1, q: query, page, status: memberStatus })
   return (
     <>
       <Title sub="Theo dõi thành viên và quản lý quyền truy cập.">
         Tài khoản ({remote.pagination.total})
       </Title>
+      {editingMember && <MemberEditor key={editingMember.id} member={editingMember} onClose={() => setEditingMember(null)} />}
+      <Modal isOpen={!!deletingMember} onClose={() => { if (!busy) setDeletingMember(null) }} title="Xóa tài khoản thành viên?" className="tz-modal">
+        <p>Bạn đang xóa tài khoản <strong>{deletingMember?.name}</strong> ({deletingMember?.email}).</p>
+        <p>Tài khoản sẽ bị vô hiệu hóa và không thể mở khóa bằng thao tác thông thường. Đơn hàng, thông tin nhận hàng và lịch sử giao dịch vẫn được giữ nguyên.</p>
+        <div className="form-actions"><Button variant="neutral" disabled={busy} onClick={() => setDeletingMember(null)}>Hủy</Button><Button disabled={busy} onClick={() => void act(async () => { await api.deleteUser(deletingMember!.id); setDeletingMember(null) },"Đã xóa mềm tài khoản; lịch sử đơn hàng được giữ nguyên.")}>Xác nhận xóa</Button></div>
+      </Modal>
       {resetMember && <div><p>Thành viên: {remote.items.find((item) => item.id === resetMember)?.email}</p><PasswordForm key={resetMember} memberId={resetMember} /><Button variant="subtle" onClick={() => setResetMember(null)}>Đóng</Button></div>}
       <div className="surface">
         <div className="admin-toolbar">
@@ -696,6 +706,7 @@ function UsersPage() {
             prefix={<Search size={16} />}
             placeholder="Tìm tên hoặc email..."
           />
+          <SelectField aria-label="Lọc trạng thái tài khoản" value={memberStatus} onChange={value=>{setMemberStatus(value);setPage(1)}} options={[{value:"",label:"Tất cả trạng thái"},{value:"active",label:"Đang hoạt động"},{value:"locked",label:"Đã khóa"},{value:"disabled",label:"Đã xóa"}]} />
         </div>
         <div className="table-scroll">
           <table className="data-table">
@@ -726,7 +737,7 @@ function UsersPage() {
                   <td>{u.orderCount ?? 0}</td>
                   <td>
                     <Badge
-                      label={u.active ? "Đang hoạt động" : "Đã khóa"}
+                      label={u.status === "disabled" ? "Đã xóa" : u.active ? "Đang hoạt động" : "Đã khóa"}
                       variant={u.active ? "success" : "danger"}
                     />
                   </td>
@@ -734,7 +745,7 @@ function UsersPage() {
                     <Button
                       variant="neutral"
                       size="small"
-                      disabled={busy || u.id === user?.id}
+                      disabled={busy || u.id === user?.id || u.status === "disabled"}
                       onClick={() =>
                         void act(
                           () => api.toggleUser(u.id),
@@ -742,12 +753,14 @@ function UsersPage() {
                         )
                       }
                     >
-                      {u.id === user?.id
+                      {u.status === "disabled" ? "Đã xóa" : u.id === user?.id
                         ? "Bạn"
                         : u.active
                           ? "Khóa tài khoản"
                           : "Mở khóa"}
                     </Button>
+                    <Button variant="subtle" size="small" disabled={busy || u.status === "disabled"} onClick={() => setEditingMember(u)}>Sửa</Button>
+                    <Button variant="subtle" size="small" disabled={busy || u.status === "disabled" || u.id === user?.id} onClick={() => setDeletingMember(u)}>Xóa</Button>
                     {u.role === "MEMBER" && u.active && <Button variant="neutral" size="small" disabled={busy} onClick={() => setResetMember(u.id)}>Đặt lại mật khẩu</Button>}
                   </td>
                 </tr>
