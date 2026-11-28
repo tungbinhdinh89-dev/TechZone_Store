@@ -31,6 +31,10 @@ $router->get('/', static fn () => new Response('', 302, ['Location' => '/product
 $router->get('/products', static fn () => $catalog()->index($_GET));
 $router->get('/products/{slug}', static fn (string $slug) => $catalog()->show($slug));
 $router->get('/api/products', static fn () => $catalog()->index($_GET, true));
+$router->get('/news/{id}', static function (string $id): Response {
+    $app=new \App\Application(Database::connect(require dirname(__DIR__).'/config/database.php'));
+    return (new \App\Modules\Article\Controllers\ArticleController($app->articles,new View(dirname(__DIR__,2).'/frontend/resources/views')))->show($id);
+});
 $router->get('/api/health', static function (): Response {
     $pdo = Database::connect(require dirname(__DIR__) . '/config/database.php');
     $applied = $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);

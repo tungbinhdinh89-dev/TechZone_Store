@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
+import ArticleMetadata from "./ArticleMetadata"
 import { Button, Badge } from "@figma/astraui"
 import { InputField, TextareaField } from "./fields"
 import {
@@ -78,6 +79,7 @@ function News({ id }: { id?: string }) {
       <>
         <Breadcrumb name="Tin công nghệ" />
         <article className="article-detail">
+          <ArticleMetadata article={article} />
           <Badge label={article.extra || "Tin công nghệ"} variant="brand" />
           <div role="heading" aria-level={1}>
             {article.title}
@@ -95,6 +97,7 @@ function News({ id }: { id?: string }) {
               alt={article.title}
             />
           )}
+          {article.summary && <p className="prose article-summary">{article.summary}</p>}
           <div className="prose article-body">{article.body}</div>
           <div className="article-signoff">
             <ShieldCheck size={24} />
@@ -225,7 +228,7 @@ function News({ id }: { id?: string }) {
             >
               {a.title}
             </Button>
-            <p className="news-excerpt">{a.body.slice(0, 130)}...</p>
+            <p className="news-excerpt">{a.summary || `${a.body.slice(0,130)}…`}</p>
             <NavLink to={`/news/${a.id}`}>
               Đọc bài viết <ArrowUpRight size={14} />
             </NavLink>
