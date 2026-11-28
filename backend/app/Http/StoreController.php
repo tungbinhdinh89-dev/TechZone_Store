@@ -33,7 +33,7 @@ final readonly class StoreController
         $metrics = $admin ? array_merge($this->app->catalog->stats(),$this->app->orders->stats(),$this->app->contacts->stats(),
             ['members'=>$this->app->users->memberCount(),'pendingComments'=>$this->app->comments->pending()]) : $this->app->catalog->stats();
         return Response::json([
-            'version'=>2,'products'=>array_values($byId),'categories'=>$this->app->catalog->categories(),
+            'version'=>2,'presentation'=>$this->app->site->presentation(),'products'=>array_values($byId),'categories'=>$this->app->catalog->categories(),
             'brands'=>$this->app->catalog->brands(),'articleSections'=>$this->app->articles->sections(),'users'=>$user?[$user]:[],
             'orders'=>$user?$this->app->orders->listing(['perPage'=>12],$admin)['items']:[],
             'carts'=>[$key=>$cart],'favorites'=>[$key=>$favorites],'content'=>$content,
@@ -144,6 +144,7 @@ final readonly class StoreController
             case 'admin-user-toggle':$this->app->users->toggle(Input::id($data['id']??null));break;
             case 'admin-user-save':$this->app->users->adminProfile($data);break;
             case 'admin-cart-status':$this->app->cart->processing($data);break;
+            case 'admin-presentation-save':$this->app->site->savePresentation($data);break;
             case 'admin-user-delete':
                 if (array_diff(array_keys($data),['id']) !== []) throw new ApiException('Chỉ gửi mã tài khoản cần xóa.');
                 $this->app->users->delete(Input::id($data['id']??null));break;

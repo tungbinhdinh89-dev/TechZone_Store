@@ -9,6 +9,16 @@ use App\Support\Money;
 final readonly class SiteService
 {
     public function __construct(private SiteRepository $site) {}
+    public function presentation():array
+    {
+        return array_replace(array_fill_keys(array_keys(PresentationFields::LIMITS),''),array_intersect_key($this->site->values(),PresentationFields::LIMITS));
+    }
+    public function savePresentation(array $data):void
+    {
+        if($data===[])throw new ApiException('Chưa có cấu hình cần lưu.');
+        $values=[];foreach($data as $key=>$value)$values[$key]=PresentationFields::validate((string)$key,$value);
+        $this->site->savePresentation($values);
+    }
     public function shipping(): array
     {
         $values=$this->site->values();
@@ -48,6 +58,7 @@ final readonly class SiteService
             $label=$group==='services'?$extra:($existing['price_label']??'');
             $this->site->saveService($id!==''?Input::id($id):null,[$title,$body,$price,$label,$status==='published'?'active':'hidden']);
         }elseif($group==='settings'){
+            if(isset(PresentationFields::LIMITS[$id]))$body=PresentationFields::validate($id,$body);
             if(in_array($id,['shipping_fee','shipping_free_from'],true))$body=Money::decimal(Money::minor($body));
             $this->site->saveSetting($id?:'setting-'.bin2hex(random_bytes(5)),$title,$body,$status==='published'?'published':'hidden');
         }else{
@@ -61,6 +72,11 @@ final readonly class SiteService
     }
     public function delete(string $group,string $id): void
     {
+        if($group==='settings'&&isset(PresentationFields::LIMITS[$id]))throw new ApiException('Hãy dùng form Giao diện public để thay đổi hoặc gỡ cấu hình.',409);
+        if($group==='media'){
+            $media=$this->site->find($group,$id)??throw new ApiException('Không tìm thấy ảnh.',404);
+            if($this->site->imageInUse($media['file_path']))throw new ApiException('Ảnh đang được sử dụng. Hãy thay ảnh hoặc gỡ liên kết trước khi xóa.',409);
+        }
         if($group==='settings'&&in_array($id,['shipping_fee','shipping_free_from'],true))throw new ApiException('Không thể xóa cấu hình giao hàng.',409);
         $this->get($group,$id,true);$this->site->delete($group,$id);
     }

@@ -522,6 +522,7 @@ footer { background: var(--tz-white); }
 
 /* Separate management workspace */
 .cms-image-preview { width: 160px; height: 160px; object-fit: contain; border: 1px solid var(--tz-border); border-radius: 12px; padding: 12px; }
+.cms-brand-logo { width: 36px; height: 36px; object-fit: contain; }
 .cms-gallery { display: flex; flex-wrap: wrap; gap: 12px; }
 .cms-gallery > div { display: flex; flex-direction: column; width: 145px; border: 1px solid var(--tz-border); border-radius: 10px; padding: 8px; }
 .cms-gallery img { height: 100px; object-fit: contain; }

@@ -10,6 +10,17 @@ final readonly class SiteRepository
     public function __construct(private PDO $pdo) {}
     public function settings(): array { return $this->pdo->query("SELECT * FROM site_settings WHERE status='published' ORDER BY id")->fetchAll(); }
     public function values(): array { return $this->pdo->query("SELECT setting_key,setting_value FROM site_settings WHERE status='published'")->fetchAll(PDO::FETCH_KEY_PAIR); }
+    public function savePresentation(array $values):void
+    {
+        $this->pdo->beginTransaction();
+        try{foreach($values as $key=>$value)$this->saveSetting($key,$key,$value,'published');$this->pdo->commit();}
+        catch(\Throwable $error){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $error;}
+    }
+    public function imageInUse(string $path):bool
+    {
+        $query=$this->pdo->prepare("SELECT id FROM site_settings WHERE setting_key IN ('brand-logo','hero-image','about-image') AND setting_value=? UNION ALL SELECT id FROM pages WHERE image_path=? LIMIT 1");
+        $query->execute([$path,$path]);return $query->fetchColumn()!==false;
+    }
     public function listing(string $group, array $query, bool $admin): array
     {
         [$table,$title,$visible] = match($group) {

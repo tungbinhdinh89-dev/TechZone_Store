@@ -258,20 +258,18 @@ function About() {
       <Breadcrumb name="Về TechZone" />
       <PageIntro
         eyebrow="KHÔNG CHỈ LÀ LINH KIỆN"
-        title="Công nghệ cho mọi đam mê"
-        text="Chúng tôi tin rằng mỗi cấu hình đều bắt đầu từ một câu chuyện."
+        title={db.presentation?.['about-title'] || 'Thông tin giới thiệu đang cập nhật'}
+        text={db.presentation?.['about-intro'] || ''}
       />
       <div className="about-layout">
         <div className="about-image">
-          <img
-            src="/images/pc-gaming.webp"
-            alt="Cấu hình PC được tuyển chọn tại TechZone"
-          />
+          {db.presentation?.['about-image'] && <img src={db.presentation['about-image']} alt={db.presentation['about-title'] || 'Ảnh giới thiệu'} />}
           <span>BUILT FOR YOUR NEXT CHAPTER.</span>
         </div>
         <div className="form-stack">
           {published.map((c) => (
             <section className="surface prose" key={c.id}>
+              {c.image && <img src={c.image} alt={c.title} style={{maxWidth:'100%',height:'auto'}} />}
               <div role="heading" aria-level={2} className="text-title">
                 {c.title}
               </div>
@@ -480,8 +478,7 @@ function Contact() {
   const [body, setBody] = useState("")
   const [sent, setSent] = useState(false)
   const setting = (id: string, fallback: string) =>
-    db.content.settings.find((s) => s.id === id && s.status === "published")
-      ?.body ?? fallback
+    db.presentation?.[id] || fallback
   return (
     <>
       <Breadcrumb name="Liên hệ" />
@@ -500,8 +497,7 @@ function Contact() {
               icon: MapPin,
               title: "Ghé thăm cửa hàng",
               text:
-                db.content.company.find((c) => c.status === "published")
-                  ?.extra || "Địa chỉ đang được cập nhật",
+                db.presentation?.['setting-address'] || "Địa chỉ đang được cập nhật",
             },
             {
               icon: Phone,

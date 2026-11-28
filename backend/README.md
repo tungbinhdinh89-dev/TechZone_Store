@@ -81,6 +81,39 @@ Cookie HttpOnly/SameSite Lax, đổi session ID khi login/logout; file session �
 
 ## Ranh giới nghiệp vụ
 
+### Ticket #70 — nội dung public, thương hiệu và banner
+
+**Admin → Giao diện public** có nhóm Thương hiệu/Liên hệ, Home/Banner và About. Không phải nhập key hoặc đường dẫn ảnh: chọn từ thư viện phân trang hoặc chọn file mới để preview; file mới chỉ upload khi bấm Lưu. Hủy khôi phục cấu hình đang lưu và không gọi API ghi. Sau lưu, snapshot được refresh để public dùng dữ liệu mới. Lỗi API không được thay bằng dữ liệu demo.
+
+Migration mới **011_public_presentation.sql** bổ sung cấu hình ban đầu bằng ON DUPLICATE KEY UPDATE id=id, không ghi đè setting cũ, không sửa phí giao hàng. Địa chỉ ban đầu lấy extra của page published nếu có; không có thì để trống. Cần chạy `./scripts/update.ps1` trước khi dùng (010 nếu chưa apply cũng sẽ chạy). Thiếu cấu hình hiển thị placeholder hoặc ẩn ảnh/CTA tương ứng; không hardcode quay lại ảnh cũ. Từ hai slide cố định chuyển sang một banner chính cấu hình được; thẻ quảng bá phụ, nhãn hãng/bảo hành và dòng trang trí vẫn là nội dung tĩnh, không thuộc form này.
+
+`POST /api/store/admin-presentation-save`: JSON object các key dưới đây, chấp nhận cập nhật một phần; chỉ Admin + CSRF. Key lạ, sai kiểu, HTML/script hoặc vượt giới hạn bị từ chối 422; lỗi ghi rollback toàn bộ trường trong request. Snapshot `GET /api/store` bổ sung `presentation` (đọc độc lập pagination CMS); consumer cũ vẫn giữ content/settings. Các sửa setting qua CMS cũ cũng phải vượt cùng validation. Không xóa trực tiếp các setting này; form có thể xóa nội dung/ảnh bằng chuỗi rỗng.
+
+| Field trên form | Key lưu trong site_settings.setting_key (giá trị ở setting_value) | Consumer public |
+| --- | --- | --- |
+| Tên thương hiệu | brand-name | Header/footer React và PHP layout, copyright footer |
+| Logo | brand-logo | Header/footer React, header PHP layout |
+| Hotline | setting-phone | Header/footer, Contact, footer PHP |
+| Email | setting-email | Footer, Contact, footer PHP |
+| Địa chỉ | setting-address | Footer, Contact, footer PHP |
+| Giờ làm việc | setting-hours | Footer, Contact, footer PHP |
+| Giới thiệu Home | home-intro | Welcome Home và mô tả thương hiệu footer |
+| Nhãn banner | hero-eyebrow | Banner chính Home |
+| Tiêu đề banner | hero-title | Banner chính Home và alt ảnh |
+| Mô tả banner | hero-description | Banner chính Home |
+| Ảnh banner | hero-image | Banner chính Home |
+| Nhãn/nơi đến CTA | hero-cta-label / hero-cta-url | Nút banner Home |
+| Tiêu đề giới thiệu | about-title | PageIntro About, alt ảnh |
+| Mô tả giới thiệu | about-intro | PageIntro About |
+| Ảnh giới thiệu | about-image | Khối ảnh About |
+| Nội dung/ảnh từng đoạn About | pages.title/content/image_path (CMS Giới thiệu) | Các đoạn About; image_path nay được render |
+
+Ảnh mới JPG/PNG/WebP, tối đa 5 MB/40 triệu pixel theo uploader hiện có; đường dẫn cấu hình chỉ thuộc assets/uploads, phải tồn tại trong webroot và có định dạng ảnh hợp lệ. SVG chỉ dùng từ assets tin cậy, không nhận SVG upload. CTA chỉ tới các route nội bộ allowlist (products/product/about/services/pricing/contact/faq/news), không nhận URL ngoài, protocol-relative, javascript:, data: hoặc path traversal. Email/hotline kiểm cả client và PHP; nội dung là text và escape khi render.
+
+Media đang tham chiếu bởi logo/banner/ảnh About hoặc pages.image_path không được xóa (409). Thay ảnh/gỡ liên kết rồi mới xóa metadata media; file vật lý được giữ theo chính sách thư viện hiện tại để không làm vỡ tham chiếu khác. Nếu upload thành công nhưng lưu cấu hình lỗi, ảnh mới vẫn nằm trong thư viện để dùng lại; cấu hình cũ giữ nguyên.
+
+Evidence: `npm run backend:test-presentation` pass 4 nhóm trên DB `_test`: Admin/CSRF/key/CTA/input/ảnh sai không đổi cấu hình; persist 16 field qua snapshot mới, render thương hiệu/liên hệ vào PHP HTML và ảnh HTTP 200, giữ shipping và cấu hình sau migrate; bảo vệ media đang dùng/gỡ có kiểm soát và ngăn bypass qua CMS cũ; trigger lỗi DB chứng minh rollback nhiều field. Test khôi phục cấu hình và dọn file/fixture. Chưa có ảnh kiểm tra trực quan form/Home/About/Contact trên desktop/mobile; cần review trước khi đóng #70.
+
 ### Ticket #69 — quản trị trạng thái giỏ hàng
 
 Migration mới **010_cart_processing.sql** thêm processing_status (default unprocessed cho giỏ cũ), processing_by, processing_updated_at, revision và index lọc trạng thái. Chạy `./scripts/update.ps1` (Bash: `bash ./scripts/update.sh`) trước khi dùng bản này; không sửa các migration đã apply. Không mất cart_items hoặc thay đổi giá/tồn kho khi backfill. Khi DDL lỗi có thể đã áp dụng một phần: sao lưu, kiểm tra schema/ledger rồi xử lý phần còn thiếu, không drop bảng/giỏ để chạy lại. Muốn quay về code cũ có thể giữ nguyên các cột bổ sung; không tự rollback bằng xóa dữ liệu.
