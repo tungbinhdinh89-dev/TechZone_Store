@@ -1,3 +1,4 @@
+import { Form } from "./fields"
 import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
@@ -198,7 +199,7 @@ function Catalog({
               Bộ lọc
             </Button>
             <div className="catalog-search">
-              <InputField
+              <InputField name="q" maxLength={100}
                 aria-label="Tìm trong danh mục"
                 value={query}
                 onChange={(v) => change(setQuery, v)}
@@ -548,7 +549,7 @@ function Cart() {
               Thông tin đơn hàng
             </div>
             <div className="coupon-form">
-              <InputField
+              <InputField name="coupon" maxLength={40}
                 aria-label="Mã ưu đãi"
                 value={coupon}
                 onChange={setCoupon}
@@ -696,7 +697,7 @@ function Checkout({ route }: { route: string }) {
       <Title sub="Chỉ một bước nữa để nâng cấp trải nghiệm công nghệ của bạn.">
         Hoàn tất đơn hàng
       </Title>
-      <form
+      <Form validationAction={"checkout"}
         className="checkout-layout"
         onSubmit={(e) => {
           e.preventDefault()
@@ -717,7 +718,7 @@ function Checkout({ route }: { route: string }) {
             <div role="heading" aria-level={2} className="text-heading">
               01. Thông tin nhận hàng
             </div>
-            <InputField
+            <InputField name="name"
               label="Họ và tên người nhận"
               required
               value={name}
@@ -725,7 +726,7 @@ function Checkout({ route }: { route: string }) {
               placeholder={user.name}
               autoComplete="name"
             />
-            <InputField
+            <InputField name="phone"
               label="Số điện thoại"
               required
               type="tel"
@@ -734,7 +735,7 @@ function Checkout({ route }: { route: string }) {
               placeholder="0901 234 567"
               autoComplete="tel"
             />
-            <TextareaField
+            <TextareaField name="address"
               label="Địa chỉ giao hàng đầy đủ"
               required
               minLength={10}
@@ -744,7 +745,7 @@ function Checkout({ route }: { route: string }) {
               placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
               autoComplete="street-address"
             />
-            <TextareaField
+            <TextareaField name="note"
               label="Ghi chú (không bắt buộc)"
               value={note}
               onChange={setNote}
@@ -809,7 +810,7 @@ function Checkout({ route }: { route: string }) {
             <ShieldCheck size={15} /> Thông tin được xử lý và lưu trên máy chủ
           </p>
         </aside>
-      </form>
+      </Form>
     </main>
   )
 }
@@ -1091,7 +1092,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
               )}
             </>
           ) : tab === "favorites" ? <AccountFavorites /> : (
-            <form
+            <Form validationAction={"profile"}
               className="surface form-stack"
               onSubmit={(e) => {
                 e.preventDefault()
@@ -1102,25 +1103,25 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
               }}
             >
               <Title>Thông tin cá nhân</Title>
-              <InputField
+              <InputField name="name"
                 label="Họ và tên"
                 required
                 value={name}
                 onChange={setName}
               />
-              <InputField
+              <InputField name="email"
                 label="Email"
                 value={user.email}
                 disabled
                 description="Email đăng nhập không thể thay đổi tại đây."
               />
-              <InputField
+              <InputField name="phone"
                 label="Số điện thoại"
                 type="tel"
                 value={phone}
                 onChange={setPhone}
               />
-              <TextareaField
+              <TextareaField name="address"
                 label="Địa chỉ mặc định"
                 value={address}
                 onChange={setAddress}
@@ -1128,7 +1129,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
               <Button type="submit" disabled={busy}>
                 Lưu thay đổi
               </Button>
-            </form>
+            </Form>
           )}
           {tab === "profile" && <PasswordForm />}
           {tab === "profile" && <AvatarForm />}

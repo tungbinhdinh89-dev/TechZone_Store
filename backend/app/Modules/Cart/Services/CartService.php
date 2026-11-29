@@ -100,7 +100,7 @@ final readonly class CartService
     {
         $this->users->requireAdmin();
         if(array_diff(array_keys($data),['id','status','version'])!==[])throw new ApiException('Chỉ được cập nhật trạng thái xử lý giỏ hàng.');
-        $id=Input::id($data['id']??null);$status=Input::text($data,'status',20,1);$version=Input::integer($data['version']??null,0,PHP_INT_MAX);
+        $id=Input::id($data['id']??null);$status=Input::text($data,'status',20,1);$version=Input::integer($data['version']??null,0,PHP_INT_MAX,'version');
         $transitions=['unprocessed'=>['processing'],'processing'=>['processed','unprocessed'],'processed'=>['unprocessed']];
         if(!isset($transitions[$status]))throw new ApiException('Trạng thái giỏ không hợp lệ.');
         $this->pdo->beginTransaction();

@@ -1,3 +1,4 @@
+import { Form } from "./fields"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@figma/astraui"
 import { api } from "./service"
@@ -43,7 +44,7 @@ export default function AvatarForm() {
     } finally { if (version === selection.current) setChecking(false) }
   }
   if (!user) return null
-  return <form className="surface form-stack avatar-form" aria-busy={checking || busy} onSubmit={async event => {
+  return <Form validationAction={"avatar-upload"} className="surface form-stack avatar-form" aria-busy={checking || busy} onSubmit={async event => {
     event.preventDefault()
     if (!file || checking || busy) return
     setError("")
@@ -56,9 +57,9 @@ export default function AvatarForm() {
     <h3>Ảnh đại diện</h3>
     <div className="avatar-form-preview">{preview ? <img src={preview} alt="Xem trước ảnh đại diện mới" /> : <UserAvatar user={user} />}</div>
     <label htmlFor="avatar-image">Chọn ảnh đại diện mới</label>
-    <input ref={input} id="avatar-image" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-describedby="avatar-help avatar-error" onChange={event => void choose(event.target.files?.[0])} />
+    <input name="image" ref={input} id="avatar-image" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-invalid={!!error} aria-describedby="avatar-help avatar-error" onChange={event => void choose(event.target.files?.[0])} />
     <p id="avatar-help" className="muted">JPG, PNG hoặc WebP, tối đa 5 MB và 2048 × 2048 pixel. Ảnh chỉ được cập nhật khi bấm Lưu.</p>
     <p role={error ? "alert" : "status"} id="avatar-error">{error || (checking ? "Đang kiểm tra ảnh…" : busy && file ? "Đang tải và lưu ảnh…" : "")}</p>
     <div className="form-actions"><Button type="button" variant="neutral" disabled={busy || (!file && !checking && !error)} onClick={cancel}>Hủy chọn ảnh</Button><Button type="submit" disabled={!file || busy || checking}>{busy && file ? "Đang lưu…" : "Lưu ảnh đại diện"}</Button></div>
-  </form>
+  </Form>
 }

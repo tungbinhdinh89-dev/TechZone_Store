@@ -56,8 +56,9 @@ final class Uploader
 
     public static function image(array $file):array
     {
-        if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name']??''))throw new ApiException('Không thể tải ảnh. Giới hạn 5 MB.');
-        if((int)$file['size']<1||(int)$file['size']>5*1024*1024)throw new ApiException('Ảnh phải nhỏ hơn hoặc bằng 5 MB.');
+        if(($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_string($file['tmp_name']??null)||!is_string($file['name']??null)||!is_uploaded_file($file['tmp_name']))throw new ApiException('Không thể tải ảnh. Giới hạn 5 MB.');
+        $file['size']=filesize($file['tmp_name']);
+        if($file['size']<1||$file['size']>5*1024*1024)throw new ApiException('Ảnh phải nhỏ hơn hoặc bằng 5 MB.');
         $mime=(new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         $extension=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime]??null;
         $dimensions=@getimagesize($file['tmp_name']);

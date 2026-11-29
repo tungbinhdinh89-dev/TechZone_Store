@@ -17,7 +17,7 @@ final readonly class ArticleService
     }
     public function save(array $d,int $actor):void
     {
-        $id=empty($d['id'])?null:Input::id($d['id']);if($id)$this->get($id,true);
+        $id=Input::optionalId($d);if($id)$this->get($id,true);
         $status=match(Input::text($d,'status',20)){'published'=>'published','pending'=>'draft','hidden'=>'hidden',default=>throw new ApiException('Trạng thái không hợp lệ.')};
         $metadata=[];
         foreach(['summary'=>3000,'keywords'=>255,'seoTitle'=>200,'metaDescription'=>320] as $field=>$limit){
@@ -25,7 +25,7 @@ final readonly class ArticleService
             // null is reserved internally for omitted fields; explicit null is invalid.
             $metadata[]=array_key_exists($field,$d)?Input::text($d,$field,$limit):null;
         }
-        $this->articles->save($id,[Input::text($d,'title',200,1),Input::text($d,'body',100000,1),Input::text($d,'extra',150),Input::image($d['image']??''),$status,$actor,...$metadata]);
+        $this->articles->save($id,[Input::text($d,'title',200,1),Input::text($d,'body',100000,1,400000),Input::text($d,'extra',150),Input::image($d['image']??''),$status,$actor,...$metadata]);
     }
     public function delete(int $id):void{$this->get($id,true);$this->articles->delete($id);}
     private function present(array $r):array{return ['id'=>(string)$r['id'],'title'=>$r['title'],'body'=>$r['content'],'extra'=>$r['section'],'image'=>$r['thumbnail_path']??'','status'=>$r['status']==='draft'?'pending':$r['status'],'createdAt'=>str_replace(' ','T',$r['created_at']).'Z','userId'=>(string)$r['author_id'],

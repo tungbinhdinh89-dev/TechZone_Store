@@ -9,6 +9,7 @@ import {
   type Order,
   type PageResult,
 } from "./data"
+import { validateAction, ValidationError } from "./validation"
 
 let memory = createEmptyState()
 
@@ -55,6 +56,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     success: boolean
     data: T
     message?: string
+    errors?: Record<string,string>
   }
 
   try {
@@ -63,8 +65,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new Error("Máy chủ chưa sẵn sàng. Vui lòng kiểm tra backend PHP.")
   }
 
-  if (!response.ok || !payload.success)
+  if (!response.ok || !payload.success) {
+    const action=path.startsWith('/api/store/')?path.slice('/api/store/'.length):''
+    if(action && [409,422].includes(response.status))throw new ValidationError(action,payload.errors && !Array.isArray(payload.errors)?payload.errors:{_form:payload.message||'Dữ liệu không hợp lệ.'},payload.message)
     throw new Error(payload.message || "Không thể thực hiện thao tác.")
+  }
 
   return payload.data
 }
@@ -149,6 +154,7 @@ async function mutate<T = void>(
   action: string,
   data: unknown = {},
 ): Promise<T> {
+  validateAction(action,data)
   if (!memory.csrfToken) await refresh()
 
   const result = await request<{
@@ -225,14 +231,6 @@ export const api = {
     password: string,
     passwordConfirmation: string,
   ) {
-    if (name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      return Promise.reject(new Error("Vui lòng nhập họ tên và email hợp lệ."))
-
-    if (password.length < 8 || password !== passwordConfirmation)
-      return Promise.reject(
-        new Error("Mật khẩu cần ít nhất 8 ký tự và xác nhận phải trùng khớp."),
-      )
-
     return mutate("register", { name, email, password, passwordConfirmation })
   },
 
@@ -366,10 +364,19 @@ export const api = {
 
   async upload(file: File) {
     if (
+      file.size < 1 ||
       file.size > 5 * 1024 * 1024 ||
       !["image/jpeg", "image/png", "image/webp"].includes(file.type)
     )
-      throw new Error("Chỉ nhận ảnh JPG, PNG, WebP tối đa 5 MB.")
+      throw new ValidationError('admin-upload',{image:"Chỉ nhận ảnh JPG, PNG, WebP từ 1 byte đến 5 MB."})
+
+    const url=URL.createObjectURL(file)
+    try {
+      const image=new Image()
+      await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new ValidationError('admin-upload',{image:'Ảnh không giải mã được.'}));image.src=url})
+      if(image.naturalWidth*image.naturalHeight>40000000)throw new ValidationError('admin-upload',{image:'Ảnh tối đa 40 triệu pixel.'})
+    } finally { URL.revokeObjectURL(url) }
+    if(!memory.csrfToken)await refresh()
 
     const form = new FormData()
     form.append("image", file)
@@ -409,6 +416,8 @@ export const api = {
     parameters: Record<string, string | number | undefined> = {},
     signal?: AbortSignal,
   ): Promise<PageResult<T>> {
+    if(parameters.q!==undefined&&(typeof parameters.q!=='string'||[...parameters.q.trim()].length>100))throw new Error('Từ khóa tối đa 100 ký tự.')
+    for(const key of ['page','perPage'])if(parameters[key]!==undefined&&(!/^[1-9][0-9]*$/.test(String(parameters[key]))||Number(parameters[key])>(key==='page'?1000000:100)))throw new Error('Phân trang không hợp lệ.')
     const query = new URLSearchParams()
 
     Object.entries(parameters).forEach(([name, value]) => {

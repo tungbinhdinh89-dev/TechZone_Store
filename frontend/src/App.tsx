@@ -1,3 +1,4 @@
+import { Form } from "./fields"
 import { useEffect, useState, lazy, Suspense } from "react"
 import { ThemeProvider, Button, IconButton, useTheme } from "@figma/astraui"
 import { InputField } from "./fields"
@@ -93,14 +94,14 @@ function Header({ route }: { route: string }) {
       </div>
       <div className="container header-main">
         <Brand />
-        <form
+        <Form validationAction={""}
           className="header-search"
           onSubmit={(e) => {
             e.preventDefault()
             go(`/products?q=${encodeURIComponent(query)}`)
           }}
         >
-          <InputField
+          <InputField name="q" maxLength={100}
             aria-label="Tìm kiếm sản phẩm"
             value={query}
             onChange={setQuery}
@@ -110,7 +111,7 @@ function Header({ route }: { route: string }) {
           <Button type="submit" aria-label="Tìm kiếm">
             <Search size={19} />
           </Button>
-        </form>
+        </Form>
         <div className="header-actions">
           {user ? (
             <details className="header-user-menu" key={route}
@@ -656,7 +657,7 @@ function Footer() {
               Đăng ký để không bỏ lỡ deal tốt và những cập nhật từ TechZone.
             </p>
           </div>
-          <form
+          <Form validationAction={"newsletter"}
             onSubmit={(e) => {
               e.preventDefault()
               void act(async () => {
@@ -665,7 +666,7 @@ function Footer() {
               }, "Đăng ký nhận tin thành công!")
             }}
           >
-            <InputField
+            <InputField name="email"
               aria-label="Email nhận tin"
               type="email"
               required
@@ -676,7 +677,7 @@ function Footer() {
             <Button type="submit" iconEnd={<ArrowRight size={16} />}>
               Đăng ký
             </Button>
-          </form>
+          </Form>
         </div>
       </div>
       <div className="container footer-content">

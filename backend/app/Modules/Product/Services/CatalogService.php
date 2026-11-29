@@ -33,13 +33,14 @@ final readonly class CatalogService
     public function related(array $ids): array { return array_map($this->present(...), $this->products->byIds($ids)); }
     public function save(array $data): void
     {
-        $id = empty($data['id']) ? null : Input::id($data['id']);
+        $id = Input::optionalId($data);
         $existing = $id ? $this->get($id, true) : null;
         $name = Input::text($data, 'name', 200, 2);
         $category = $this->products->category(Input::text($data, 'category', 180, 1)) ?? throw new ApiException('Danh mục không tồn tại.');
         $specs = $data['specs'] ?? [];
-        if (!is_array($specs) || count($specs) > 50) throw new ApiException('Thông số không hợp lệ.');
-        foreach ($specs as $spec) if (!is_string($spec) || mb_strlen($spec) > 300) throw new ApiException('Thông số không hợp lệ.');
+        if (!is_array($specs) || !array_is_list($specs) || count($specs) > 50) throw new ApiException('Thông số không hợp lệ.',422,['specs'=>'Tối đa 50 thông số dạng danh sách.']);
+        foreach ($specs as $spec) if (!is_string($spec) || !mb_check_encoding($spec,'UTF-8') || mb_strlen($spec) > 300) throw new ApiException('Thông số không hợp lệ.');
+        if (strlen(implode("\n",$specs))>65535) throw new ApiException('Thông số vượt dung lượng TEXT.',422,['specs'=>'Tổng thông số tối đa 65535 byte.']);
         if (!is_bool($data['featured'] ?? null)) throw new ApiException('Trạng thái nổi bật không hợp lệ.');
         $image = Input::image($data['image'] ?? '');
         $images = $data['images'] ?? null;
@@ -55,7 +56,7 @@ final readonly class CatalogService
         $slug = Input::text($data + ['slug' => $existing['slug'] ?? Input::slug($name) . '-' . bin2hex(random_bytes(4))], 'slug', 220, 1);
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) throw new ApiException('Slug chỉ gồm chữ thường, số và dấu gạch ngang.');
         $values = [$category,$name,Input::text($data,'brand',100,1),Money::decimal(Money::minor($data['price'] ?? '')),
-            Money::decimal(Money::minor($data['oldPrice'] ?? '0')),Input::integer($data['stock'] ?? null,0,100000000),implode("\n",$specs),(int)$data['featured'],
+            Money::decimal(Money::minor($data['oldPrice'] ?? '0')),Input::integer($data['stock'] ?? null,0,100000000,'stock'),implode("\n",$specs),(int)$data['featured'],
             Input::text($data + ['description' => $existing['description'] ?? ''], 'description', 20000),$status,$sku,$slug];
         $this->pdo->beginTransaction();
         try { $id = $this->products->save($id,$values); if ($images !== null) $this->products->gallery($id,$images,$image,$name); else $this->products->image($id,$image,$name); $this->pdo->commit(); }
@@ -67,7 +68,7 @@ final readonly class CatalogService
         $status = Input::text($data, 'status', 20, 1);
         $slug = Input::text($data, 'slug', 180, 1);
         if (!in_array($status,['active','hidden'],true) || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$slug)) throw new ApiException('Trạng thái hoặc slug không hợp lệ.');
-        try { $this->products->saveCategory(empty($data['id']) ? null : Input::id($data['id']), [Input::text($data,'name',150,2),$slug,Input::text($data,'short_name',100),Input::text($data,'detail',255),$status,Input::integer($data['sort_order'] ?? 0,0,100000)]); }
+        try { $this->products->saveCategory(Input::optionalId($data), [Input::text($data,'name',150,2),$slug,Input::text($data,'short_name',100),Input::text($data,'detail',255),$status,Input::integer($data['sort_order'] ?? 0,0,100000)]); }
         catch (\PDOException $e) { if (($e->errorInfo[1] ?? 0) === 1062) throw new ApiException('Slug danh mục đã tồn tại.',409); throw $e; }
     }
     public function deleteCategory(int $id): void

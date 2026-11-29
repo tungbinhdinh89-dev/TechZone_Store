@@ -1,3 +1,5 @@
+import { Form } from "./fields"
+import { validateAction } from "./validation"
 import { useEffect, useRef, useState } from "react"
 import { Button, SelectField } from "@figma/astraui"
 import { InputField, TextareaField } from "./fields"
@@ -14,7 +16,6 @@ const groups = [
   {title:"Trang giới thiệu",fields:[["about-title","Tiêu đề giới thiệu",200],["about-intro","Mô tả giới thiệu",1000],["about-image","Ảnh giới thiệu",255]]},
 ] as const
 const images = ['brand-logo','hero-image','about-image']
-const cta = /^\/(?:products(?:\?[a-zA-Z0-9_=%&+.-]+)?|product\/[1-9][0-9]*|about|services|pricing|contact|faq|news(?:\/[1-9][0-9]*)?)$/
 
 export default function SitePresentationForm() {
   const {db,act,busy}=useShop()
@@ -51,12 +52,9 @@ export default function SitePresentationForm() {
   }
   return <>
     <Title sub="Các trường bên dưới được dùng trực tiếp trên trang public. Nội dung chi tiết About tiếp tục sửa tại mục Giới thiệu.">Giao diện public</Title>
-    <form className="form-stack" onSubmit={event=>{event.preventDefault();if(busy||pending>0)return;setError("");void act(async()=>{
+    <Form validationAction={"admin-presentation-save"} className="form-stack" onSubmit={event=>{event.preventDefault();if(busy||pending>0)return;setError("");void act(async()=>{
       try{
-        for(const group of groups)for(const [key,,max] of group.fields){const value=(values[key]??"").trim();if([...value].length>max||/[<>]/.test(value))throw new Error(`Nội dung ${key} không hợp lệ hoặc quá dài.`)}
-        if(values['hero-cta-url']&&!cta.test(values['hero-cta-url']))throw new Error("CTA phải là đường dẫn nội bộ hợp lệ, ví dụ /products hoặc /contact.")
-        if(values['setting-email']&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values['setting-email']))throw new Error("Email liên hệ không hợp lệ.")
-        if(values['setting-phone']&&!/^\+?[0-9][0-9 ()-]{5,29}$/.test(values['setting-phone']))throw new Error("Hotline không hợp lệ.")
+        validateAction('admin-presentation-save',values)
         const next={...values};for(const [key,file]of Object.entries(files))next[key]=await api.upload(file)
         await api.savePresentation(next);setValues(next);setFiles({});setPreviews({});urls.current.forEach(url=>URL.revokeObjectURL(url));urls.current.clear();setInputVersion(value=>value+1)
       }catch(failure){setError(failure instanceof Error?failure.message:"Không thể lưu cấu hình.");throw failure}
@@ -66,11 +64,11 @@ export default function SitePresentationForm() {
         <label htmlFor={`site-${key}`}>Tải {label.toLowerCase()} mới</label><input key={`${key}-${inputVersion}`} id={`site-${key}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event=>void choose(key,event.target.files?.[0])} />
         <SelectField label={`Chọn ${label.toLowerCase()} từ thư viện (trang ${page})`} value="" disabled={busy} onChange={value=>{if(!value)return;selections.current[key]=(selections.current[key]??0)+1;field(key,value);setFiles(current=>{const next={...current};delete next[key];return next});setPreviews(current=>{const next={...current};delete next[key];return next})}} options={[{value:"",label:"Chọn ảnh…"},...media.items.filter(item=>item.image).map(item=>({value:item.image,label:item.title}))]} />
         <Button type="button" variant="subtle" disabled={busy} onClick={()=>{selections.current[key]=(selections.current[key]??0)+1;field(key,"");setFiles(current=>{const next={...current};delete next[key];return next});setPreviews(current=>{const next={...current};delete next[key];return next})}}>Gỡ ảnh khỏi vị trí này</Button>
-      </div>:key.includes('intro')||key.includes('description')||key==='setting-address'?<TextareaField key={key} label={label} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} />:<InputField key={key} label={label} type={key==='setting-email'?'email':'text'} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} description={key==='hero-cta-url'?"Đường dẫn nội bộ: /products, /contact, /about, /news…":""} />)}</section>)}
+      </div>:key.includes('intro')||key.includes('description')||key==='setting-address'?<TextareaField name={key} key={key} label={label} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} />:<InputField name={key} key={key} label={label} type={key==='setting-email'?'email':'text'} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} description={key==='hero-cta-url'?"Đường dẫn nội bộ: /products, /contact, /about, /news…":""} />)}</section>)}
       <p className="muted">Ảnh mới chỉ upload khi bấm Lưu. Hủy không thay đổi cấu hình. Dòng trang trí, badge hãng và các thẻ quảng bá phụ không thuộc banner chính.</p>
       <RemotePager pagination={media.pagination} onPage={setPage} loading={media.loading} error={media.error} />
       {error&&<p role="alert">{error}</p>}
       <div className="form-actions"><Button type="button" variant="neutral" disabled={busy} onClick={reset}>Hủy thay đổi</Button><Button type="submit" disabled={busy || pending>0}>{busy?"Đang lưu…":pending>0?"Đang kiểm tra ảnh…":"Lưu nội dung public"}</Button></div>
-    </form>
+    </Form>
   </>
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { ValidationError } from "./validation"
 
 import { api } from "./service"
 
@@ -6,6 +7,8 @@ export default function useShopState() {
   const db = useSyncExternalStore(api.subscribe, api.snapshot)
 
   const [busy, setBusy] = useState(false)
+  const working = useRef(false)
+  const [validationIssue,setValidationIssue] = useState<{action:string;errors:Record<string,string>} | null>(null)
 
   const [notice, setNotice] = useState<{
     text: string
@@ -50,7 +53,9 @@ export default function useShopState() {
   }, [notice])
 
   async function act(work: () => unknown | Promise<unknown>, success?: string) {
-    if (busy) return false
+    if (working.current) return false
+    working.current=true
+    setValidationIssue(null)
 
     setBusy(true)
 
@@ -61,6 +66,7 @@ export default function useShopState() {
 
       return true
     } catch (error) {
+      if(error instanceof ValidationError)setValidationIssue({action:error.action,errors:error.errors})
       notify(
         error instanceof Error
           ? error.message
@@ -71,6 +77,7 @@ export default function useShopState() {
 
       return false
     } finally {
+      working.current=false
       setBusy(false)
     }
   }
@@ -87,6 +94,8 @@ export default function useShopState() {
     user,
 
     busy,
+    validationIssue,
+    setValidationIssue,
 
     act,
 

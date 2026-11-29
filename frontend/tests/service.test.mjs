@@ -22,10 +22,11 @@ const compile = async (path) =>
   }).outputText
 
 const dataUrl = url(await compile("../src/data.ts"))
+const validationUrl = url(await compile("../src/validation.ts"))
 
 const { createEmptyState } = await import(dataUrl)
 
-const serviceSource = (await compile("../src/service.ts")).replace(
+const serviceSource = (await compile("../src/service.ts")).replace(/from ["']\.\/validation["']/g, `from "${validationUrl}"`).replace(
   /from ["']\.\/data["']/g,
   `from "${dataUrl}"`,
 )
@@ -40,6 +41,16 @@ const response = (data, status = 200, message = "") => ({
   ok: status < 400,
   status,
   json: async () => ({ success: status < 400, data, message }),
+})
+
+test('Invalid client input never reaches transport; API field errors remain available to forms',async()=>{
+ const api=await fresh();let calls=0
+ globalThis.fetch=async()=>{calls++;return response(state())}
+ await assert.rejects(api.register('Valid Name','valid@example.invalid','short','short'),error=>error.action==='register'&&!!error.errors.password)
+ assert.equal(calls,0)
+ await api.refresh()
+ globalThis.fetch=async()=>({ok:false,status:422,json:async()=>({success:false,message:'Invalid phone',errors:{phone:'Số điện thoại không hợp lệ.'}})})
+ await assert.rejects(api.profile({name:'Valid Name',phone:'0901234567',address:''}),error=>error.action==='profile'&&error.errors.phone==='Số điện thoại không hợp lệ.')
 })
 
 function state() {
