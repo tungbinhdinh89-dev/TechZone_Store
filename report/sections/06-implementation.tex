@@ -1,113 +1,89 @@
-\section{Hiện thực các thành phần của dự án}
+\section{Hiện thực ứng dụng}
 \label{sec:implementation}
-\subsection{Cấu trúc mã nguồn}
-\begin{lstlisting}[caption={Cấu trúc thư mục rút gọn đã đối chiếu},label={lst:structure}]
-frontend/
-  src/                  React UI, Fetch adapter, context
-  resources/views/      PHP catalog views
-  public/               Local static assets
-  tests/                Frontend regression tests
-backend/
-  app/Core/             Router, Session, Database, View
-  app/Http/             StoreController
-  app/Modules/          User, Product, Cart, Order,
-                        Site, Contact, Faq, Article, Comment
-  app/Support/          Input, Money, Uploader, Page
-  routes/web.php        HTTP route declarations
-  database/migrations/  SQL schema versions
-  database/seeders/     Public store content
-  public/               PHP webroot and uploads
-  tests/                Unit, database and HTTP tests
-scripts/                Workspace/dev/backend commands
-doc/                    Project design documents
-report/                 Editable LaTeX report
-\end{lstlisting}
-Frontend không chứa password hash, dữ liệu nguồn hoặc mock fallback khi PHP lỗi. \code{service.ts} là adapter Fetch với cache RAM, \code{data.ts} chứa kiểu/nhãn/trạng thái rỗng, \code{useRemoteData.ts} tải các danh sách phân trang. Khi ghi thành công, giao diện tải lại trạng thái server; không coi thay đổi tạm trong browser là persistence.
-
-\subsection{Bản đồ chức năng và file hiện thực}
-\begin{longtable}{@{}P{3cm}P{6.6cm}P{4.9cm}@{}}
-\caption{Ánh xạ chức năng với mã nguồn}\label{tab:source-map}\\
-\toprule Thành phần & File / lớp chính & Trách nhiệm\\\midrule\endfirsthead
-\toprule Thành phần & File / lớp chính & Trách nhiệm\\\midrule\endhead
-HTTP & \path{backend/routes/web.php}; \path{Http/StoreController.php} & Route, parse request, JSON envelope, chuyển tới service.\\
-Identity & \path{Modules/User/Services/UserService.php}; \path{Core/Session.php} & Login/register/profile, quyền và session.\\
-Catalog & \path{Modules/Product/Services/CatalogService.php} & Giá, tồn kho, CRUD sản phẩm và thao tác reserve/restore.\\
-Sales & \path{Modules/Cart/Services/CartService.php}; \path{Modules/Order/Services/OrderService.php} & Giỏ, checkout, ownership và chuyển trạng thái.\\
-Editorial & \path{Modules/Article}; \path{Modules/Comment} & Tin tức, bài published, bình luận và moderation.\\
-Site / Communication & \path{Modules/Site}; \path{Modules/Contact}; \path{Modules/Faq} & Nội dung công ty, cấu hình, dịch vụ, liên hệ và FAQ.\\
-Kỹ thuật dùng chung & \path{Support/Money.php}; \path{Input.php}; \path{Uploader.php} & Tính tiền, validation và kiểm tra file.\\
-Giao diện & \path{App.tsx}; \path{StorePages.tsx}; \path{ContentPages.tsx}; \path{Admin.tsx} & Điều hướng, màn hình public/member/admin.\\
-\bottomrule\end{longtable}
-
-\subsection{Các entry API hiện có}
-Tên endpoint dưới đây phản ánh \textbf{route đang có trong mã nguồn}, không phải bản thiết kế REST được tạo mới. \code{/api/store/{action}} gom thao tác theo action; nếu đổi thành tài nguyên REST sau này cần kế hoạch tương thích và cập nhật adapter, không tự ghi các URL chưa tồn tại như đã hiện thực.
-\begin{longtable}{@{}P{1.5cm}P{7cm}P{6cm}@{}}
-\caption{Danh mục route PHP đã đối chiếu}\label{tab:api}\\
-\toprule Method & Entry / endpoint & Chức năng và quyền\\\midrule\endfirsthead
-\toprule Method & Entry / endpoint & Chức năng và quyền (tiếp)\\\midrule\endhead
-GET & \path{/api/health} & Database/schema readiness; không trả credentials.\\
-GET & \path{/api/store} & Snapshot công khai và phần dữ liệu đúng quyền session.\\
-GET & \path{/api/store/list/{resource}} & Search/filter/pagination; users/contacts yêu cầu Admin; đơn theo chủ sở hữu.\\
-GET & \path{/api/store/item/{resource}/{id}} & Chi tiết; kiểm visibility và ownership.\\
-POST & \path{/api/store/{action}} & CSRF, validation, quyền tại PHP; thao tác login/cart/checkout/admin.\\
-POST & \path{/api/store/admin-upload} & Nhánh action upload trong route chung; multipart image, Admin và CSRF.\\
-GET & \path{/products}, \path{/products/{slug}} & Catalog PHP Views, không cần React.\\
-GET & \path{/api/products} & Kết quả catalog dạng JSON cho progressive search.\\
-\bottomrule\end{longtable}
-Các action tiêu biểu là login, register, logout, profile, cart-add, cart-quantity, favorite, checkout, comment, contact, newsletter, admin-product-save, admin-order-status và admin-content-save. Giá trả qua API dạng decimal string; envelope gồm success/data/message/errors theo phản hồi hiện tại. Không mở CORS chỉ để bỏ qua cấu hình same-origin.
-
-\subsection{Hiện thực xác thực và phân quyền}
-Đăng ký chỉ tạo Member; không cho client chọn role Admin. Bootstrap admin dùng CLI. Login kiểm tài khoản, mật khẩu hash và trạng thái, cập nhật session; các yêu cầu tiếp theo dùng user đã xác thực. Tài khoản khóa phải bị chặn ở server. Các danh sách users/contacts yêu cầu Admin và truy cập đơn phải kiểm chủ sở hữu.
-
-Client gửi CSRF token từ snapshot và đổi token theo vòng đời đăng nhập/đăng xuất. Adapter phải tránh response cũ sau logout đưa dữ liệu cá nhân trở lại cache. Các bài test frontend đã có tình huống này; báo cáo chưa coi việc có test trong repo là kết quả chạy của bản báo cáo.
-
-\subsection{Giỏ hàng, báo giá và checkout}
-Guest dùng session, Member dùng carts/cart\_items của MySQL. Sau đăng nhập, CartService gộp giỏ Guest; số lượng, sản phẩm ẩn và giới hạn tồn kho cần được kiểm tra khi gộp. Tổng trên màn hình chỉ là báo giá; PHP tính lại khi đặt.
-
-Với đơn có các mặt hàng $i$, tổng tiền được mô tả bằng:
-\begin{align}
-S &= \sum_i p_iq_i,\\
-D &= \min\left(\operatorname{discount}(S,b),D_{\max}\right),\\
-T &= S-D+F(S-D).
-\end{align}
-$p_i$ và $q_i$ lấy từ dữ liệu được kiểm tra tại server; $b$ là basis points của coupon hợp lệ; $D_{\max}$ là trần giảm; $F$ là phí giao hàng theo cấu hình và ngưỡng miễn phí. Không có coupon thì $D=0$. Cách làm tròn thực tế thuộc Money, phải kiểm thử theo giá trị nguyên; công thức không thay code kiểm overflow.
-
-OrderService mở transaction, khóa giỏ, gọi Catalog reserve, lưu order/items và xóa giỏ. Nếu expectedTotal không khớp, server trả lỗi yêu cầu kiểm tra lại; nó không chấp nhận giá browser. Code mẫu sau là \textbf{giả mã giải thích}, không phải file có thể thay trực tiếp cho service:
-\begin{lstlisting}[caption={Giả mã mô tả ranh giới transaction}]
-requireAuthenticatedMember();
-validateRecipientInput();
-beginTransaction();
-try {
-    cart = lockMemberCart();
-    items = catalog.reserveUsingLockedPrices(cart);
-    totals = calculateOnServer(items, coupon, shipping);
-    order = saveOrderAndSnapshots(items, totals);
-    clearMemberCart();
-    commit();
-    return order.id;
-} catch (error) {
-    rollback();
-    throw error;
-}
+\subsection{Tổ chức mã nguồn}
+Em chia repository thành frontend, backend, scripts và report. Frontend chứa component, adapter Fetch và các hook tải dữ liệu. Backend chứa Core, Http, các module và Support. Migration và seeder nằm riêng để có thể tạo lại dữ liệu trên môi trường khác.
+\begin{lstlisting}[caption={Các thư mục chính của dự án}]
+frontend/src/           React, TypeScript, Tailwind, TailAdmin
+frontend/resources/views/   PHP catalog/article/admin entry
+backend/app/Core/       Router, Session, Database, View
+backend/app/Http/       StoreController, AdminController
+backend/app/Modules/    User, Product, Cart, Order, Site,
+                        Contact, Faq, Article, Comment
+backend/app/Support/    Input, Money, Uploader, Page
+backend/database/       SQL migrations and public seed
+backend/tests/          Unit and HTTP integration checks
+scripts/                Run, migrate, connection utilities
+report/                 LaTeX source, figures and build logs
 \end{lstlisting}
 
-\subsection{Upload, nội dung và quyền riêng tư}
-Uploader kiểm Fileinfo, kích thước và dữ liệu ảnh; chỉ chấp nhận JPG/PNG/WebP tối đa 5 MB, đặt tên file ngẫu nhiên. File được lưu dưới public/uploads; metadata media ở database. Dev router và cấu hình web server phải chặn thực thi script trong uploads. Chức năng avatar riêng vẫn chưa được coi là hoàn tất chỉ vì uploader chung đã có.
+\subsection{Luồng trao đổi dữ liệu}
+\code{service.ts} gọi API cùng origin và giữ cache trong RAM. Không lưu mật khẩu hoặc dữ liệu nguồn bằng localStorage. Sau khi ghi thành công, frontend đọc lại dữ liệu server. Hook \code{useRemoteList} tải danh sách có phân trang; AbortController ngăn response cũ ghi đè kết quả mới khi người dùng thay truy vấn nhanh.
 
-Tin public lọc theo trạng thái; bình luận mặc định pending. Liên hệ và danh sách user không được đưa vào snapshot Guest. Newsletter chỉ lưu email; trạng thái replied của contact là thao tác đánh dấu nội bộ, chưa chứng minh có email trả lời thực tế. Các nội dung nhiều dòng/HTML phải được escape hoặc kiểm soát theo cách render hiện tại.
+Các endpoint chính được tổ chức như sau:
+\begin{lstlisting}[caption={Các nhóm endpoint của PHP API}]
+POST /api/store/{action}
+GET  /api/store/list/{resource}
+GET  /api/store/item/{resource}/{id}
+\end{lstlisting}
+Response có success, data, message và errors. Frontend phân biệt lỗi đầu vào 422, xung đột 409, chưa đăng nhập 401 và sai quyền/CSRF 403.
 
-\subsection{Hiện trạng và phần chưa hoàn thiện}
-\begin{table}[H]\centering
-\caption{Đánh giá hiện trạng theo mã nguồn và README}\label{tab:implementation-status}
-\begin{tabularx}{\linewidth}{@{}P{4.2cm}YP{3cm}@{}}\toprule
-Hạng mục & Quan sát & Mức chứng cứ\\\midrule
-PHP/PDO/MySQL, persistence UI & Có routes/services/repositories/migrations. & Có code; chưa chạy lại.\\
-Checkout/cancel transaction & Có lock, snapshot và state machine. & Có code/tests; chờ thực thi.\\
-PHP catalog SSR & Có route và PHP Views. & Có code; chờ smoke test.\\
-PHP Views toàn site/TailAdmin & README ghi chưa hoàn tất, UI còn React/Astra. & Khoảng trống P0.\\
-Mật khẩu/avatar/danh mục & Chức năng chuyên biệt còn cần hoàn thiện. & Khoảng trống P0.\\
-Trạng thái xử lý giỏ FR-P10 & carts chưa có status; route cập nhật tương ứng chưa đầy đủ. & Khoảng trống SRS.\\
-SEO, W3C, browser, responsive & Chưa có bằng chứng nghiệm thu được tạo trong lần viết. & Chưa kết luận đạt.\\
-\bottomrule\end{tabularx}
-\end{table}
+\subsection{Đăng nhập, hồ sơ và quản lý thành viên}
+Đăng ký tạo tài khoản Member; client không được tự gửi role để nâng quyền. PHP kiểm email duy nhất, hash mật khẩu và xác thực khi đăng nhập. Session ID và CSRF token được đổi khi đăng nhập/đăng xuất. Cookie có HttpOnly, SameSite=Lax và Secure khi dùng HTTPS. Các lần đăng nhập sai được giới hạn theo cơ chế của UserService.
+
+Thành viên có thể sửa tên, điện thoại, địa chỉ, đổi mật khẩu và thay avatar. Endpoint avatar không nhận user ID từ client mà lấy chủ tài khoản từ session. PHP kiểm MIME bằng Fileinfo, kích thước file, đuôi ảnh và số pixel; GD giải mã rồi encode lại ảnh. Avatar giới hạn 5 MB và 2048 pixel mỗi chiều. Nếu database lỗi, file mới được dọn và ảnh cũ vẫn được giữ.
+
+Admin chỉ được sửa các thuộc tính hồ sơ cho phép. Thao tác xóa dùng trạng thái disabled để không phá quan hệ với orders. Khóa/reset mật khẩu làm phiên cũ không còn hợp lệ nhờ kiểm tra dấu vết credential. Các thao tác còn bảo vệ tài khoản đang dùng và trường hợp Admin cuối cùng.
+
+\subsection{Sản phẩm, danh mục và hình ảnh}
+Danh sách quản trị hỗ trợ tìm theo tên, SKU hoặc thương hiệu và lọc trạng thái/danh mục. Form sản phẩm lưu SKU, slug, giá, tồn kho, thông số, mô tả và bộ ảnh. File ảnh được upload tới server với tên ngẫu nhiên; client không dùng URL ngoài để làm ảnh sản phẩm.
+
+Danh mục có tên, slug, tên ngắn, mô tả, thứ tự và trạng thái. Danh mục đang được tham chiếu không bị xóa tùy ý. Đối với sản phẩm đã có lịch sử bán, thao tác xóa chuyển sang discontinued. Cách làm này giúp danh mục public không còn hiển thị hàng ngừng bán nhưng dữ liệu đơn cũ vẫn đọc được.
+
+\subsection{Giỏ hàng, COD và xử lý đơn}
+Giỏ Guest được lưu trong PHP Session; giỏ Member lưu trong MySQL và được gộp khi đăng nhập. Tại checkout, trình duyệt gửi thông tin người nhận và mã giảm giá; tổng tiền hiển thị không được dùng làm giá nguồn.
+
+OrderService mở transaction, khóa giỏ và các sản phẩm theo thứ tự ID, đọc giá/tồn kho, tính tiền bằng Money, lưu orders/order\_items rồi xóa giỏ. Nếu giá thay đổi hoặc kho không đủ, server trả lỗi và rollback. Khi hủy đơn hợp lệ, server khóa order trước khi hoàn kho để hai request không hoàn cùng một đơn hai lần.
+
+Portal quản lý giỏ có ba trạng thái unprocessed, processing và processed. Revision được gửi kèm khi đổi trạng thái; nếu giỏ đã thay đổi thì Admin nhận conflict và cần tải lại. Thao tác này không tự trừ kho hoặc tạo đơn.
+
+\subsection{Tin tức, bình luận, FAQ và liên hệ}
+Bài viết lưu nội dung, summary, keywords, seoTitle và metaDescription. Khi consumer cũ không gửi metadata, server giữ dữ liệu đã có; gửi chuỗi rỗng là thao tác xóa rõ ràng. Bài viết công khai có metadata ở PHP HTML và ở giao diện React. Nội dung được escape khi render.
+
+Bình luận của Member có trạng thái pending. Admin duyệt hoặc ẩn; người chưa đăng nhập không gửi bình luận trực tiếp bằng API được. FAQ có CRUD và trạng thái hiện/ẩn. Dịch vụ và bảng giá dùng chung nguồn services; tìm kiếm xét tên và mô tả tại backend.
+
+Form liên hệ lưu tên, email và nội dung. Admin xem và cập nhật trạng thái unread, read hoặc replied; API ánh xạ thành new, read và resolved. Đây là cờ xử lý nội bộ, chưa phải chức năng gửi thư trả lời. Newsletter cũng mới lưu email, chưa có hệ thống gửi chiến dịch.
+
+\subsection{CMS và portal TailAdmin}
+CMS cung cấp 16 vị trí cấu hình cho thương hiệu, liên hệ, nội dung Home/About, banner chính và CTA. Upload vào thư viện chưa tự đổi banner; Admin cần gắn ảnh vào vị trí và lưu cấu hình. PHP kiểm đường dẫn nội bộ, file tồn tại và CTA thuộc tập đường dẫn cho phép. Các key cấu hình trình bày được bảo vệ để form settings cũ không bỏ qua validation.
+
+Portal giữ sidebar khi chuyển module, sử dụng header tài khoản và số liệu thật. Những danh sách dài được truy vấn theo trang tại SQL. Từ khóa/bộ lọc/trang nằm trong URL; xóa phần tử cuối trang sẽ đưa người dùng về trang còn tồn tại. Modal có label, focus, Escape và xác nhận trước các thao tác nguy hiểm.
+
+Ngoài hash route của frontend, PHP có \code{/admin} và \code{/admin/\{section\}}. AdminController kiểm quyền trước khi render View entry, đọc Vite manifest và gắn JS/CSS build. Phần form vẫn là React gọi PHP JSON; em không coi entry PHP này là việc đã chuyển toàn bộ CRUD sang PHP templates.
+
+\subsection{Validation và các biện pháp bảo vệ}
+Client kiểm tra trước khi gửi request, hiện lỗi cạnh field, giữ nội dung khi sai và focus trường cần sửa. Ref trong hàm act chặn submit lặp trong cùng lượt sự kiện. PHP vẫn kiểm tra mọi đường ghi để request bỏ qua JavaScript không trở thành dữ liệu hợp lệ.
+
+Chuỗi tiếng Việt được kiểm theo số ký tự Unicode và dung lượng byte của cột. TEXT giới hạn 65535 byte; nội dung bài viết dùng MEDIUMTEXT với giới hạn ứng dụng riêng. Số nguyên không nhận boolean/float; giá tiền không nhận số âm, exponent hoặc quá số chữ số cho phép. Mật khẩu kiểm theo byte vì giới hạn bcrypt, đồng thời loại ký tự NUL.
+
+Prepared statements được dùng cho SQL; View escape dữ liệu để hạn chế XSS; CSRF token bảo vệ request ghi; server kiểm role và ownership. Lỗi database được chuyển thành thông báo chung thay vì đưa SQL hoặc credentials ra trình duyệt. Khi phiên hết hạn, cache riêng tư phía client được xóa. Những biện pháp này giảm các rủi ro đã xét, không thay thế một đợt kiểm thử xâm nhập độc lập.
+
+\subsection{Hình ảnh giao diện đã kiểm tra}
+Các hình dưới lấy từ bộ evidence của phiên bản portal. Dữ liệu trong ảnh là fixture kiểm thử; chúng minh họa kết quả chạy, không phải ảnh thiết kế mẫu.
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth,height=.78\textheight,keepaspectratio]{figures/portal-dashboard.png}
+\caption{Dashboard TailAdmin với số liệu từ PHP/MySQL}\label{fig:portal-dashboard}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=.45\linewidth,height=.75\textheight,keepaspectratio,trim=0 1280bp 0 0,clip]{figures/portal-sidebar-mobile.png}\hfill
+\includegraphics[width=.45\linewidth,height=.75\textheight,keepaspectratio]{figures/portal-form-mobile.png}
+\caption{Sidebar và form sản phẩm trên màn hình 360 px}\label{fig:portal-mobile}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=.85\linewidth,height=.72\textheight,keepaspectratio]{figures/portal-table-tablet.png}
+\caption{Danh sách sản phẩm và pagination ở màn hình 768 px}\label{fig:portal-table}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{figures/portal-cart.png}
+\caption{Chi tiết giỏ hàng và thao tác xử lý tại portal}\label{fig:portal-cart}
+\end{figure}
 \clearpage

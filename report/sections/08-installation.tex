@@ -1,67 +1,51 @@
-\section{Cài đặt môi trường và hướng dẫn chạy}
+\section{Cài đặt và chạy ứng dụng}
 \label{sec:installation}
-\subsection{Yêu cầu môi trường}
-\begin{table}[H]\centering
-\caption{Điều kiện để cài đặt ứng dụng}\label{tab:environment}
-\begin{tabularx}{\linewidth}{@{}P{3.4cm}Y@{}}\toprule
-Thành phần & Yêu cầu theo cấu hình dự án\\\midrule
-Node / package manager & Node 22.12+ trong dòng 22; pnpm theo \code{.mise.toml} và lockfile.\\
-PHP & PHP 8.3; extensions fileinfo, mbstring, PDO/PDO MySQL; Composer cho autoload.\\
-Database & MySQL/InnoDB, utf8mb4; database ứng dụng và database riêng \code{_test}.\\
-Web server & PHP dev server khi phát triển; Apache/Nginx cấu hình PHP khi triển khai.\\
-Quyền filesystem & PHP ghi được uploads và session cache; không public cấu hình/secret.\\
-LaTeX & TeX Live với LuaLaTeX, latexmk, Biber; Python 3 nếu dùng build script báo cáo.\\
-\bottomrule\end{tabularx}
-\end{table}
-Ghi lại phiên bản PHP/MySQL thực tế khi cài; bản MySQL trên máy khác cần được kiểm tương thích với migrations và tests.
+\subsection{Môi trường cần thiết}
+Máy phát triển cần Node.js 22.12+ trong dòng 22, package manager theo lockfile, PHP 8.3 và MySQL. Các extension PHP gồm PDO MySQL, mbstring, Fileinfo và GD. Composer được dùng cho autoload, không cài PHP framework. Docker Desktop cần bật Linux containers nếu dùng database trong compose.
 
-\subsection{Chuẩn bị source và cấu hình}
-Thực hiện tại root \code{E-commerceWebsitePrototype}. Cài dependency theo lockfile, sau đó chuẩn bị PHP bằng script nếu máy chưa có toolchain:
-\begin{lstlisting}[caption={Chuẩn bị môi trường phát triển trên PowerShell}]
+\subsection{Chuẩn bị cấu hình}
+Sau khi lấy source, cài dependencies tại root bằng pnpm theo lockfile. Trên Windows, script setup hỗ trợ chuẩn bị PHP cục bộ. Sao chép \code{backend/.env.example} thành \code{backend/.env} chỉ khi file đích chưa tồn tại; điền cấu hình riêng và không commit file này.
+\begin{lstlisting}[caption={Các bước chuẩn bị trên PowerShell}]
 pnpm.cmd install --frozen-lockfile
 npm.cmd run backend:setup
-Copy-Item backend/.env.example backend/.env
-# Edit backend/.env with local configuration.
-\end{lstlisting}
-Chỉ sao chép \code{backend/.env} khi chưa tồn tại; không ghi đè cấu hình đang dùng. Setup tải PHP/Composer vào .tools; nếu đã có PHP thì cài autoload bằng Composer và kiểm các extensions theo README.
-
-Điền host/port/database, tài khoản database và thông tin bootstrap Admin trong môi trường local. Không đưa credentials vào frontend, Git, report hoặc ảnh chụp; tách DB test khỏi dữ liệu ứng dụng.
-
-\subsection{Khởi tạo database và tài khoản}
-\begin{lstlisting}[caption={Các bước khởi tạo theo README}]
-npm.cmd run backend:connection
+# Create backend/.env from backend/.env.example if absent.
+# Set database and bootstrap credentials privately.
+docker compose up -d --wait
 npm.cmd run backend:init
-npm.cmd run backend:migrate
+npm.cmd run backend:connection
+\end{lstlisting}
+Compose của dự án dùng MySQL 8.4, mặc định kết nối từ host qua 127.0.0.1:13306. Cần đối chiếu port với cấu hình local. Không ghi credentials thật vào báo cáo hoặc ảnh demo.
+
+\subsection{Migration, seed và Admin}
+\begin{lstlisting}[caption={Khởi tạo schema và nội dung công khai}]
+./scripts/update.ps1
+./scripts/check.ps1
 npm.cmd run backend:create-admin
 npm.cmd run backend:seed-store
-npm.cmd run backend:doctor
 \end{lstlisting}
-connection kiểm kết nối, init tạo DB còn thiếu, migrate áp dụng migration mới. create-admin cần BOOTSTRAP\_ADMIN\_EMAIL/PASSWORD trong môi trường, mật khẩu 16–72 byte; không có mật khẩu mặc định hoặc reset Admin cũ. seed-store nạp nội dung công khai một lần, không ghi đè dữ liệu đã sửa.
+Admin được tạo qua CLI với thông tin bootstrap trong môi trường riêng; không có tài khoản mặc định để dùng chung. Seed công khai có khoảng 100 sản phẩm, 5 bài viết và 5 FAQ theo bộ dữ liệu dự án; seed không thay thế dữ liệu người dùng và không tự tạo tài khoản demo.
 
-\subsection{Chạy thủ công với hai terminal}
-Terminal thứ nhất chạy PHP:
+Lệnh add chỉ tạo migration, update áp dụng migration còn pending, check kiểm kết nối/checksum và danh sách đã áp dụng. Không sửa SQL của migration đã chạy. Khi dùng macOS/Linux, thay đuôi ps1 bằng sh và chạy qua Bash.
+
+\subsection{Chạy frontend và backend}
+\begin{lstlisting}[caption={Khởi động từ root trên Windows}]
+./scripts/run.ps1
+./scripts/run.ps1 --frontend
+./scripts/run.ps1 --backend
+\end{lstlisting}
+Không truyền lựa chọn sẽ chạy cả frontend và backend. Có thể dùng \code{bash scripts/run.sh} trên macOS/Linux. Cửa hàng mở tại \url{http://localhost:8443/}; portal tại \url{http://localhost:8443/\#/admin}. PHP mặc định dùng cổng 8000 và frontend proxy request tới PHP. Nếu đã có server của dự án, cần dùng lại thay vì mở thêm process trùng cổng.
+
+\subsection{Build và PHP entry}
+\code{npm run build} tạo frontend/dist cùng Vite manifest. Khi backend đang chạy, \code{/admin} và \code{/admin/products} là PHP entry có kiểm quyền và cần session Admin hợp lệ. Catalog SSR dùng \code{/products}, bài viết công khai có \code{/news/\{id\}}. Bản dist riêng không cung cấp PHP API.
+
+Khi triển khai, PHP webroot là backend/public; frontend và PHP cần cùng origin hoặc reverse proxy phù hợp. Không public .env, app, vendor hoặc .tools. Upload không được thực thi script; môi trường sử dụng dữ liệu thật cần HTTPS và cấu hình cookie tương ứng.
+
+\subsection{Tái tạo kiểm thử và báo cáo}
+Các script integration yêu cầu database riêng có đuôi \code{_test}. Bộ browser cần chuẩn bị Playwright cục bộ, Chrome/Edge và Firefox theo hướng dẫn trong backend/README. Không chạy fixture trên database ứng dụng.
+
+Để tạo PDF từ báo cáo, dùng TeX Live với LuaLaTeX, latexmk, Biber và Python 3. Từ thư mục report, chạy:
 \begin{lstlisting}
-npm.cmd run dev:backend
+powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
 \end{lstlisting}
-Terminal thứ hai chạy frontend:
-\begin{lstlisting}
-npm.cmd run dev
-\end{lstlisting}
-Mở \url{http://localhost:8443/}; trang quản trị hiện tại là \url{http://localhost:8443/\#/admin}. PHP mặc định tại \url{http://127.0.0.1:8000}. Vite proxy các đường dẫn API/uploads/products/assets đến PHP. Kiểm server hiện hữu trước khi mở thêm process. Nếu đổi cổng PHP, BACKEND\_PORT và BACKEND\_URL phải tương ứng.
-
-Catalog SSR có thể truy cập trực tiếp tại \url{http://127.0.0.1:8000/products}. Khi backend lỗi, UI phải báo lỗi và cho thử lại; không hiển thị dữ liệu mock như kết quả thật. Kết thúc server bằng Ctrl+C tại terminal tương ứng.
-
-\subsection{Build ứng dụng và triển khai}
-\code{npm.cmd run build} tạo frontend/dist; dist riêng không cung cấp PHP API. Bản deploy cần same-origin hoặc reverse proxy đúng các đường dẫn PHP và uploads. DocumentRoot của PHP là backend/public, không phải root repo. Không public .env, .tools, app, config hay vendor; thư mục uploads không được thực thi script.
-
-Production cần HTTPS và cookie Secure, giới hạn upload ở web server/PHP nhất quán và thông báo lỗi không lộ SQL/stack/secret. PHP built-in dev server không được xem là cấu hình production. Backup và việc kiểm phục hồi dữ liệu nên được chuẩn bị trước khi sử dụng dữ liệu thật.
-
-\subsection{Build riêng báo cáo LaTeX}
-Chạy từ thư mục report:
-\begin{lstlisting}
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
-# Equivalent:
-python build.py --tex main.tex --engine lualatex
-\end{lstlisting}
-PDF: \code{dist/main.pdf}; log: \code{logs/main}.
+PDF được xuất tại \code{report/dist/main.pdf}; log đầy đủ nằm trong \code{report/logs/main/}. Bộ báo cáo có thể chỉnh sửa qua các tệp trong sections và metadata.tex.
 \clearpage

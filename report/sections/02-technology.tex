@@ -1,40 +1,46 @@
-\section{Cơ sở lý thuyết và công nghệ sử dụng}
-\subsection{Mô hình ứng dụng web}
-Trình duyệt hiển thị giao diện và gửi HTTP request; PHP nhận request, xác thực phiên làm việc, kiểm tra dữ liệu và thực hiện nghiệp vụ; MySQL lưu dữ liệu có ràng buộc. Trong bản chuyển tiếp, React gửi Fetch tới PHP qua cùng origin. Vite phục vụ giao diện và chuyển tiếp request khi phát triển, không đảm nhiệm nghiệp vụ phía server.
+\section{Công nghệ và kỹ thuật sử dụng}
+\subsection{HTML5, CSS3 và JavaScript}
+HTML là cấu trúc nội dung của các trang. CSS được dùng để tổ chức bố cục, màu sắc, trạng thái tương tác và khả năng hiển thị ở nhiều kích thước màn hình. JavaScript xử lý sự kiện, kiểm tra dữ liệu đầu vào và trao đổi dữ liệu với server. Trong dự án, phần giao diện chủ yếu được viết bằng TSX rồi được công cụ build chuyển thành JavaScript chạy trong trình duyệt.
 
-Tách kiểm tra tại client và server có hai mục đích khác nhau: client giúp phản hồi sớm, còn server quyết định dữ liệu nào được chấp nhận. Giá tiền, role và ID chủ đơn hàng luôn được lấy lại hoặc kiểm tra từ dữ liệu tin cậy tại server.
+\subsection{React 19 và TypeScript}
+Em sử dụng React để chia giao diện thành các component như thẻ sản phẩm, giỏ hàng, form tài khoản và bảng quản trị. State lưu trạng thái tương tác, còn các hook giúp đồng bộ dữ liệu từ PHP API. TypeScript mô tả các kiểu Product, User, Order và Content để phát hiện sớm việc truyền sai thuộc tính khi phát triển. Kiểu dữ liệu phía frontend không thay thế việc kiểm tra request tại PHP.\cite{react}
 
-\subsection{PHP OOP và MVC tự viết}
-Dự án chọn PHP 8.3 thuần và autoload PSR-4 bằng Composer. MVC được tổ chức theo Router, Controller, Service, Repository và View/Response. Controller điều phối HTTP; Service xử lý quy tắc nghiệp vụ; Repository thực hiện SQL qua PDO. Không có Laravel hoặc framework PHP khác trong \code{composer.json} được đối chiếu.
+Điều hướng giao diện hiện sử dụng hash URL, chẳng hạn \code{/#/admin/products}. Cách này giúp chuyển nội dung mà không tải lại toàn bộ trang. Đối với danh sách quản trị, từ khóa, bộ lọc và trang hiện tại được lưu vào URL để tải lại hoặc quay về trang trước mà vẫn giữ ngữ cảnh.
 
-Mô hình Modular Monolith giữ các module nghiệp vụ trong cùng ứng dụng và một database. Lợi ích đối với đề tài là có thể thực hiện checkout trong một transaction mà vẫn phân biệt Catalog sở hữu tồn kho, Sales điều phối đơn hàng và Identity xác định người dùng. Dự án không cần triển khai microservices hay cơ chế đồng bộ phân tán để đáp ứng phạm vi này.
+\subsection{Vite 8 và Tailwind CSS 4}
+Vite được sử dụng để chạy frontend trong quá trình phát triển và tạo bản build. Cấu hình proxy chuyển request API, upload và một số trang PHP tới backend. Node.js chỉ phục vụ công cụ phát triển; nghiệp vụ của ứng dụng vẫn chạy bằng PHP.
 
-\subsection{PDO và prepared statements}
-PDO được dùng để truyền tham số tách khỏi câu SQL thay vì nối trực tiếp dữ liệu nhập vào chuỗi truy vấn. Prepared statements giúp kiểm soát truy vấn có tham số; các thành phần không bind được như tên cột sắp xếp vẫn cần allowlist.\cite{php-pdo} Tại repository của dự án, tìm kiếm và phân trang được xử lý tại SQL, không tải toàn bộ bảng về trình duyệt rồi lọc.
+Tailwind CSS cung cấp các utility class để dựng bố cục và responsive. Dự án dùng plugin \code{@tailwindcss/vite}; tệp CSS chung bổ sung các biến màu TechZone. Việc kết hợp utility class với CSS riêng giúp em giữ tông xanh thống nhất mà vẫn điều chỉnh được các màn hình có bố cục khác nhau.\cite{tailwind}
 
-\subsection{MySQL, transaction và khóa hàng}
-Schema sử dụng InnoDB, Unicode \code{utf8mb4}, khóa ngoại và các ràng buộc duy nhất. Giá lưu bằng \code{DECIMAL(15,2)}; lớp Money chuyển đổi qua đơn vị nguyên để tính toán, tránh dùng số thực nhị phân cho nghiệp vụ tiền.
+\subsection{TailAdmin Free và các thư viện giao diện}
+Portal quản trị tích hợp TailAdmin Free 2.4.0, revision \code{445ac9d}, theo giấy phép MIT. Các phần được sử dụng gồm layout, sidebar, header, card, button, badge, form, modal, thông báo, table và pagination. Em thay menu mẫu bằng các module của cửa hàng, bỏ dữ liệu minh họa và nối thao tác tới PHP/MySQL. Mã nguồn và giấy phép được lưu trong \path{frontend/src/tailadmin/}.\cite{tailadmin}
 
-Locking read như \code{SELECT ... FOR UPDATE} cho phép giao dịch đọc dữ liệu cần cập nhật và khóa các bản ghi liên quan đến khi kết thúc transaction.\cite{mysql-locking} Trong TechZone, Sales mở transaction, Catalog khóa sản phẩm theo thứ tự ID, kiểm tra lại tồn kho và trừ kho. Tạo đơn, lưu chi tiết và xóa giỏ chỉ được xác nhận khi commit; lỗi phải rollback.
+Giao diện cửa hàng sử dụng Astra UI cùng các thành phần riêng. Lucide React cung cấp icon. Với component dùng chung, PortalContext quyết định sử dụng giao diện TailAdmin trong quản trị và giữ cách hiển thị cũ ở cửa hàng. Native dialog được dùng cho modal quản trị để hỗ trợ focus, phím Tab và Escape.
 
-\subsection{Session, mật khẩu và CSRF}
-Mã nguồn sử dụng \code{password_hash} và \code{password_verify}, không lưu mật khẩu gốc trong DTO công khai. Hàm hash của PHP tạo chuỗi có thông tin cần thiết để kiểm tra mật khẩu về sau.\cite{php-password} Session ID được thay sau thay đổi xác thực; cookie được cấu hình HttpOnly và SameSite, còn môi trường HTTPS cần Secure.
+\subsection{PHP 8.3, MVC và PDO}
+Backend dùng PHP 8.3 thuần, không sử dụng Laravel, Symfony hay CMS có sẵn. Router xác định endpoint, Controller nhận request, Service thực hiện nghiệp vụ và Repository làm việc với database. \code{Application.php} khởi tạo các đối tượng và truyền cùng kết nối PDO khi nghiệp vụ cần transaction.
 
-Với request thay đổi dữ liệu dùng cookie session, CSRF token giúp server kiểm tra request được tạo trong ngữ cảnh hợp lệ. SameSite là biện pháp hỗ trợ, không thay hoàn toàn token và kiểm tra quyền.\cite{owasp-csrf} Fetch adapter của dự án gửi \code{X-CSRF-Token}; Controller xử lý quyền tiếp ở PHP.
+PDO prepared statements tách dữ liệu tham số khỏi câu SQL. Trong dự án, em dùng cách này cho tìm kiếm, đăng nhập, cập nhật sản phẩm và lưu đơn hàng. Những tên cột hoặc lựa chọn sắp xếp không được lấy trực tiếp từ người dùng mà được ánh xạ qua danh sách cho phép.\cite{php-pdo}
 
-\subsection{Giao diện hiện tại và mục tiêu nghiệm thu}
+\subsection{MySQL, transaction và lưu file}
+MySQL dùng InnoDB và bộ ký tự utf8mb4. Khóa ngoại giữ quan hệ giữa người dùng, giỏ hàng, sản phẩm và đơn hàng. Các giá trị tiền được lưu bằng DECIMAL; khi tính toán, lớp Money chuyển tiền thành đơn vị nhỏ dạng số nguyên để tránh sai số số thực.
+
+Transaction được áp dụng khi đặt hoặc hủy đơn. Ảnh được lưu thành file trên server, còn đường dẫn và metadata được lưu trong MySQL. Đây là hai nơi lưu trữ khác nhau; riêng avatar có xử lý dọn file mới khi cập nhật database thất bại.
+
+\subsection{Kiểm thử và tài liệu}
+Frontend sử dụng bộ test của Node.js cho adapter, context, tìm kiếm và validation. Backend có unit test PHP và các script HTTP integration dùng database riêng. Playwright được sử dụng khi kiểm Chrome, Edge và Firefox cho portal; công cụ này nằm trong thư mục kiểm thử cục bộ, không phải dependency runtime của website. Báo cáo được biên soạn bằng LaTeX, sử dụng LuaLaTeX để hiển thị tiếng Việt, TikZ cho sơ đồ và Biber cho tài liệu tham khảo.
+\subsection{Đánh giá lựa chọn công nghệ}
 \begin{table}[H]\centering
-\caption{Stack theo mã nguồn và mục tiêu trong SRS}\label{tab:stack}
+\caption{Ưu điểm và giới hạn khi áp dụng vào TechZone}
 \begin{tabularx}{\linewidth}{@{}P{2.5cm}YY@{}}\toprule
-Thành phần & Bản làm việc đã đối chiếu & Mục tiêu / ghi chú\\ \midrule
-Backend & PHP 8.3, PDO, Composer PSR-4. & PHP là ngôn ngữ xử lý server; không PHP framework.\\
-Frontend & React 19, TypeScript 5.7, Vite 8, Tailwind CSS 4, Astra UI. & Giai đoạn DB-03; không tự coi React/Astra là TailAdmin.\\
-PHP Views & Catalog tại \code{/products} và trang chi tiết. & Cần hoàn thiện các trang PHP Views theo baseline dự án.\\
-Admin UI & Giao diện quản trị React hiện hữu. & TailAdmin Free còn là khoảng trống cần nghiệm thu.\\
-Database & MySQL theo cấu hình dự án; SQL migration InnoDB. & README ghi NAS 26.7.0; chưa xác minh lại instance trong lần viết này.\\
-Tooling & Node 22.12+, pnpm, npm scripts. & Node dùng build/dev tools, không thay PHP backend.\\
-\bottomrule\end{tabularx}
-\end{table}
+Công nghệ & Ưu điểm trong đề tài & Giới hạn cần xử lý\\\midrule
+React và TypeScript & Tái sử dụng component, kiểm kiểu và cập nhật nội dung không reload toàn trang. & Cần quản lý state/request cũ; TypeScript không xác thực dữ liệu runtime; SPA cần chú ý SEO.\\
+Tailwind và TailAdmin & Dựng giao diện thống nhất và responsive nhanh hơn tự thiết kế từng control. & Class dài, cần điều chỉnh template theo nghiệp vụ và kiểm lại ở từng kích thước.\\
+PHP MVC thuần & Phù hợp yêu cầu học phần, thấy rõ luồng xử lý và ranh giới module. & Em phải tự tổ chức routing, validation, session và xử lý lỗi thay vì dựa vào framework.\\
+PDO/MySQL & Lưu trữ quan hệ, prepared statements, FK và transaction. & Phải thiết kế query/index, kiểm soát thứ tự khóa và xử lý lỗi nhiều bảng.\\
+Lưu ảnh trên server & Đường dẫn nội bộ và chủ động kiểm tra file upload. & Cần quyền ghi, backup và dọn file; transaction SQL không tự rollback filesystem.\\\bottomrule
+\end{tabularx}\end{table}
 
-TailAdmin là template quản trị có bộ nguồn miễn phí do nhà phát hành cung cấp.\cite{tailadmin} Việc chọn phiên bản asset tương thích, tích hợp vào PHP Views và kiểm tra điều kiện sử dụng cần hoàn tất trước nghiệm thu. Báo cáo không biến các phiên bản dependency trong manifest thành bằng chứng tất cả môi trường đã cài đúng phiên bản.
+\subsection{SEO trong phạm vi hiện thực}
+Em sử dụng title, description và từ khóa của bài viết, ảnh có văn bản thay thế và trang đọc bài PHP để nội dung không chỉ tồn tại sau request JavaScript. Catalog PHP có liên kết và nội dung được render tại server. Tuy nhiên, nhiều trang React khác vẫn dùng metadata chung và điều hướng bằng sự kiện; do đó SEO bài viết đã có hiện thực nhưng SEO toàn site còn cần cải thiện. Đây cũng là điểm đánh đổi của việc giữ giao diện SPA trong quá trình tích hợp.
 \clearpage

@@ -4,7 +4,7 @@
 \begin{figure}[H]\centering
 \begin{tikzpicture}[node distance=1.2cm]
 \node[flow,text width=12cm] (browser) {Trình duyệt: Public / Member / Admin\\React hiện tại hoặc HTML từ PHP Views};
-\node[flow,below=of browser,text width=12cm] (http) {PHP Router → StoreController / ProductController\\Session, validation, quyền, CSRF, HTTP response};
+\node[flow,below=of browser,text width=12cm] (http) {PHP Router → StoreController / ProductController / AdminController\\Session, validation, quyền, CSRF, HTTP response};
 \node[flow,below=of http,text width=12cm] (service) {Service Layer\\Identity · Catalog · Sales · Editorial · Company · Communication};
 \node[flow,below=of service,text width=12cm] (repo) {Repository / PDO\\Prepared statements, transaction dùng chung connection};
 \node[flow,below=of repo,text width=5cm] (db) {MySQL / InnoDB\\Schema, FK, UQ, CHECK};
@@ -37,9 +37,9 @@ Các module chạy trong cùng monolith; các mũi tên thể hiện hướng g�
 \foreach \u in {u1,u2,u3,u4,u8} \draw (guest)--(\u.west);
 \foreach \u in {u2,u3,u4,u5,u6,u7,u8,u9} \draw (member)--(\u.east);
 \end{tikzpicture}
-\caption{Use case Guest/Member theo SRS; sơ đồ phạm vi chức năng}\label{fig:uc-customer}
+\caption{Use case Guest/Member của TechZone}\label{fig:uc-customer}
 \end{figure}
-UC-02 gộp hai thao tác xác thực để giữ mã của SRS: Guest đăng nhập, người dùng có phiên thực hiện đăng xuất. Guest và Member biểu diễn trạng thái sử dụng, không có quan hệ kế thừa giữa hai actor. Sơ đồ mô tả phạm vi yêu cầu; UC-07 còn phần chưa hoàn thiện trong mã nguồn.
+UC-02 gộp hai thao tác xác thực để giữ mã của SRS: Guest đăng nhập, người dùng có phiên thực hiện đăng xuất. Guest và Member biểu diễn trạng thái sử dụng, không có quan hệ kế thừa giữa hai actor. UC-07 đã có form hồ sơ, đổi mật khẩu và avatar; PHP chỉ cho phép cập nhật tài khoản của session hiện tại.
 
 \subsection{Sơ đồ use case: quản trị}
 \begin{figure}[H]\centering
@@ -55,7 +55,7 @@ UC-02 gộp hai thao tác xác thực để giữ mã của SRS: Guest đăng nh
 \end{tikzpicture}
 \caption{Use case quản trị theo SRS}\label{fig:uc-admin}
 \end{figure}
-Mọi use case quản trị có tiền điều kiện phiên Admin hợp lệ. Việc gộp nhóm quản trị trong sơ đồ không tạo một domain module Admin riêng; các thao tác vẫn gọi service sở hữu dữ liệu. Quản lý trạng thái giỏ trong UC-12 là yêu cầu chưa có đầy đủ schema/flow tương ứng và phải triển khai tiếp.
+Mọi use case quản trị có tiền điều kiện phiên Admin hợp lệ. Việc gộp nhóm quản trị trong sơ đồ không tạo một domain module Admin riêng; các thao tác vẫn gọi service sở hữu dữ liệu. Quản lý trạng thái giỏ đã có schema và API riêng, dùng revision để phát hiện thay đổi đồng thời; nó không thay thế quy trình tạo đơn và trừ kho.
 
 \clearpage
 \subsection{Đặc tả use case trọng tâm}
@@ -70,11 +70,11 @@ Kích hoạt & Thành viên chọn đặt hàng tại màn hình checkout.\\
 Luồng chính & (1) Nhập người nhận, điện thoại, địa chỉ. (2) Xác nhận COD. (3) PHP validate, khóa giỏ và sản phẩm. (4) Tính lại giá/giảm/phí. (5) Lưu orders/items và trừ kho. (6) Xóa giỏ, commit và trả mã đơn.\\
 Ngoại lệ & Chưa login: yêu cầu đăng nhập. Sai dữ liệu: báo lỗi trường. Hết hàng/giá đổi: thông báo kiểm tra lại. Lỗi database: rollback. Mất response: tra cứu đơn trước khi thử lại, không khẳng định hệ thống đã có idempotency key.\\
 Hậu điều kiện & Đơn pending và snapshot chi tiết tồn tại; giỏ đã xóa; tồn kho đúng. Nếu giao dịch thất bại không có thay đổi một phần.\\
-Liên kết & FR-P05–P08; BR-03–BR-06, BR-09; TC-17–TC-20.\\
+Nguồn hiện thực & OrderService, CatalogService, CartService và bộ kiểm HTTP checkout/concurrency.\\
 \bottomrule\end{longtable}
 
 \subsubsection{UC-11 — Quản trị sản phẩm}
-Admin mở danh sách có phân trang, tìm sản phẩm và chọn thêm/sửa. Dữ liệu gồm SKU, tên, danh mục, giá, tồn kho, mô tả và ảnh. Server kiểm quyền/CSRF, dữ liệu số, SKU/slug duy nhất và file. Khi lưu thành công, public chỉ hiển thị sản phẩm active. Khi sản phẩm có lịch sử đơn, ưu tiên chuyển hidden/discontinued thay vì xóa. Quản trị danh mục chuyên biệt còn cần hoàn thiện; không coi việc có bảng categories là đủ nghiệm thu FR-P04.
+Admin mở danh sách có phân trang, tìm sản phẩm và chọn thêm/sửa. Dữ liệu gồm SKU, tên, danh mục, giá, tồn kho, mô tả và ảnh. Server kiểm quyền/CSRF, dữ liệu số, SKU/slug duy nhất và file. Khi lưu thành công, public chỉ hiển thị sản phẩm active. Khi sản phẩm có lịch sử đơn, ưu tiên chuyển hidden/discontinued thay vì xóa. Màn hình danh mục đã có tìm kiếm, phân trang, tạo/sửa/xóa và trạng thái hiển thị; server bảo vệ danh mục đang được sản phẩm tham chiếu.
 
 \subsubsection{UC-12 — Xử lý đơn và hủy đơn}
 Admin tìm đơn, xem chi tiết và yêu cầu trạng thái mới. Server khóa order, kiểm tra trạng thái hiện tại và bảng chuyển trạng thái. Nếu hủy từ pending/confirmed, Catalog hoàn tồn kho trong cùng transaction, sau đó ghi cancelled cùng hai timestamp. Request hủy lại phải bị từ chối, không hoàn thêm kho. Member không có quyền sử dụng thao tác hủy Admin.

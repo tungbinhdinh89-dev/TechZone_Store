@@ -1,22 +1,16 @@
-\section{Đánh giá, hạn chế và hướng phát triển}
-\subsection{Kết quả thể hiện trong thiết kế và mã nguồn}
-Dự án đã hình thành cấu trúc PHP MVC/Modular Monolith và luồng tích hợp dữ liệu cho giao diện store/admin hiện hữu. Các module có trách nhiệm rõ: Catalog sở hữu giá/tồn kho, Sales điều phối checkout/cancel, Identity kiểm người dùng và Editorial quản lý nội dung. Schema có migration, ràng buộc tham chiếu và snapshot đơn; frontend dùng Fetch và không fallback dữ liệu giả khi backend lỗi.
+\section{Kết luận và hướng phát triển}
+\subsection{Kết quả đạt được}
+Qua đề tài TechZone, em đã xây dựng được một website doanh nghiệp có quy trình mua hàng cơ bản và portal quản trị. Các chức năng chính đã nối với PHP/MySQL, gồm tài khoản, hồ sơ/avatar, sản phẩm/danh mục/ảnh, giỏ hàng, COD, đơn hàng, nội dung, liên hệ và CMS. Portal sử dụng TailAdmin Free với dữ liệu thật, tìm kiếm/phân trang và thao tác xử lý theo quyền.
 
-Các đặc điểm trên được ghi nhận từ mã nguồn và tài liệu. Chúng thể hiện hướng hiện thực phù hợp bài toán, nhưng chưa đủ để xác nhận tất cả chức năng vận hành đúng trên phiên bản chốt. Nghiệm thu cần thực thi theo các ca trong Phần~\ref{sec:testing} và bổ sung kết quả thực tế.
+Về kỹ thuật, em có cơ hội áp dụng PHP hướng đối tượng, phân lớp Controller--Service--Repository, prepared statements, transaction và khóa dữ liệu. Việc viết validation ở cả hai phía và kiểm các trường hợp trái quyền giúp em hiểu rõ hơn vì sao không thể chỉ dựa vào giao diện để bảo vệ hệ thống. Các bộ kiểm thử cũng giúp phát hiện lỗi khi cập nhật nhiều module cùng lúc.
 
-\subsection{Hạn chế cần xử lý trước khi nộp}
-\begin{enumerate}
-\item Giao diện chuyển tiếp React/Astra chưa đồng nghĩa hoàn thành PHP Views/TailAdmin trong SRS. Cần thống nhất bản nộp và hoàn thiện yêu cầu còn thiếu, không âm thầm hạ tiêu chí.
-\item Đổi/reset mật khẩu, avatar, quản trị danh mục và trạng thái xử lý giỏ cần hoàn thiện và nghiệm thu theo từng FR.
-\item Chưa có kết quả mới về responsive, ba trình duyệt, W3C, SEO và mục tiêu phản hồi; không công bố số liệu chưa đo.
-\item COD là phương thức duy nhất; chưa tích hợp thanh toán online, gửi email tự động hoặc giao vận bên thứ ba.
-\item Môi trường MySQL khác bản NAS hiện có chưa được kiểm lại; khả năng cài sạch phải được chứng minh qua thử nghiệm riêng.
-\item Checkout có transaction và khóa tồn kho nhưng chưa có contract idempotency key cho mọi trường hợp retry sau mất response.
-\end{enumerate}
+\subsection{Những hạn chế còn lại}
+Sản phẩm hiện chưa tích hợp thanh toán và vận chuyển bên ngoài, chưa gửi email tự động. Đây là giới hạn phạm vi đã lựa chọn, không phải những luồng được giả lập thành công trong báo cáo.
 
-\subsection{Hướng phát triển sau P0}
-Sau khi hoàn tất nghiệm thu, có thể cải thiện khả năng truy cập, SEO toàn site, điều hướng và trải nghiệm mobile. Các tính năng như so sánh sản phẩm, kiểm tương thích PC hoặc tích hợp thanh toán cần được lập yêu cầu, phân tích rủi ro và kiểm thử riêng. Trước khi dùng thương mại phải xem xét giấy phép hình ảnh, quyền riêng tư, vận hành và sao lưu; phạm vi báo cáo hiện là bài tập học phần.
+So với yêu cầu chất lượng của đề bài, em vẫn cần hoàn thiện kiểm tra W3C HTML/CSS toàn site, mở rộng kiểm thử responsive/browser phía cửa hàng và bổ sung SEO cho những trang public còn dùng metadata chung. CMS đã nối banner chính nhưng một số thẻ quảng bá phụ trên Home vẫn viết cố định. Những phần này cần được chỉnh sửa hoặc kiểm chứng trước khi khẳng định đáp ứng toàn bộ assignment.
 
-\subsection{Kết luận}
-TechZone là bài toán thực hành kết nối phân tích yêu cầu, thiết kế database, giao diện và xử lý PHP. Phần trọng tâm là bảo đảm dữ liệu và quyền được kiểm tại server, cùng các giao dịch mua hàng có trạng thái nhất quán. Báo cáo cung cấp cấu trúc tài liệu, sơ đồ và quy trình kiểm chứng để tiếp tục hoàn thiện dự án; trạng thái đạt cuối cùng phụ thuộc kết quả chạy, sửa các khoảng trống P0 và review của người phụ trách.
+\subsection{Hướng phát triển}
+Trong bước tiếp theo, em ưu tiên hoàn tất các yêu cầu còn lại trước khi bổ sung tính năng mới. Sau đó có thể nghiên cứu thanh toán trực tuyến, gửi email, tìm kiếm nâng cao và chính sách bảo hành theo từng sản phẩm. Khi mở rộng, cần bổ sung quy tắc nghiệp vụ, bảo vệ dữ liệu và kiểm thử tương ứng thay vì chỉ thêm giao diện.
+
+Đề tài giúp em nhận ra rằng một ứng dụng web hoàn chỉnh cần sự thống nhất giữa giao diện, dữ liệu và cách xử lý lỗi. Kết quả của bài tập không chỉ là các màn hình hoạt động được mà còn là khả năng giải thích thiết kế, kiểm chứng nghiệp vụ và tái tạo môi trường trên máy khác.
 \clearpage

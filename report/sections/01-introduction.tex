@@ -1,41 +1,30 @@
 \section{Giới thiệu đề tài}
 \label{sec:introduction}
-\subsection{Bối cảnh và lý do chọn đề tài}
-Website kinh doanh máy tính phải đồng thời giải quyết hai nhu cầu: công bố thông tin đáng tin cậy về doanh nghiệp và hỗ trợ khách hàng tìm, lựa chọn, đặt mua sản phẩm. Khi danh mục có nhiều nhóm hàng như laptop, máy tính để bàn, linh kiện và phụ kiện, việc tìm kiếm theo tên hoặc danh mục, xem thông số và nhận biết giá/tồn kho là những thao tác trọng tâm.
+\subsection{Lý do chọn đề tài}
+Máy tính và linh kiện có nhiều thông số nên người mua thường cần tìm kiếm, so sánh thông tin và kiểm tra tình trạng còn hàng trước khi đặt mua. Một website cửa hàng cũng cần cung cấp địa chỉ, cách liên hệ, dịch vụ và các bài viết tư vấn. Vì vậy, em chọn đề tài TechZone để kết hợp website doanh nghiệp với quy trình mua hàng cơ bản.
 
-Ở phía quản trị, dữ liệu sản phẩm, đơn hàng, bài viết và liên hệ cần được quản lý thống nhất. Nếu chỉ trình diễn giao diện bằng dữ liệu tĩnh, thay đổi sau khi tải lại trang và các ràng buộc về giá, tồn kho, quyền truy cập chưa được chứng minh. Đề tài vì vậy tập trung vào kết nối giao diện với PHP/MySQL và tổ chức nghiệp vụ đủ rõ để kiểm tra từng chức năng.
+Ở góc độ quản lý, dữ liệu sản phẩm, giá, hình ảnh và bài viết phải có thể cập nhật mà không sửa trực tiếp mã nguồn. Đơn hàng cần được lưu cùng thông tin người nhận và trạng thái xử lý. Nếu chỉ xây dựng các trang giao diện tĩnh thì chưa giải quyết được những yêu cầu này. Do đó, em dành phần lớn công việc cho kết nối giao diện với PHP/MySQL và xử lý nghiệp vụ ở backend.
 
-\subsection{Tên đề tài và mục tiêu}
-Tên đề tài được đề xuất là \textbf{TechZone — Xây dựng website kinh doanh máy tính và linh kiện}. TechZone là tên hiển thị đã có trong giao diện và SRS, không phải tên một doanh nghiệp được xác minh. Đề tài hướng tới các mục tiêu:
+\subsection{Mục tiêu thực hiện}
+Trong phạm vi học phần, em đặt ra các mục tiêu sau:
 \begin{enumerate}
-\item Xây dựng đầy đủ các khu vực công khai: trang chủ, giới thiệu, sản phẩm, dịch vụ/bảng giá, FAQ, tin tức và liên hệ.
-\item Cung cấp tài khoản thành viên với xác thực, hồ sơ, giỏ hàng, đặt COD và truy xuất đơn hàng theo quyền sở hữu.
-\item Cung cấp chức năng quản trị nội dung, sản phẩm, liên hệ, người dùng và đơn hàng, có tìm kiếm và phân trang.
-\item Thực hành phân tích yêu cầu, thiết kế database, PHP OOP/MVC, kiểm tra dữ liệu và bảo mật ứng dụng web.
-\item Tạo bộ mã nguồn, migration, hướng dẫn cài đặt và kịch bản kiểm thử có thể dùng để kiểm tra trên máy khác.
+\item Hoàn thiện các trang Home, About, sản phẩm, dịch vụ, bảng giá, FAQ, tin tức và liên hệ theo yêu cầu đề bài.
+\item Xây dựng đăng ký, đăng nhập, phân quyền và các chức năng dành cho thành viên.
+\item Xây dựng portal quản trị TailAdmin Free, có tìm kiếm, phân trang và thao tác quản lý dữ liệu.
+\item Thực hành thiết kế cơ sở dữ liệu quan hệ, PHP hướng đối tượng, transaction và kiểm tra đầu vào ở cả client lẫn server.
+\item Kiểm tra các luồng thành công, lỗi và trái quyền; lưu bằng chứng để đối chiếu với hiện thực.
 \end{enumerate}
 
 \subsection{Đối tượng sử dụng}
-Khách truy cập cần tra cứu thông tin và gửi liên hệ mà không phải tạo tài khoản. Thành viên cần tiếp tục giỏ hàng, đặt hàng và theo dõi đơn của chính mình. Quản trị viên cần xử lý dữ liệu nội bộ thông qua giao diện quản trị, nhưng mọi quyền vẫn phải được kiểm tra tại PHP server.
+Khách truy cập có thể tìm và xem thông tin công khai, thêm sản phẩm vào giỏ tạm, gửi liên hệ hoặc đăng ký tài khoản. Thành viên sử dụng tài khoản cá nhân để lưu giỏ hàng, đặt hàng, xem đơn của mình và gửi bình luận. Quản trị viên quản lý dữ liệu cửa hàng, nội dung và trạng thái xử lý.
 
-Trong thiết kế hiện tại, Guest là trạng thái chưa xác thực, không phải một dòng user có role guest trong database. Bảng \code{users} lưu hai giá trị vai trò member/admin. Việc phân biệt actor nghiệp vụ với giá trị lưu trữ giúp tránh tạo tài khoản Guest dùng chung hoặc tin role do trình duyệt gửi lên.
+Trong database chỉ có vai trò \code{member} và \code{admin}. Guest là trạng thái chưa đăng nhập, không phải một tài khoản dùng chung. Em chọn cách này để thông tin của các khách chưa đăng nhập không bị gộp vào cùng một người dùng.
 
-\subsection{Phạm vi triển khai}
-\begin{table}[H]\centering
-\caption{Phạm vi của đề tài và giới hạn MVP}\label{tab:scope}
-\begin{tabularx}{\linewidth}{@{}YY@{}}\toprule
-Trong phạm vi & Ngoài phạm vi MVP \\ \midrule
-Giới thiệu doanh nghiệp, FAQ, dịch vụ, tin tức và liên hệ. & Marketplace nhiều người bán, ERP và quản lý nhiều kho.\\
-Danh mục, tìm kiếm, phân trang, chi tiết, giá, tồn kho, upload ảnh. & Bộ dựng PC kiểm tra tương thích và quản lý bảo hành phức tạp.\\
-Giỏ Guest/Member, COD, lịch sử đơn và quản trị trạng thái. & Cổng thanh toán thật, ví điện tử và API giao vận thực.\\
-Xác thực, phân quyền, validation, kiểm thử và tài liệu. & Tuyên bố vận hành thương mại hoặc đạt chứng nhận bảo mật.\\
-\bottomrule\end{tabularx}
-\end{table}
+\subsection{Phạm vi và giới hạn}
+Website hỗ trợ thanh toán khi nhận hàng (COD), quản lý tồn kho đơn giản, mã giảm giá theo dữ liệu server, sản phẩm yêu thích và đăng ký email nhận tin. Phần email nhận tin hiện chỉ lưu địa chỉ; hệ thống chưa gửi email tự động. Đề tài chưa tích hợp ví điện tử, cổng thanh toán, giao vận hoặc quản lý nhiều kho.
 
-Coupon, yêu thích, media và email nhận tin đã xuất hiện trong phạm vi chuyển tiếp DB-03 của mã nguồn. Báo cáo ghi nhận các phần này như chức năng bổ sung của giao diện hiện hữu; chúng không được dùng để thay thế phần P0 còn thiếu. Đăng ký email nhận tin chỉ lưu dữ liệu, chưa có dịch vụ gửi email tự động.
+TechZone là tên của sản phẩm học tập, không đại diện cho một doanh nghiệp đang vận hành. Các thông tin và sản phẩm dùng khi demo cần được chuẩn bị riêng, không sử dụng dữ liệu cá nhân thật.
 
-\subsection{Phương pháp thực hiện và tổ chức báo cáo}
-Quá trình trình bày đi từ SRS đến thiết kế và đối chiếu mã nguồn: nhận diện actor; lập FR/NFR và BR; mô tả use case; thiết kế luồng xử lý, kiến trúc và database; phân tích các service trọng tâm; xây dựng checklist kiểm thử và cài đặt. Mỗi yêu cầu giữ mã trong SRS để có thể truy ngược từ ca kiểm thử về chức năng.
-
-Các phần tiếp theo lần lượt trình bày công nghệ, yêu cầu, thiết kế, dữ liệu, hiện thực, kiểm thử, cài đặt, quản lý dự án và đánh giá. Các nhận xét về phần đã có dựa trên mã nguồn cục bộ tại ngày lập báo cáo, không thay cho việc demo trực tiếp với giảng viên.
+\subsection{Cách tiếp cận}
+Em chia công việc thành các bước: đối chiếu đề bài, xác định actor, thiết kế dữ liệu, xây dựng PHP API, nối giao diện và kiểm tra luồng sử dụng. Khi thêm chức năng, em ưu tiên tái sử dụng module hiện có thay vì tạo nhiều cách xử lý cùng một nghiệp vụ. Các phần sau lần lượt trình bày công nghệ, yêu cầu, thiết kế, hiện thực, kiểm thử và cài đặt.
 \clearpage
