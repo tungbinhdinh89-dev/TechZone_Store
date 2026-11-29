@@ -1,3 +1,6 @@
+import usePortalFilter from "./tailadmin/usePortalFilter"
+import AppLayout from "./tailadmin/AppLayout"
+import ComponentCard from "./tailadmin/upstream/ComponentCard"
 import { Form } from "./fields"
 import { useState, type CSSProperties } from "react"
 import { useRemoteList } from "./useRemoteData"
@@ -15,7 +18,7 @@ import {
   Modal,
   Badge,
   Checkbox,
-} from "@figma/astraui"
+} from "./tailadmin/controls"
 import { InputField, TextareaField } from "./fields"
 import {
   LayoutGrid,
@@ -185,10 +188,7 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
         ))}
       </div>
       <div className="dashboard-columns">
-        <section className="surface">
-          <Title sub="Số đơn hàng phát sinh trong 7 ngày gần nhất">
-            Hoạt động bán hàng
-          </Title>
+        <ComponentCard title="Hoạt động bán hàng" desc="Số đơn hàng phát sinh trong 7 ngày gần nhất">
           <div className="bar-chart">
             {dates.map((date, i) => (
               <div className="chart-column" key={i}>
@@ -215,9 +215,8 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
               tế.
             </p>
           )}
-        </section>
-        <section className="surface">
-          <Title>Việc cần xử lý</Title>
+        </ComponentCard>
+        <ComponentCard title="Việc cần xử lý">
           {[
             {
               title: "Đơn hàng chờ xác nhận",
@@ -259,7 +258,7 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
             <strong>Báo cáo hoạt động cửa hàng</strong>
             <p>Thống kê được cập nhật từ hoạt động thực tế của cửa hàng.</p>
           </div>
-        </section>
+        </ComponentCard>
       </div>
       <section className="surface">
         <Title
@@ -273,37 +272,37 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
         </Title>
         {db.orders.length ? (
           <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Mã đơn</th>
-                  <th>Khách hàng</th>
-                  <th>Ngày đặt</th>
-                  <th>Tổng tiền</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="data-table">
+              <TableHeader>
+                <TableRow>
+                  <TableCell isHeader>Mã đơn</TableCell>
+                  <TableCell isHeader>Khách hàng</TableCell>
+                  <TableCell isHeader>Ngày đặt</TableCell>
+                  <TableCell isHeader>Tổng tiền</TableCell>
+                  <TableCell isHeader>Trạng thái</TableCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {db.orders.slice(0, 5).map((order) => (
-                  <tr key={order.id}>
-                    <td>{order.id}</td>
-                    <td>{order.name}</td>
-                    <td>
+                  <TableRow key={order.id}>
+                    <TableCell>{order.id}</TableCell>
+                    <TableCell>{order.name}</TableCell>
+                    <TableCell>
                       {new Date(order.createdAt).toLocaleDateString("vi-VN")}
-                    </td>
-                    <td>{money(order.total)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{money(order.total)}</TableCell>
+                    <TableCell>
                       <Badge
                         label={orderLabels[order.status]}
                         variant={
                           order.status === "completed" ? "success" : "warning"
                         }
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         ) : (
           <Empty
@@ -324,10 +323,10 @@ function Products() {
   const { db, act, busy } = useShop()
   const categoryList = useRemoteList<{id: number; slug: string; name: string}>("categories", {admin:1,perPage:100})
   const categories = categoryList.items.length ? categoryList.items.map(c => ({ id:c.slug,short:c.name })) : db.categories
-  const [page, setPage] = useState(1)
-  const [query, setQuery] = useState("")
-  const [category, setCategory] = useState("")
-  const [status, setStatus] = useState("")
+  const [page, setPage] = usePortalFilter("page",1)
+  const [query, setQuery] = usePortalFilter("q","")
+  const [category, setCategory] = usePortalFilter("category","")
+  const [status, setStatus] = usePortalFilter("status","")
   const [editing, setEditing] = useState<Product | null>(null)
   const [deleting, setDeleting] = useState<Product | null>(null)
   const remote = useRemoteList<Product>("products", {
@@ -385,8 +384,8 @@ function Products() {
             <TableHeader><TableRow>{["Sản phẩm", "Danh mục", "Giá bán", "Tồn kho", "Trạng thái", "Thao tác"].map(label => <TableCell key={label} isHeader>{label}</TableCell>)}</TableRow></TableHeader>
             <TableBody>
               {products.map((p) => (
-                <tr key={p.id}>
-                  <td>
+                <TableRow key={p.id}>
+                  <TableCell>
                     <div className="table-product">
                       <ProductImage product={p} />
                       <div>
@@ -396,24 +395,24 @@ function Products() {
                         </small>
                       </div>
                     </div>
-                  </td>
-                  <td>{categories.find(c => c.id === p.category)?.short ?? categoryName(p.category)}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{categories.find(c => c.id === p.category)?.short ?? categoryName(p.category)}</TableCell>
+                  <TableCell>
                     <strong>{money(p.price)}</strong>
                     <small>
                       <del>{money(p.oldPrice)}</del>
                     </small>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <Badge
                       label={String(p.stock)}
                       variant={
                         p.stock > 4 ? "success" : p.stock ? "warning" : "danger"
                       }
                     />
-                  </td>
-                  <td><Badge label={p.status === "hidden" ? "Đang ẩn" : p.status === "discontinued" ? "Ngừng bán" : "Đang bán"} variant={p.status === "active" ? "success" : "secondary"} /></td>
-                  <td>
+                  </TableCell>
+                  <TableCell><Badge label={p.status === "hidden" ? "Đang ẩn" : p.status === "discontinued" ? "Ngừng bán" : "Đang bán"} variant={p.status === "active" ? "success" : "secondary"} /></TableCell>
+                  <TableCell>
                     <div className="flex gap-md">
                       <IconButton
                         variant="subtle"
@@ -428,8 +427,8 @@ function Products() {
                         onClick={() => setDeleting(p)}
                       />
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
             </TableBody>
           </Table>
@@ -445,7 +444,7 @@ function Products() {
         pagination={remote.pagination}
         onPage={setPage}
         loading={remote.loading}
-        error={remote.error}
+        error={remote.error} onRetry={remote.retry}
       />
       <Modal
         isOpen={!!editing}
@@ -614,9 +613,9 @@ function Products() {
 }
 function Orders() {
   const { db } = useShop()
-  const [status, setStatus] = useState("")
-  const [query, setQuery] = useState("")
-  const [page, setPage] = useState(1)
+  const [status, setStatus] = usePortalFilter("status","")
+  const [query, setQuery] = usePortalFilter("q","")
+  const [page, setPage] = usePortalFilter("page",1)
   const remote = useRemoteList<Order>("orders", {
     admin: 1,
     q: query,
@@ -659,7 +658,7 @@ function Orders() {
         {orders.map((o) => (
           <OrderCard key={o.id} order={o} management />
         ))}
-        {!orders.length && (
+        {!orders.length && !remote.loading && !remote.error && (
           <Empty
             title="Chưa có đơn hàng phù hợp"
             body="Đơn mới từ cửa hàng sẽ tự động xuất hiện tại đây."
@@ -670,19 +669,20 @@ function Orders() {
         pagination={remote.pagination}
         onPage={setPage}
         loading={remote.loading}
-        error={remote.error}
+        error={remote.error} onRetry={remote.retry}
       />
     </>
   )
 }
 function UsersPage() {
+  const [lockingMember,setLockingMember] = useState<User | null>(null)
   const [editingMember,setEditingMember] = useState<User | null>(null)
   const [deletingMember,setDeletingMember] = useState<User | null>(null)
   const [memberStatus,setMemberStatus] = useState("")
   const [resetMember, setResetMember] = useState<string | null>(null)
   const { db, act, busy, user } = useShop()
-  const [query, setQuery] = useState("")
-  const [page, setPage] = useState(1)
+  const [query, setQuery] = usePortalFilter("q","")
+  const [page, setPage] = usePortalFilter("page",1)
   const remote = useRemoteList<User>("users", { admin: 1, q: query, page, status: memberStatus })
   return (
     <>
@@ -690,6 +690,10 @@ function UsersPage() {
         Tài khoản ({remote.pagination.total})
       </Title>
       {editingMember && <MemberEditor key={editingMember.id} member={editingMember} onClose={() => setEditingMember(null)} />}
+      <Modal isOpen={!!lockingMember} onClose={()=>{if(!busy)setLockingMember(null)}} title={lockingMember?.active?'Khóa tài khoản?':'Mở khóa tài khoản?'}>
+        <p>{lockingMember?.active?'Các phiên đăng nhập của thành viên sẽ bị vô hiệu hóa.':'Thành viên có thể đăng nhập lại sau khi mở khóa.'} {lockingMember?.email}</p>
+        <div className="form-actions"><Button variant="neutral" disabled={busy} onClick={()=>setLockingMember(null)}>Hủy</Button><Button disabled={busy} onClick={()=>void act(async()=>{await api.toggleUser(lockingMember!.id);setLockingMember(null)},'Đã cập nhật trạng thái tài khoản.')}>Xác nhận</Button></div>
+      </Modal>
       <Modal isOpen={!!deletingMember} onClose={() => { if (!busy) setDeletingMember(null) }} title="Xóa tài khoản thành viên?" className="tz-modal">
         <p>Bạn đang xóa tài khoản <strong>{deletingMember?.name}</strong> ({deletingMember?.email}).</p>
         <p>Tài khoản sẽ bị vô hiệu hóa và không thể mở khóa bằng thao tác thông thường. Đơn hàng, thông tin nhận hàng và lịch sử giao dịch vẫn được giữ nguyên.</p>
@@ -711,49 +715,44 @@ function UsersPage() {
           <SelectField aria-label="Lọc trạng thái tài khoản" value={memberStatus} onChange={value=>{setMemberStatus(value);setPage(1)}} options={[{value:"",label:"Tất cả trạng thái"},{value:"active",label:"Đang hoạt động"},{value:"locked",label:"Đã khóa"},{value:"disabled",label:"Đã xóa"}]} />
         </div>
         <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Thành viên</th>
-                <th>Vai trò</th>
-                <th>Điện thoại</th>
-                <th>Đơn hàng</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="data-table">
+            <TableHeader>
+              <TableRow>
+                <TableCell isHeader>Thành viên</TableCell>
+                <TableCell isHeader>Vai trò</TableCell>
+                <TableCell isHeader>Điện thoại</TableCell>
+                <TableCell isHeader>Đơn hàng</TableCell>
+                <TableCell isHeader>Trạng thái</TableCell>
+                <TableCell isHeader>Thao tác</TableCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {remote.items.map((u) => (
-                <tr key={u.id}>
-                  <td>
+                <TableRow key={u.id}>
+                  <TableCell>
                     <strong>{u.name}</strong>
                     <small>{u.email}</small>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <Badge
                       label={u.role}
                       variant={u.role === "ADMIN" ? "brand" : "secondary"}
                     />
-                  </td>
-                  <td>{u.phone || "—"}</td>
-                  <td>{u.orderCount ?? 0}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{u.phone || "—"}</TableCell>
+                  <TableCell>{u.orderCount ?? 0}</TableCell>
+                  <TableCell>
                     <Badge
                       label={u.status === "disabled" ? "Đã xóa" : u.active ? "Đang hoạt động" : "Đã khóa"}
                       variant={u.active ? "success" : "danger"}
                     />
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <Button
                       variant="neutral"
                       size="small"
                       disabled={busy || u.id === user?.id || u.status === "disabled"}
-                      onClick={() =>
-                        void act(
-                          () => api.toggleUser(u.id),
-                          "Đã cập nhật trạng thái tài khoản.",
-                        )
-                      }
+                      onClick={() => setLockingMember(u)}
                     >
                       {u.status === "disabled" ? "Đã xóa" : u.id === user?.id
                         ? "Bạn"
@@ -764,12 +763,13 @@ function UsersPage() {
                     <Button variant="subtle" size="small" disabled={busy || u.status === "disabled"} onClick={() => setEditingMember(u)}>Sửa</Button>
                     <Button variant="subtle" size="small" disabled={busy || u.status === "disabled" || u.id === user?.id} onClick={() => setDeletingMember(u)}>Xóa</Button>
                     {u.role === "MEMBER" && u.active && <Button variant="neutral" size="small" disabled={busy} onClick={() => setResetMember(u.id)}>Đặt lại mật khẩu</Button>}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
+        {!remote.items.length&&!remote.loading&&!remote.error&&<p role="status">Không tìm thấy thành viên phù hợp.</p>}
         <p className="fine mt-xl">
           Chỉ có vai trò GUEST (chưa đăng nhập), MEMBER và ADMIN. Không có vai
           trò STAFF.
@@ -779,7 +779,7 @@ function UsersPage() {
         pagination={remote.pagination}
         onPage={setPage}
         loading={remote.loading}
-        error={remote.error}
+        error={remote.error} onRetry={remote.retry}
       />
     </>
   )
@@ -828,11 +828,11 @@ function ShippingSettings() {
 }
 function CMS({ group }: { group: CmsGroup }) {
   const { db, act, busy } = useShop()
-  const [query, setQuery] = useState("")
-  const [status, setStatus] = useState("")
+  const [query, setQuery] = usePortalFilter("q","")
+  const [status, setStatus] = usePortalFilter("status","")
   const [editing, setEditing] = useState<Content | null>(null)
   const [deleting, setDeleting] = useState<Content | null>(null)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = usePortalFilter("page",1)
   const remote = useRemoteList<Content>(group, {
     admin: 1,
     q: query,
@@ -894,7 +894,7 @@ function CMS({ group }: { group: CmsGroup }) {
             }}
             options={[
               { value: "", label: "Tất cả trạng thái" },
-              ...Object.entries(contentStatusLabels).map(([value, label]) => ({
+              ...Object.entries(contentStatusLabels).filter(([value])=>group==="contacts"?["new","read","resolved"].includes(value):["articles","comments","company"].includes(group)?["published","pending","hidden"].includes(value):["published","hidden"].includes(value)).map(([value, label]) => ({
                 value,
                 label,
               })),
@@ -912,13 +912,14 @@ function CMS({ group }: { group: CmsGroup }) {
                   <Button
                     variant="neutral"
                     size="small"
+                    aria-label={`Chỉnh sửa ${c.title}`}
                     onClick={() => setEditing({ ...c })}
                   >
                     Chỉnh sửa
                   </Button>
                   <IconButton
                     variant="subtle"
-                    aria-label="Xóa ảnh"
+                    aria-label={`Xóa ${c.title}`}
                     icon={<Trash2 size={16} />}
                     onClick={() => setDeleting(c)}
                   />
@@ -928,36 +929,36 @@ function CMS({ group }: { group: CmsGroup }) {
           </div>
         ) : (
           <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>
+            <Table className="data-table">
+              <TableHeader>
+                <TableRow>
+                  <TableCell isHeader>
                     {group === "contacts"
                       ? "Người gửi"
                       : group === "comments"
                         ? "Thành viên"
                         : "Tiêu đề"}
-                  </th>
-                  <th>Nội dung</th>
-                  <th>Trạng thái</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableCell>
+                  <TableCell isHeader>Nội dung</TableCell>
+                  <TableCell isHeader>Trạng thái</TableCell>
+                  <TableCell isHeader>Thao tác</TableCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {records.map((c) => (
-                  <tr key={c.id}>
-                    <td>
+                  <TableRow key={c.id}>
+                    <TableCell>
                       <strong>{c.title}</strong>
                       <small>
                         {group === "pricing"
                           ? money(Number(c.extra) || 0)
                           : c.extra}
                       </small>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <p className="cell-excerpt">{c.body}</p>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <Badge
                         label={contentStatusLabels[c.status]}
                         variant={
@@ -968,8 +969,8 @@ function CMS({ group }: { group: CmsGroup }) {
                               : "warning"
                         }
                       />
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <div className="flex gap-md">
                         <IconButton
                           variant="subtle"
@@ -1022,14 +1023,14 @@ function CMS({ group }: { group: CmsGroup }) {
                           onClick={() => setDeleting(c)}
                         />
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-        {!records.length && (
+        {!records.length && !remote.loading && !remote.error && (
           <Empty
             title={isInbox ? "Hộp thư đang trống" : "Chưa có nội dung phù hợp"}
             body={
@@ -1044,7 +1045,7 @@ function CMS({ group }: { group: CmsGroup }) {
         pagination={remote.pagination}
         onPage={setPage}
         loading={remote.loading}
-        error={remote.error}
+        error={remote.error} onRetry={remote.retry}
       />
       <Modal
         isOpen={!!editing}
@@ -1180,18 +1181,16 @@ function CMS({ group }: { group: CmsGroup }) {
   )
 }
 export default function Admin({ route }: { route: string }) {
-  const { db, user, setAuth, sync } = useShop()
-  const initial = route.split("/")[2] as Section | undefined
+  const { user, setAuth } = useShop()
+  const initial = route.split("?")[0].split("/")[2] as Section | undefined
   const section: Section =
     initial &&
       (initial in cmsGroups ||
         ["products", "categories", "orders", "carts", "users", "presentation", "dashboard"].includes(initial))
       ? initial
       : "dashboard"
-  const [menu, setMenu] = useState(false)
   function navigate(next: Section) {
     window.location.hash = `/admin/${next}`
-    setMenu(false)
     window.scrollTo(0, 0)
   }
   if (user?.role !== "ADMIN")
@@ -1214,143 +1213,9 @@ export default function Admin({ route }: { route: string }) {
         </Button>
       </div>
     )
-  return (
-    <div className="admin-shell">
-      <aside className={`admin-sidebar ${menu ? "is-open" : ""}`}>
-        <Button
-          variant="subtle"
-          className="brand brand-light"
-          onClick={() => navigate("dashboard")}
-        >
-          <span className="brand-mark">
-            <Zap size={24} fill="currentColor" />
-          </span>
-          <span>
-            tech<span className="brand-accent">zone</span>.
-          </span>
-        </Button>
-        <span className="admin-workspace">WORKSPACE / QUẢN TRỊ</span>
-        <div className="admin-nav-label">CỬA HÀNG</div>
-        {[
-          { id: "dashboard", label: "Tổng quan", icon: LayoutGrid },
-          { id: "products", label: "Sản phẩm", icon: Package },
-          { id: "categories", label: "Danh mục", icon: LayoutGrid },
-          { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
-          { id: "carts", label: "Giỏ hàng", icon: ShoppingCart },
-          { id: "presentation", label: "Giao diện public", icon: Globe },
-          { id: "users", label: "Tài khoản", icon: Users },
-        ].map(({ id, label, icon: Icon }) => (
-          <Button
-            key={id}
-            variant="subtle"
-            className={`admin-nav-item ${section === id ? "selected" : ""}`}
-            iconStart={<Icon size={18} strokeWidth={1.6} />}
-            onClick={() => navigate(id as Section)}
-          >
-            {label}
-            {id === "orders" && db.metrics.pendingOrders > 0 && (
-              <span className="admin-count">{db.metrics.pendingOrders}</span>
-            )}
-          </Button>
-        ))}
-        <div className="admin-nav-label">QUẢN LÝ NỘI DUNG</div>
-        {Object.entries(cmsGroups).map(([id, label]) => {
-          const Icon = contentIcons[(id as CmsGroup)]
-          return (
-            <Button
-              key={id}
-              variant="subtle"
-              className={`admin-nav-item ${section === id ? "selected" : ""}`}
-              iconStart={<Icon size={18} strokeWidth={1.6} />}
-              onClick={() => navigate(id as CmsGroup)}
-            >
-              {label}
-            </Button>
-          )
-        })}
-        <div className="admin-sidebar-bottom">
-          <Button
-            variant="subtle"
-            iconStart={<ArrowUpRight size={18} />}
-            onClick={() => go("/")}
-          >
-            Xem cửa hàng
-          </Button>
-          <Button
-            variant="subtle"
-            iconStart={<LogOut size={18} />}
-            onClick={() =>
-              sync(async () => {
-                await api.logout()
-                go("/")
-              })
-            }
-          >
-            Đăng xuất
-          </Button>
-          <span>TECHZONE ADMIN</span>
-        </div>
-      </aside>
-      <div className="admin-main">
-        <header className="admin-header">
-          <div className="flex items-center gap-lg">
-            <IconButton
-              className="admin-mobile-toggle"
-              variant="subtle"
-              icon={<Menu size={21} />}
-              aria-label="Menu quản trị"
-              onClick={() => setMenu(!menu)}
-            />
-            <span className="muted">Workspace</span>
-            <span>/</span>
-            <strong>
-              {section in cmsGroups
-                ? cmsGroups[(section as CmsGroup)]
-                : {
-                    dashboard: "Tổng quan",
-                    products: "Sản phẩm",
-                    categories: "Danh mục",
-                    orders: "Đơn hàng",
-                    carts: "Giỏ hàng",
-                    presentation: "Giao diện public",
-                    users: "Tài khoản",
-                  }[(section as "dashboard")]}
-            </strong>
-          </div>
-          <div className="admin-user">
-            <span className="admin-live" role="status">
-              <span /> {db.error ? "Cần kết nối lại" : "Đã kết nối"}
-            </span>
-            <div className="avatar-small">TZ</div>
-            <div>
-              <strong>{user.name}</strong>
-              <small>Administrator</small>
-            </div>
-          </div>
-        </header>
-        <main className="admin-content">
-          {section === "dashboard" ? (
-            <Dashboard navigate={navigate} />
-          ) : section === "products" ? (
-            <Products />
-          ) : section === "categories" ? (
-            <CategoryAdmin />
-          ) : section === "orders" ? (
-            <Orders />
-          ) : section === "carts" ? (
-            <CartAdmin />
-          ) : section === "presentation" ? (
-            <SitePresentationForm />
-          ) : section === "users" ? (
-            <UsersPage />
-          ) : (
-            <CMS key={section} group={section} />
-          )}
-        </main>
-        <div className="admin-bottom-note">
-          TechZone CMS · Thành phần bảng TailAdmin Free (MIT) · Dữ liệu được lưu trên máy chủ
-        </div>
-      </div>
+  return <AppLayout section={section}>
+    <div key={section} className="ta-page">
+    {section === "dashboard" ? <Dashboard navigate={navigate}/> : section === "products" ? <Products/> : section === "categories" ? <CategoryAdmin/> : section === "orders" ? <Orders/> : section === "carts" ? <CartAdmin/> : section === "presentation" ? <SitePresentationForm/> : section === "users" ? <UsersPage/> : <CMS key={section} group={section}/>}
     </div>
-  )
+  </AppLayout>
 }

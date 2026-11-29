@@ -19,6 +19,14 @@ $router->get('/api/store', static fn () => $store()->snapshot());
 $router->get('/api/store/list/{resource}', static fn (string $resource) => $store()->listing($resource));
 $router->get('/api/store/item/{resource}/{id}', static fn (string $resource, string $id) => $store()->item($resource, $id));
 $router->post('/api/store/{action}', static fn (string $action) => $store()->mutate($action));
+$admin = static function (): \App\Http\AdminController {
+    \App\Core\Session::start();
+    $app=new \App\Application(Database::connect(require dirname(__DIR__).'/config/database.php'));
+    return new \App\Http\AdminController($app->users);
+};
+$router->get('/admin',static fn()=>$admin()->index());
+$router->get('/admin/{section}',static fn(string $section)=>$admin()->index($section));
+$router->get('/admin-assets/{file}',static fn(string $file)=>\App\Http\AdminController::asset($file));
 // Lazy wiring: unknown routes do not open a database connection.
 $catalog = static function (): ProductController {
     $pdo = Database::connect(require dirname(__DIR__) . '/config/database.php');

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, type ComponentProps } from "react"
 import { ShopContext } from "./shop-context"
+import { usePortal } from "./tailadmin/PortalContext"
+import { InputField as TailInputField, TextareaField as TailTextareaField } from "./tailadmin/Fields"
 import {
   InputField as AstraInputField,
   TextareaField as AstraTextareaField,
@@ -31,11 +33,12 @@ function useFieldError(name?:string) {
 // Astra's visual labels are not associated with the native controls.
 // Preserve its public API and provide an accessible name without changing the kit.
 export function InputField(props: ComponentProps<typeof AstraInputField>) {
+  const Control=usePortal()?TailInputField:AstraInputField
   const error=useFieldError(props.name),id=useId()
   const action=useContext(FormAction)
   return (
     <div>
-    <AstraInputField
+    <Control
       {...props}
       maxLength={action?undefined:props.maxLength}
       minLength={action?undefined:props.minLength}
@@ -50,11 +53,12 @@ export function InputField(props: ComponentProps<typeof AstraInputField>) {
 export function TextareaField(
   props: ComponentProps<typeof AstraTextareaField>,
 ) {
+  const Control=usePortal()?TailTextareaField:AstraTextareaField
   const error=useFieldError(props.name),id=useId()
   const action=useContext(FormAction)
   return (
     <div>
-    <AstraTextareaField
+    <Control
       {...props}
       maxLength={action?undefined:props.maxLength}
       minLength={action?undefined:props.minLength}

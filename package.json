@@ -31,6 +31,8 @@
     "backend:test-presentation": "node backend/tests/presentation-http.mjs",
     "backend:test-service-search": "node backend/tests/service-search-http.mjs",
     "backend:test-validation": "node backend/tests/validation-http.mjs",
+    "backend:test-portal": "node backend/tests/portal-browser.mjs",
+    "backend:test-portal-http": "node backend/tests/portal-http.mjs",
     "backend:lint": "node scripts/backend.mjs lint",
     "dev:backend": "node scripts/backend.mjs serve"
   },

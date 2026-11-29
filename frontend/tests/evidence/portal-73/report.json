@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-29",
+  "environment": "Windows, PHP 8.3, MySQL _test",
+  "browsers": [
+    {
+      "name": "Chrome",
+      "version": "158.0.8127.38"
+    },
+    {
+      "name": "Edge",
+      "version": "158.0.4370.45"
+    },
+    {
+      "name": "Firefox",
+      "version": "159.0"
+    }
+  ],
+  "checks": [
+    "Chrome 360: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Chrome 768: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Chrome 1280: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Chrome: 16 menu routes render without document reload/sidebar replacement PASS",
+    "Chrome: filter refresh, modal keyboard/Escape, HTML ids/table headings/lang/main PASS",
+    "Chrome: category UI create/edit/delete and SQL search PASS",
+    "Chrome: product UI create/upload/edit/reload/discontinue PASS",
+    "Chrome: articles UI create/edit/reload/delete PASS",
+    "Chrome: faqs UI create/edit/reload/delete PASS",
+    "Chrome: company UI create/edit/reload/delete PASS",
+    "Chrome: services UI create/edit/reload/delete PASS",
+    "Chrome: pricing UI create/edit/reload/delete PASS",
+    "Chrome: settings UI create/edit/reload/delete PASS",
+    "Chrome: media UI create/edit/reload/delete PASS",
+    "Chrome: CMS hero text/banner upload/save/reload and public snapshot PASS",
+    "Chrome: owner cart detail/processing and order confirm/ship/complete/reload UI PASS",
+    "Chrome: comment approval/contact resolution and reload UI PASS",
+    "Chrome: member edit/reset password/confirmed lock/unlock/soft delete preserves order UI PASS",
+    "Chrome: self avatar upload/replace/reload from portal account UI PASS",
+    "Chrome: simulated API 503 hides stale metrics and retry recovers without mock data PASS",
+    "Chrome: Guest 401, Member direct route/admin lists 403 and expired session removes portal PASS",
+    "Edge 360: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Edge 768: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Edge 1280: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Edge: 16 menu routes render without document reload/sidebar replacement PASS",
+    "Edge: filter refresh, modal keyboard/Escape, HTML ids/table headings/lang/main PASS",
+    "Edge: Guest 401, Member direct route/admin lists 403 and expired session removes portal PASS",
+    "Firefox 360: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Firefox 768: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Firefox 1280: dashboard, no page overflow, drawer/Escape/focus PASS",
+    "Firefox: 16 menu routes render without document reload/sidebar replacement PASS",
+    "Firefox: filter refresh, modal keyboard/Escape, HTML ids/table headings/lang/main PASS",
+    "Firefox: Guest 401, Member direct route/admin lists 403 and expired session removes portal PASS"
+  ]
+}

@@ -15,6 +15,11 @@ try {
     $router = require dirname(__DIR__) . '/routes/web.php';
     $response = $router->dispatch($_SERVER['REQUEST_METHOD'], $path);
 } catch (\App\Core\ApiException $error) {
+    if(str_starts_with($path,'/admin')&&!str_starts_with($path,'/admin-assets/')){
+        $message=htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        (new Response('<!doctype html><html lang="vi"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TechZone Admin</title><h1>Trang quản trị TechZone</h1><p>'.$message.'</p><a href="/#/login">Đăng nhập tại cửa hàng</a></html>',$error->status,['Content-Type'=>'text/html; charset=utf-8','Cache-Control'=>'no-store']))->send();
+        return;
+    }
     Response::json(null, $error->status, $error->getMessage(), $error->errors ?: (in_array($error->status,[422,409],true)?['_form'=>$error->getMessage()]:[]))->send();
     return;
 } catch (Throwable $error) {

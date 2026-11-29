@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-29",
+  "environment": "Windows, PHP 8.3, MySQL _test",
+  "browsers": [
+    {
+      "name": "Chrome",
+      "version": "158.0.8127.38"
+    }
+  ],
+  "checks": [
+    "Chrome: SQL page 2/refresh, reset page on search, Back restores filter, clearing direct-URL query survives refresh PASS"
+  ]
+}

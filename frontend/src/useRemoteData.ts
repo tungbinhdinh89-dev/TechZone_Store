@@ -32,10 +32,16 @@ export function useRemoteList<T>(
     api
       .list<T>(resource, JSON.parse(signature), controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setResult(data)
+        if (!controller.signal.aborted) {
+          if(parameters.admin===1&&data.pagination.page>Math.max(1,data.pagination.totalPages)&&window.location.hash.startsWith('#/admin')){
+            const [path,query='']=window.location.hash.slice(1).split('?'),params=new URLSearchParams(query)
+            params.set('page',String(Math.max(1,data.pagination.totalPages)));window.location.hash=path+'?'+params.toString()
+          }
+          setResult(data)
+        }
       })
       .catch((failure: Error) => {
-        if (!controller.signal.aborted) setError(failure.message)
+        if (!controller.signal.aborted) {setError(failure.message);setResult(current=>({...current,items:[]}))}
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)

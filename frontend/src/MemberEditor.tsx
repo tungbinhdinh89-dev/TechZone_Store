@@ -1,6 +1,6 @@
 import { Form } from "./fields"
 import { useState } from "react"
-import { Button, Modal } from "@figma/astraui"
+import { Button, Modal } from "./tailadmin/controls"
 import { InputField, TextareaField } from "./fields"
 import { useShop } from "./shop-context"
 import { api } from "./service"

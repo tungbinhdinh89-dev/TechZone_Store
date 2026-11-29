@@ -36,9 +36,10 @@ const ContentPages = lazy(() => import("./ContentPages"))
 const Admin = lazy(() => import("./Admin"))
 
 function useRoute() {
-  const [route, setRoute] = useState(window.location.hash.slice(1) || "/")
+  const currentRoute=()=>window.location.hash.slice(1)||(window.location.pathname.startsWith('/admin')?window.location.pathname+window.location.search:'/')
+  const [route, setRoute] = useState(currentRoute)
   useEffect(() => {
-    const change = () => setRoute(window.location.hash.slice(1) || "/")
+    const change = () => setRoute(currentRoute())
     window.addEventListener("hashchange", change)
     return () => window.removeEventListener("hashchange", change)
   }, [])

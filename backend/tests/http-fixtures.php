@@ -99,6 +99,8 @@ if(($argv[1]??'')==='validation-digest'){
     }
     $pdo->prepare('DELETE FROM product_images WHERE product_id IN (SELECT id FROM products WHERE name LIKE ?)')->execute([$prefix.'%']);
     $pdo->prepare('DELETE FROM products WHERE name LIKE ?')->execute([$prefix.'%']);
+    $pdo->prepare('DELETE FROM categories WHERE name LIKE ?')->execute([$prefix.'%']);
+    $pdo->prepare('DELETE FROM faqs WHERE question LIKE ?')->execute([$prefix.'%']);
     $pdo->prepare('DELETE FROM contacts WHERE email LIKE ?')->execute([$prefix.'%@example.invalid']);
     $pdo->prepare('DELETE FROM newsletter_subscribers WHERE email LIKE ?')->execute([$prefix.'%@example.invalid']);
     $pdo->prepare('DELETE FROM pages WHERE title LIKE ?')->execute([$prefix.'%']);
