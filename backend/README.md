@@ -81,6 +81,16 @@ Cookie HttpOnly/SameSite Lax, đổi session ID khi login/logout; file session �
 
 ## Ranh giới nghiệp vụ
 
+### Ticket #71 — tìm kiếm và phân trang dịch vụ
+
+Trang `/#/services` và `/#/pricing` có form tìm theo tên/mô tả, nút Tìm kiếm/Xóa bộ lọc, số kết quả và phân trang 6 dòng/trang qua PHP. Hai màn hình dùng cùng tài nguyên services theo mô hình hiện có; không lọc danh sách bootstrap trong RAM. Không cần migration.
+
+API `GET /api/store/list/services?q=...&page=...&perPage=...` (hoặc pricing) tìm bằng prepared statements trên name/description; escape ký tự LIKE `%`, `_`, `!`, chỉ public các dịch vụ active. q trim, tối đa 100 ký tự; page 1–1000000, perPage 1–100. Không gửi admin=1 từ UI public.
+
+Từ khóa/page lưu trong hash URL, ví dụ `/#/services?q=V%E1%BB%87+sinh&page=2`. Submit từ khóa mới hoặc xóa bộ lọc về trang 1. Reload/back/forward khôi phục query/page; component chỉ remount phần nội dung dịch vụ theo route, không reload document. useRemoteList hủy request cũ và kiểm AbortSignal trước khi cập nhật state; bổ sung retry để thử lại cùng URL mà không tải lại toàn bộ snapshot. Có loading/empty/error và nút Thử lại, không fallback dữ liệu giả. URL có q quá dài/page sai hiển thị lỗi và không gọi API danh sách.
+
+Evidence: `npm run backend:test-service-search` pass 4 nhóm trên DB `_test`, tự dọn fixture: tìm tên/mô tả kể cả bản ghi nằm ngoài trang đầu, trim và pagination/pricing; chặn hidden khi gọi public trực tiếp; tiếng Việt/%/_/nháy, payload injection, q quá dài và pagination sai; empty và bỏ lọc. Frontend có 3 test mới cho round-trip URL tiếng Việt/ký tự đặc biệt, reset trang/xóa lọc và chặn URL sai (tổng 17 test FE pass). Build/typecheck/PHP lint/unit pass. Chưa có ảnh kiểm tra trực quan loading/error, back/forward hoặc phản hồi đảo thứ tự trên trình duyệt; cần review UI trước khi đóng #71.
+
 ### Ticket #70 — nội dung public, thương hiệu và banner
 
 **Admin → Giao diện public** có nhóm Thương hiệu/Liên hệ, Home/Banner và About. Không phải nhập key hoặc đường dẫn ảnh: chọn từ thư viện phân trang hoặc chọn file mới để preview; file mới chỉ upload khi bấm Lưu. Hủy khôi phục cấu hình đang lưu và không gọi API ghi. Sau lưu, snapshot được refresh để public dùng dữ liệu mới. Lỗi API không được thay bằng dữ liệu demo.

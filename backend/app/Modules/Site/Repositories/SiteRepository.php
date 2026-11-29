@@ -32,7 +32,12 @@ final readonly class SiteRepository
         $where = $admin ? '1=1' : $visible;
         $q = Input::text($query,'q',100);
         $params=[];
-        if ($q!=='') { $where.=" AND $title LIKE ? ESCAPE '!'"; $params[]=Page::pattern($q); }
+        if ($q!=='') {
+            if(in_array($group,['services','pricing'],true)){
+                $where.=" AND (name LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!')";
+                $params=[Page::pattern($q),Page::pattern($q)];
+            }else{$where.=" AND $title LIKE ? ESCAPE '!'";$params[]=Page::pattern($q);}
+        }
         if(($query['status']??'')!==''){
             $where.=' AND status=?';$status=Input::text($query,'status',20);
             $params[]=in_array($group,['services','pricing'],true)?($status==='published'?'active':'hidden'):($group==='company'&&$status==='pending'?'draft':$status);

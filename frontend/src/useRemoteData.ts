@@ -16,6 +16,7 @@ export function useRemoteList<T>(
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     if (!enabled) {
@@ -40,8 +41,8 @@ export function useRemoteList<T>(
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [resource, signature, db.revision, enabled])
-  return { ...result, loading, error }
+  }, [resource, signature, db.revision, enabled, attempt])
+  return { ...result, loading, error, retry: () => setAttempt(value => value + 1) }
 }
 export function useRemoteItem<T>(resource: string, id: string | undefined) {
   const { db } = useShop()

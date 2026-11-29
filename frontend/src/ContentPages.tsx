@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
 import ArticleMetadata from "./ArticleMetadata"
+import { parseServiceSearch, serviceSearchRoute } from "./serviceSearch"
 import { Button, Badge } from "@figma/astraui"
 import { InputField, TextareaField } from "./fields"
 import {
@@ -323,8 +324,12 @@ function About() {
     </>
   )
 }
-function Services({ pricing = false }: { pricing?: boolean }) {
-  const { db } = useShop()
+function Services({ pricing = false, route }: { pricing?: boolean; route: string }) {
+  const search=parseServiceSearch(route)
+  const [query,setQuery]=useState(search.query)
+  const [error,setError]=useState("")
+  const remote=useRemoteList<Content>(pricing?"pricing":"services",{q:search.query,page:search.page,perPage:6},!search.error)
+  const loaded=!remote.loading && !remote.error && !search.error
   return (
     <>
       <Breadcrumb name={pricing ? "Bảng giá dịch vụ" : "Dịch vụ"} />
@@ -341,15 +346,29 @@ function Services({ pricing = false }: { pricing?: boolean }) {
             : "Từ tư vấn cấu hình đến chăm sóc góc máy, luôn có TechZone đồng hành."
         }
       />
-      {pricing ? (
+      <form className="surface service-search" onSubmit={event=>{
+        event.preventDefault()
+        if([...query.trim()].length>100){setError("Từ khóa tối đa 100 ký tự.");return}
+        setError("")
+        const next=serviceSearchRoute(pricing,query)
+        if(next===route)remote.retry();else go(next)
+      }}>
+        <InputField label="Tìm dịch vụ theo tên hoặc mô tả" value={query} maxLength={100} onChange={value=>{setQuery(value);setError("")}} prefix={<Search size={16} />} />
+        <Button type="submit">Tìm kiếm</Button>
+        <Button type="button" variant="neutral" onClick={()=>{setQuery("");setError("");const next=serviceSearchRoute(pricing,"");if(route===next)remote.retry();else go(next)}}>Xóa bộ lọc</Button>
+      </form>
+      {(error||search.error)&&<p role="alert">{error||search.error}</p>}
+      {remote.loading&&!search.error&&<p role="status">Đang tìm dịch vụ…</p>}
+      {remote.error&&!search.error&&<div role="alert"><p>{remote.error}</p><Button variant="neutral" onClick={remote.retry}>Thử lại</Button></div>}
+      {loaded&&<p role="status">{remote.pagination.total} dịch vụ{search.query?` cho “${search.query}”`:""}</p>}
+      {loaded&&!remote.items.length&&<Empty title="Không tìm thấy dịch vụ phù hợp" body="Hãy thử từ khóa khác hoặc xóa bộ lọc." />}
+      {loaded&&remote.items.length>0&&(pricing ? (
         <div className="surface price-list">
           <div className="pricing-row pricing-head">
             <strong>Dịch vụ</strong>
             <strong>Chi phí tham khảo</strong>
           </div>
-          {db.content.pricing
-            .filter((p) => p.status === "published")
-            .map((p) => (
+          {remote.items.map((p) => (
               <div className="pricing-row" key={p.id}>
                 <div>
                   <strong>{p.title}</strong>
@@ -369,11 +388,9 @@ function Services({ pricing = false }: { pricing?: boolean }) {
         </div>
       ) : (
         <div className="services-grid">
-          {db.content.services
-            .filter((s) => s.status === "published")
-            .map((s, i) => (
+          {remote.items.map((s, i) => (
               <article className="surface service-card" key={s.id}>
-                <span className="service-number">0{i + 1}</span>
+                <span className="service-number">{String((search.page-1)*6+i+1).padStart(2,"0")}</span>
                 <Settings size={34} strokeWidth={1.2} />
                 <div role="heading" aria-level={2} className="text-title">
                   {s.title}
@@ -386,7 +403,8 @@ function Services({ pricing = false }: { pricing?: boolean }) {
               </article>
             ))}
         </div>
-      )}
+      ))}
+      {loaded&&remote.pagination.total>0&&<RemotePager pagination={remote.pagination} onPage={page=>go(serviceSearchRoute(pricing,search.query,page))} />}
       <div className="content-cta">
         <div>
           <div role="heading" aria-level={2}>
@@ -665,8 +683,8 @@ export default function ContentPages({ route }: { route: string }) {
       />
     )
   else if (path === "/about") content = <About />
-  else if (path === "/services") content = <Services />
-  else if (path === "/pricing") content = <Services pricing />
+  else if (path === "/services") content = <Services key={route} route={route} />
+  else if (path === "/pricing") content = <Services key={route} route={route} pricing />
   else if (path === "/faq") content = <FAQ />
   else if (path === "/contact") content = <Contact />
   else if (path === "/policies") content = <Policies />
