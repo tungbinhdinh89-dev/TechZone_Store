@@ -81,6 +81,18 @@ function state() {
   }
 }
 
+test('An expired authenticated session clears cached private records immediately',async()=>{
+ const original=globalThis.fetch
+ try{
+  const api=await fresh()
+  globalThis.fetch=async()=>response({...state(),session:'7',users:[{id:'7',active:true,role:'ADMIN',name:'Administrator'}]})
+  await api.refresh();assert.equal(api.snapshot().session,'7')
+  globalThis.fetch=async()=>response(null,401,'Session expired')
+  await assert.rejects(api.profile({name:'Administrator',phone:'',address:''}),/Session expired/)
+  assert.equal(api.snapshot().session,null);assert.deepEqual(api.snapshot().users,[]);assert.deepEqual(api.snapshot().orders,[])
+ }finally{globalThis.fetch=original}
+})
+
 test("avatar upload sends only image and CSRF; stale reads cannot restore the old avatar", async () => {
   const original = globalThis.fetch
   const oldState = { ...state(), session: "7", users: [{ id: "7", name: "Member", role: "MEMBER", active: true, avatar: "/uploads/avatars/old.png" }] }

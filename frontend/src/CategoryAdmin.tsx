@@ -1,6 +1,7 @@
+import usePortalFilter from "./tailadmin/usePortalFilter"
 import { Form } from "./fields"
 import { useState } from "react"
-import { Button, Modal, SelectField } from "@figma/astraui"
+import { Button, Modal, SelectField } from "./tailadmin/controls"
 import { Plus, Pencil, Trash2 } from "lucide-react"
 import { InputField } from "./fields"
 import { useShop } from "./shop-context"
@@ -15,8 +16,8 @@ const blank: CategoryRecord = { id: "", name: "", slug: "", short_name: "", deta
 
 export default function CategoryAdmin() {
   const { act, busy } = useShop()
-  const [page, setPage] = useState(1)
-  const [query, setQuery] = useState("")
+  const [page, setPage] = usePortalFilter("page",1)
+  const [query, setQuery] = usePortalFilter("q","")
   const [editing, setEditing] = useState<CategoryRecord | null>(null)
   const [deleting, setDeleting] = useState<CategoryRecord | null>(null)
   const remote = useRemoteList<CategoryRecord>("categories", { admin: 1, q: query, page })
@@ -35,7 +36,7 @@ export default function CategoryAdmin() {
         </TableRow>)}</TableBody>
       </Table></div>
       {!remote.items.length && !remote.loading && !remote.error && <p>Không tìm thấy danh mục.</p>}
-      <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} />
+      <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} onRetry={remote.retry} />
     </section>
     <Modal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? "Sửa danh mục" : "Thêm danh mục"} className="tz-modal">
       {editing && <Form validationAction={"admin-category-save"} className="form-stack" onSubmit={event => {

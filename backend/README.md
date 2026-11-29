@@ -243,4 +243,73 @@ npm run backend:test-http
 
 Unit tests độc lập DB. Database tests kiểm constraint/seed/snapshot và rollback. HTTP tests dùng PHP cổng tạm và `computer_store_test`, kiểm session/CSRF, quyền, CMS, upload, checkout rollback/ownership và concurrency checkout/cancel. Fixtures có prefix ngẫu nhiên và dọn sau test; runner từ chối DB không có đuôi `_test`. Chưa xác nhận trên instance MySQL 8 riêng; môi trường kiểm thực tế là NAS 26.7.0.
 
-Đã kết nối các luồng đang có trên React với MySQL, bổ sung đổi/reset mật khẩu. Chưa hoàn tất toàn bộ P0: chuyển UI sang PHP Views/TailAdmin, quản trị danh mục chuyên biệt, avatar, SEO toàn site, W3C và kiểm thử trình duyệt cần triển khai/nghiệm thu tiếp. Chưa tích hợp email, thanh toán online hoặc giao hàng bên thứ ba.
+Đã kết nối các luồng React với PHP/MySQL, gồm đổi/reset mật khẩu, danh mục, avatar và portal TailAdmin Free ở #73. Catalog và cổng `/admin` dùng PHP Views; form CRUD vẫn dùng React/PHP JSON theo DB-03, không tuyên bố đã chuyển toàn bộ form sang PHP templates. Nghiệm thu assignment toàn site (gồm SEO/W3C ngoài portal) cần đối chiếu riêng. Chưa tích hợp email, thanh toán online hoặc giao hàng bên thứ ba.
+
+## Ticket #73 — portal TailAdmin Free
+
+Nguồn chính thức: [TailAdmin Free React](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard/tree/445ac9d6c6f67be9f12a0b7ae8c9532f6f8dc0d5), package **2.4.0**, revision **445ac9d6c6f67be9f12a0b7ae8c9532f6f8dc0d5**. [MIT gốc](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard/blob/445ac9d6c6f67be9f12a0b7ae8c9532f6f8dc0d5/LICENSE.md) được giữ tại `frontend/src/tailadmin/LICENSE.md`; revision lưu riêng trong `REVISION`. Chỉ dùng code Free, không tài nguyên Pro, không nhập mock data hoặc backend Node. Bản này dùng layout/components của template thay cho việc chỉ import Table trước đây.
+
+| Nguồn upstream (tính từ src/) | Source TechZone đang dùng | Điều chỉnh |
+| --- | --- | --- |
+| layout/AppLayout.tsx, AppSidebar.tsx, AppHeader.tsx, Backdrop.tsx | frontend/src/tailadmin/AppLayout.tsx, portal.css | Sidebar fixed 290/90px, header sticky, backdrop/drawer; bỏ React Router Outlet để giữ hash router sẵn có, menu nghiệp vụ tiếng Việt, TechZone blue, không notification/avatar giả hoặc quảng cáo Pro |
+| context/SidebarContext.tsx | tailadmin/upstream/SidebarContext.tsx | Giữ provider/state expanded/mobile; đồng nhất breakpoint 1024px với layout |
+| components/ui/button/Button.tsx | tailadmin/upstream/Button.tsx + controls.tsx | Giữ TailAdmin variants/classes, thêm native type/aria/onClick để không mất contract submit/accessibility; adapter cho các màn hình sẵn có |
+| components/ui/badge/Badge.tsx, alert/Alert.tsx | tailadmin/upstream/Badge.tsx, Alert.tsx | Badge trạng thái và thông báo từ thao tác thật, bỏ dependency router khỏi link Alert |
+| components/common/ComponentCard.tsx | tailadmin/upstream/ComponentCard.tsx | Card hoạt động bán hàng/việc cần xử lý lấy SQL metrics thật |
+| components/form/input/InputField.tsx, TextArea.tsx, form/Select.tsx | tailadmin/Fields.tsx, controls.tsx, portal.css | Style input/textarea/select TailAdmin; giữ controlled state/validation #72, label nối input, native select, không fallback dữ liệu |
+| components/ui/modal/index.tsx | tailadmin/controls.tsx PortalModal | Giữ modal/card/backdrop TailAdmin; dùng native dialog để trap focus, Escape, restore focus; title và footer theo màn hình |
+| components/ui/table/index.tsx, bảng/pagination Free | tailadmin/Table.tsx, RemotePager.tsx | Giữ table primitives, thêm scope cho th; pager theo số trang SQL, prev/next/pages, loading/error/retry |
+
+`PortalContext` chỉ bật giao diện TailAdmin trong quản trị. Các component dùng chung (OrderCard, PasswordForm, RemotePager, fields) tiếp tục dùng Astra ở cửa hàng. Sidebar không bị remount khi đổi module; form/list được chuyển tại content bên phải. Filter/search/page được lưu vào hash URL bằng `usePortalFilter`, refresh/deep link/Back đọc lại; khi xóa hàng cuối trang thì quay về trang còn tồn tại. Thao tác xóa sản phẩm/thành viên bảo toàn order history, khóa tài khoản có xác nhận, không có nút tạo order/cart/member giả trong admin.
+
+### Chạy và route/assets
+
+- Dev như trước: `npm run dev` + `npm run dev:backend`, mở `http://localhost:8443/#/admin` hoặc `/#/admin/products`. Các request dữ liệu đi PHP API, gate Admin ở PHP. Vite chỉ phục vụ SPA shell, không tự quyết định quyền dữ liệu.
+- PHP entry: chạy `npm run build`, rồi mở `http://localhost:8000/admin` hoặc `/admin/{section}` với session Admin. `AdminController` kiểm quyền **trước** khi render `frontend/resources/views/admin/portal.php`: Guest 401, Member 403; chưa build 503 có hướng dẫn; section không tồn tại 404. Trang HTML no-store/noindex, không nhúng token/credentials hoặc dữ liệu admin vào bundle.
+- Vite xuất `frontend/dist/.vite/manifest.json`; PHP đọc entry để gắn CSS/JS. `/admin-assets/{file}` chỉ phục vụ file build allowlist từ `frontend/dist/assets/`, không cần copy SQL/code backend vào public. Relative dynamic imports giữ trong prefix này. Production cần triển khai `frontend/dist/` cạnh backend và cấu hình mọi URL không phải file thực đi `backend/public/index.php` như `.htaccess` hiện có.
+- `/#/admin/...` và `/admin/...` dùng cùng React màn hình/PHP services, không nhân đôi CRUD. PHP catalog `/products` tiếp tục hoạt động. Link tài khoản trong portal mở profile/avatar trong cùng SPA; logout bỏ session và cache dữ liệu riêng. Khi DB/API lỗi, hiện lỗi/retry, không hiển thị số liệu giả hoặc âm thầm chuyển sang mock.
+
+### Mapping màn hình và kiểm nghiệp vụ
+
+Màn hình cũ `/#/admin/{section}` giữ nguyên section. Bổ sung entry PHP `/admin/{section}`, dùng chung bảng sau. `*` là POST `/api/store/{action}`; danh sách dùng GET `/api/store/list/{resource}?admin=1`, tìm/lọc/phân trang SQL, không cắt mảng frontend để giả pagination.
+
+| Menu / section | API/module và thao tác | Evidence |
+| --- | --- | --- |
+| Tổng quan / dashboard | snapshot metrics Catalog/Order/Contact/User/Comment; 7 ngày và recent orders thực, link tới màn hình xử lý | Browser: 4 metrics, chart/empty state, 3 viewport × 3 browser; HTTP snapshot quyền |
+| Sản phẩm / products | products; admin-product-save/delete; nhiều ảnh admin-upload, chọn ảnh chính, active/hidden/discontinued, SKU/slug/stock/price | Browser tạo/upload/sửa/reload/ngừng bán; PHP HTTP kiểm URL ảnh sai, stock/checkout/rollback |
+| Danh mục / categories | categories; admin-category-save/delete; sửa/ẩn/thứ tự, FK bảo vệ danh mục có hàng | Browser tạo/sửa/xóa và search SQL; validation API không nhận sort boolean |
+| Giỏ hàng / carts | carts list/item; admin-cart-status với version; xem owner/items/tổng tiền, processing/reset | Browser xem chi tiết/processing; cart HTTP: transitions, stale conflict, Member edit reset, race |
+| Đơn hàng / orders | orders list/item; admin-order-status; chi tiết, confirm→ship→complete, hủy có xác nhận/hoàn kho | Browser trạng thái và reload; full HTTP checkout/cancel/concurrency; không có tạo/xóa order ngoài nghiệp vụ |
+| Thành viên / users | users; admin-user-save/toggle/delete/password-reset; soft delete, giữ đơn, bảo vệ self/admin cuối | Browser sửa/reset/khóa xác nhận/mở khóa/xóa; member HTTP quyền/atomic/đơn hàng/race |
+| Bài viết & SEO / articles | articles; admin-content-save/delete group articles; summary/keywords/seoTitle/metaDescription, published/pending/hidden | Browser CRUD/reload; article HTTP metadata/API/PHP head escaping/public visibility |
+| Bình luận / comments | comments; admin-content-save/delete; duyệt/ẩn/xóa, không tạo giả hoặc đổi tác giả | Browser duyệt/reload bình luận Member; HTTP moderation/quyền |
+| Liên hệ / contacts | contacts; admin-content-save/delete; đọc/sửa/trạng thái new/read/resolved, không tạo inbox giả từ admin | Browser xử lý/reload; HTTP contact/newsletter scoped access |
+| Câu hỏi / faqs | faqs; admin-content-save/delete; CRUD/hiện/ẩn | Browser CRUD/reload; validation enum sai bị từ chối |
+| Trang chủ/logo/banner / presentation | admin-presentation-save, admin-upload, media; 16 vị trí nội dung/ảnh/CTA đã nối public | Browser đổi hero text và ảnh, save/reload/public snapshot; presentation HTTP atomic rollback/protected keys/media in-use |
+| Giới thiệu / company | pages qua content company; CRUD/nháp/ẩn/hiện | Browser CRUD/reload |
+| Dịch vụ / services | services; CRUD/ẩn/hiện/ảnh, title/description/price label | Browser CRUD/reload; service-search HTTP và FE giữ public published-only |
+| Bảng giá / pricing | cùng services, form extra là decimal price | Browser CRUD decimal/reload, không nhân đôi bảng dữ liệu |
+| Thư viện ảnh / media | admin-upload, content media; file thật JPEG/PNG/WebP≤5MB/40Mpx, metadata, sửa/ẩn/xóa đúng reference | Browser upload/CRUD/reload; PHP upload sai/ảnh đang dùng bị chặn |
+| Cấu hình & giao hàng / settings | admin-content-save/delete settings, admin-shipping; tiền decimal, bảo vệ key trình bày/shipping | Browser CRUD setting; PHP kiểm fee validation và presentation bypass |
+| Tài khoản Admin / account?tab=profile | profile/password-change/avatar-upload của chính session; avatar header thật | Browser avatar upload/reload; avatar/member HTTP về quyền/rollback/session |
+
+### Nghiệm thu AC và giới hạn
+
+Ngày kiểm **29/11/2026**, Windows, Node 22, PHP **8.3.36**, MySQL local **8.4.13**, DB riêng `computer_store_test`. Không thử ghi/xóa dữ liệu người dùng thật, không migration mới. Browser runner tạo account/fixture ngẫu nhiên, tự khôi phục cấu hình presentation và dọn fixture/file. Không ghi password/token/cookie vào ảnh/report.
+
+| AC | Expected / Actual và evidence |
+| --- | --- |
+| AC-1 | TailAdmin Free thật: source/revision/MIT và mapping trên; layout/provider/card/button/badge/form/modal/alert/table/pager được dùng trong portal, blue tokens; build pass |
+| AC-2 | 16 menu truy cập, sidebar DOM giữ nguyên, không reload document; PHP deep link/refresh có nội dung, filter lưu URL; browser không có JS exception |
+| AC-3 | CRUD/upload/trạng thái ghi qua PHP/MySQL và đọc lại sau reload; pager SQL, module checklist trên; không fallback mock |
+| AC-4 | Guest/Member direct route/admin API bị chặn 401/403; CSRF sai 403, upload sai 422, session hết hạn bỏ portal/cache; DB lỗi thật trả 503 không lộ SQL/credentials, browser giả lập API 503 có thông báo và retry phục hồi |
+| AC-5 | Chrome **158.0.8127.38**, Edge **158.0.4370.45**, Playwright Firefox **159.0**; 360/768/1280 không overflow trang; drawer/Escape/focus; form dialog trap/restore focus; HTML vi, một main, ID không trùng, th có scope. Ảnh/report bên dưới; đây là kiểm HTML cấu trúc các màn hình chính, không tuyên bố W3C toàn site |
+| AC-6 | Checklist đầy đủ và tận dụng các module #66–72; dependency validation #72 qua PR #80 đã MERGED khi chốt PR. Tại thời điểm đối chiếu, issues #66–73 vẫn OPEN dù một số PR đã merge. Các ticket lịch sử #22/#30/#32/#36/#38/#43 OPEN, #1 CLOSED; không tự sửa trạng thái để thay evidence |
+
+Kết quả **33 nhóm kiểm tra** và phiên bản browser chính xác được ghi tại [report.json](../frontend/tests/evidence/portal-73/report.json). [navigation.json](../frontend/tests/evidence/portal-73/navigation.json) bổ sung Actual: SQL trang 2/refresh, search reset page, Back phục hồi filter, xóa query từ PHP deep link không xuất hiện lại sau reload. Chạy riêng bằng biến môi trường `PORTAL_NAVIGATION_ONLY=1` với cùng `backend:test-portal`. Ảnh đại diện: [dashboard 1280](../frontend/tests/evidence/portal-73/chrome-dashboard-1280.png), [dashboard 360](../frontend/tests/evidence/portal-73/chrome-dashboard-360.png), [sidebar 360](../frontend/tests/evidence/portal-73/chrome-sidebar-360.png), [bảng 768](../frontend/tests/evidence/portal-73/chrome-table-768.png), [form 360](../frontend/tests/evidence/portal-73/chrome-form-360.png), [giỏ chi tiết](../frontend/tests/evidence/portal-73/chrome-cart-detail.png). Thư mục cùng tên chứa ảnh ở đủ viewport và ba browser. Khi kiểm ảnh đã phát hiện transition của content khi đổi breakpoint làm capture tràn ngang; đã bỏ transition ở mobile và kiểm lại chiều rộng document cho cả bảng/form 360/768/1280.
+
+Các command nghiệm thu: `npm run build`, `npm run typecheck`, `npm test` (21 tests), `backend:lint`, `backend:test`, `backend:test-http` (8 nhóm), `backend:test-portal-http` (PHP gate/build/assets/CSRF/upload + DB connection failure thật), `backend:test-portal` (browser walkthrough). Các bộ `backend:test-validation`, `backend:test-members`, `backend:test-articles`, `backend:test-carts`, `backend:test-presentation`, `backend:test-service-search`, `backend:test-avatar` kiểm các dependency và được ghi Actual trong PR. `order-worker.php` được sửa fixture để có credential fingerprint như session thật; trước đó concurrency test sai do worker không còn là session hợp lệ. Fixture cleanup thêm FAQ/category theo prefix; không thay đổi nghiệp vụ production cho mục đích test.
+
+Browser runner không thêm Playwright vào dependencies ứng dụng. Chuẩn bị một lần từ root: `npm install --prefix .tools/portal-browser --no-audit --no-fund playwright@1.65.1`, cài Chrome/Edge, đặt `PLAYWRIGHT_BROWSERS_PATH` tới `.tools/browser-binaries`, chạy `node .tools/portal-browser/node_modules/playwright/cli.js install firefox`. Sau đó `npm run build` và `npm run backend:test-portal`. Có thể đặt `PHP_BINARY`/`DB_TEST_DATABASE`; runner từ chối DB không có đuôi `_test` và vẫn cần thông số kết nối trong `backend/.env` riêng tư.
+
+Portal đang chờ review/accept trước khi đóng #73, không tự merge PR triển khai này. PR #80 đã được người dùng merge; PR #73 so sánh trực tiếp với main. Bản `assignment.pdf` local chưa được theo dõi Git vẫn giữ nguyên; nhóm cần lưu trong hồ sơ nghiệm thu. `rules.md`/`spec.md` không có trong checkout này; phần chuyển tiếp áp dụng DB-03 được mô tả trong AGENTS.md, không thay baseline backend PHP hoặc sao chép framework CMS.

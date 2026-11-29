@@ -192,7 +192,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
           </Button>
         </Form>
       </Modal>
-      {shop.notice && (
+      {shop.notice && !((window.location.hash.slice(1)||window.location.pathname).startsWith("/admin")) && (
         <div className="toast-wrap" role="status">
           <Toast
             message={shop.notice.text}

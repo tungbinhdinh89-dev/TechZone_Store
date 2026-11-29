@@ -1,5 +1,6 @@
+import usePortalFilter from "./tailadmin/usePortalFilter"
 import { useState } from "react"
-import { Button, Modal, SelectField } from "@figma/astraui"
+import { Button, Modal, SelectField } from "./tailadmin/controls"
 import { InputField } from "./fields"
 import { useShop } from "./shop-context"
 import { useRemoteItem, useRemoteList } from "./useRemoteData"
@@ -36,7 +37,7 @@ function CartDetail({id,onClose}:{id:string;onClose:()=>void}) {
 }
 
 export default function CartAdmin() {
-  const [page,setPage]=useState(1),[query,setQuery]=useState(""),[status,setStatus]=useState(""),[selected,setSelected]=useState<string|null>(null)
+  const [page,setPage]=usePortalFilter("page",1),[query,setQuery]=useState(""),[status,setStatus]=useState(""),[selected,setSelected]=useState<string|null>(null)
   const remote=useRemoteList<Cart>("carts",{admin:1,q:query,status,page})
   return <>
     <Title sub="Giỏ hàng đã lưu của thành viên; không bao gồm giỏ Guest trong session.">Quản trị giỏ hàng</Title>
@@ -47,7 +48,7 @@ export default function CartAdmin() {
         <TableBody>{remote.items.map(cart=><TableRow key={cart.id}><TableCell>#{cart.id}</TableCell><TableCell><strong>{cart.owner?.name || `#${cart.userId}`}</strong><small>{cart.owner?.email}</small><small>Mã thành viên: {cart.userId}</small></TableCell><TableCell>{cart.lineCount} / {cart.quantity}</TableCell><TableCell>{labels[cart.status]}{!cart.lineCount && <small>Giỏ trống</small>}</TableCell><TableCell>{new Date(cart.updatedAt).toLocaleString("vi-VN")}</TableCell><TableCell><Button variant="subtle" onClick={()=>setSelected(cart.id)}>Xem chi tiết</Button></TableCell></TableRow>)}</TableBody>
       </Table></div>
       {!remote.items.length && !remote.loading && !remote.error && <p>Không tìm thấy giỏ hàng phù hợp.</p>}
-      <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} />
+      <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} onRetry={remote.retry} />
     </section>
     {selected && <CartDetail key={selected} id={selected} onClose={()=>setSelected(null)} />}
   </>

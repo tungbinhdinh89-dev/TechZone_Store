@@ -1,7 +1,7 @@
 import { Form } from "./fields"
 import { validateAction } from "./validation"
 import { useEffect, useRef, useState } from "react"
-import { Button, SelectField } from "@figma/astraui"
+import { Button, SelectField } from "./tailadmin/controls"
 import { InputField, TextareaField } from "./fields"
 import { useShop } from "./shop-context"
 import { api } from "./service"
@@ -66,7 +66,7 @@ export default function SitePresentationForm() {
         <Button type="button" variant="subtle" disabled={busy} onClick={()=>{selections.current[key]=(selections.current[key]??0)+1;field(key,"");setFiles(current=>{const next={...current};delete next[key];return next});setPreviews(current=>{const next={...current};delete next[key];return next})}}>Gỡ ảnh khỏi vị trí này</Button>
       </div>:key.includes('intro')||key.includes('description')||key==='setting-address'?<TextareaField name={key} key={key} label={label} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} />:<InputField name={key} key={key} label={label} type={key==='setting-email'?'email':'text'} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} description={key==='hero-cta-url'?"Đường dẫn nội bộ: /products, /contact, /about, /news…":""} />)}</section>)}
       <p className="muted">Ảnh mới chỉ upload khi bấm Lưu. Hủy không thay đổi cấu hình. Dòng trang trí, badge hãng và các thẻ quảng bá phụ không thuộc banner chính.</p>
-      <RemotePager pagination={media.pagination} onPage={setPage} loading={media.loading} error={media.error} />
+      <RemotePager pagination={media.pagination} onPage={setPage} loading={media.loading} error={media.error} onRetry={media.retry} />
       {error&&<p role="alert">{error}</p>}
       <div className="form-actions"><Button type="button" variant="neutral" disabled={busy} onClick={reset}>Hủy thay đổi</Button><Button type="submit" disabled={busy || pending>0}>{busy?"Đang lưu…":pending>0?"Đang kiểm tra ảnh…":"Lưu nội dung public"}</Button></div>
     </Form>

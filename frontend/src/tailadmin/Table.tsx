@@ -1,3 +1,5 @@
+// TailAdmin Free (MIT), adapted from src/components/ui/table/index.tsx.
+// See backend/README.md, ticket #73, for pinned revision and source mapping.
 import type { ReactNode } from "react";
 
 interface TableProps {
@@ -50,10 +52,11 @@ const TableCell: React.FC<TableCellProps> = ({
 }) => {
   const CellTag = isHeader ? "th" : "td";
   return (
-    <CellTag className={` ${className}`} {...props}>
+    <CellTag scope={isHeader ? "col" : undefined} className={` ${className}`} {...props}>
       {children}
     </CellTag>
   );
 };
 
 export { Table, TableBody, TableCell, TableHeader, TableRow };
+export default Table;

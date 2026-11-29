@@ -66,6 +66,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 
   if (!response.ok || !payload.success) {
+    if(response.status===401&&memory.session&&path!=='/api/store/login'){
+      generation+=1;pending=null
+      publish({...createEmptyState(),ready:true,error:null,revision:memory.revision+1})
+    }
     const action=path.startsWith('/api/store/')?path.slice('/api/store/'.length):''
     if(action && [409,422].includes(response.status))throw new ValidationError(action,payload.errors && !Array.isArray(payload.errors)?payload.errors:{_form:payload.message||'Dữ liệu không hợp lệ.'},payload.message)
     throw new Error(payload.message || "Không thể thực hiện thao tác.")
