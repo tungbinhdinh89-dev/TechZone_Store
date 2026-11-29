@@ -16,6 +16,21 @@ use App\Modules\User\Entities\UserStatus;
 
 require __DIR__ . '/bootstrap.php';
 
+test('Input rejects coercion and TEXT byte overflow while preserving Unicode', static function (): void {
+    check(App\Support\Input::text(['body'=>'  Tiếng Việt 😀  '],'body') === 'Tiếng Việt 😀','Unicode trim failed.');
+    foreach ([null,true,[],42] as $value) {
+        try { App\Support\Input::text(['body'=>$value],'body'); throw new LogicException('Invalid text accepted.'); }
+        catch (ApiException $error) { check($error->status===422,'Wrong status.'); }
+    }
+    foreach ([true,[],1.5,'1e3','01',10001] as $value) {
+        try { App\Support\Input::integer($value); throw new LogicException('Invalid integer accepted.'); }
+        catch (ApiException) {}
+    }
+    try { App\Support\Input::text(['body'=>str_repeat('😀',16384)],'body',50000); throw new LogicException('TEXT overflow accepted.'); }
+    catch (ApiException) {}
+    check(mb_strlen(App\Support\Input::text(['body'=>str_repeat('😀',20000)],'body',100000,1,400000))===20000,'MEDIUMTEXT incorrectly rejected.');
+});
+
 test('PDO DSN uses NAS host/mapped port without including credentials', static function (): void {
     $config = ['host' => '192.168.1.200', 'port' => '32771', 'database' => 'computer_store',
         'username' => 'test-user', 'password' => 'unit-test-secret'];

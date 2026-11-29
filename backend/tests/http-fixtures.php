@@ -13,7 +13,14 @@ $token=$argv[2]??'';
 if(!preg_match('/^[a-f0-9]{16}$/D',$token))throw new RuntimeException('Invalid fixture token.');
 $pdo=Database::connect($config);$app=new Application($pdo);
 $prefix='it-'.$token.'-';
-if(($argv[1]??'')==='avatar-images'){
+if(($argv[1]??'')==='validation-digest'){
+    $rows=[];
+    foreach(['users','products','product_images','categories','articles','comments','contacts','newsletter_subscribers','faqs','services','pages','site_settings','site_media','orders','order_items','carts','cart_items'] as $table) {
+        $data=$pdo->query('SELECT * FROM '.$table)->fetchAll();
+        $encoded=array_map(static fn($row)=>json_encode($row,JSON_THROW_ON_ERROR),$data);sort($encoded);$rows[$table]=$encoded;
+    }
+    echo hash('sha256',json_encode($rows,JSON_THROW_ON_ERROR));
+}elseif(($argv[1]??'')==='avatar-images'){
     $result=[];
     foreach(['png','jpg','webp','wide'] as $format){
         $image=imagecreatetruecolor($format==='wide'?2049:2,2);

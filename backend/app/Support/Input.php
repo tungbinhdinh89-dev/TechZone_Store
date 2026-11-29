@@ -8,17 +8,22 @@ use App\Core\ApiException;
 
 final class Input
 {
-    public static function text(array $data, string $key, int $max = 200, int $min = 0): string
+    public static function text(array $data, string $key, int $max = 200, int $min = 0, int $maxBytes = 65535): string
     {
-        $value = $data[$key] ?? '';
+        $value = array_key_exists($key,$data) ? $data[$key] : '';
         if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) {
-            throw new ApiException('Dữ liệu không hợp lệ: ' . $key);
+            throw new ApiException('Dữ liệu không hợp lệ: ' . $key,422,[$key=>'Phải là chuỗi UTF-8 hợp lệ.']);
         }
         $value = trim($value);
-        if (mb_strlen($value) < $min || mb_strlen($value) > $max) {
-            throw new ApiException('Độ dài không hợp lệ: ' . $key);
+        if (mb_strlen($value) < $min || mb_strlen($value) > $max || strlen($value)>$maxBytes) {
+            throw new ApiException('Độ dài không hợp lệ: ' . $key,422,[$key=>"Cần {$min}–{$max} ký tự, tối đa {$maxBytes} byte."]);
         }
         return $value;
+    }
+
+    public static function optionalId(array $data): ?int
+    {
+        return !array_key_exists('id',$data) || $data['id']==='' ? null : self::id($data['id']);
     }
 
     public static function id(mixed $value): int
@@ -29,11 +34,12 @@ final class Input
         return (int) $value;
     }
 
-    public static function integer(mixed $value, int $min = 0, int $max = 10000): int
+    public static function integer(mixed $value, int $min = 0, int $max = 10000, string $key = 'quantity'): int
     {
+        if ((!is_int($value)&&!is_string($value)) || !preg_match('/^-?(?:0|[1-9][0-9]*)$/D',(string)$value)) throw new ApiException('Cần số nguyên hợp lệ.',422,[$key=>'Cần số nguyên hợp lệ.']);
         $result = filter_var($value, FILTER_VALIDATE_INT);
         if ($result === false || $result < $min || $result > $max) {
-            throw new ApiException('Số lượng hoặc giá trị không hợp lệ.');
+            throw new ApiException('Số lượng hoặc giá trị không hợp lệ.',422,[$key=>"Cần số nguyên từ $min đến $max."]);
         }
         return $result;
     }
@@ -42,7 +48,7 @@ final class Input
     {
         $value = mb_strtolower(self::text($data, $key, 254, 3));
         if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
-            throw new ApiException('Email không hợp lệ.');
+            throw new ApiException('Email không hợp lệ.',422,[$key=>'Email không hợp lệ.']);
         }
         return $value;
     }

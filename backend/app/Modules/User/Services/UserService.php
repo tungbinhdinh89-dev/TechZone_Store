@@ -64,14 +64,14 @@ final readonly class UserService
         $name = Input::text($data, 'name', 150, 2);
         $email = Input::email($data);
         $password = $data['password'] ?? null;
-        if (!is_string($password) || strlen($password) < 8 || strlen($password) > 72
+        if (!is_string($password) || str_contains($password,"\0") || strlen($password) < 8 || strlen($password) > 72
             || ($data['passwordConfirmation'] ?? null) !== $password) {
-            throw new ApiException('Mật khẩu cần 8–72 ký tự và xác nhận phải trùng khớp.');
+            throw new ApiException('Mật khẩu cần 8–72 byte và xác nhận phải trùng khớp.',422,['password'=>'Mật khẩu cần 8–72 byte, không chứa NUL.','passwordConfirmation'=>'Xác nhận phải trùng mật khẩu.']);
         }
         try {
             return $this->users->create($name, $email, password_hash($password, PASSWORD_DEFAULT));
         } catch (PDOException $error) {
-            if (($error->errorInfo[1] ?? null) === 1062) throw new ApiException('Email này đã được đăng ký.', 409);
+            if (($error->errorInfo[1] ?? null) === 1062) throw new ApiException('Email này đã được đăng ký.', 409,['email'=>'Email này đã được đăng ký.']);
             throw $error;
         }
     }
@@ -79,9 +79,9 @@ final readonly class UserService
     private function newPassword(array $data): string
     {
         $password = $data['password'] ?? null;
-        if (!is_string($password) || strlen($password) < 8 || strlen($password) > 72
+        if (!is_string($password) || str_contains($password,"\0") || strlen($password) < 8 || strlen($password) > 72
             || ($data['passwordConfirmation'] ?? null) !== $password) {
-            throw new ApiException('Mật khẩu cần 8–72 byte và xác nhận phải trùng khớp.');
+            throw new ApiException('Mật khẩu cần 8–72 byte và xác nhận phải trùng khớp.',422,['password'=>'Mật khẩu cần 8–72 byte, không chứa NUL.','passwordConfirmation'=>'Xác nhận phải trùng mật khẩu.']);
         }
         return $password;
     }
@@ -119,7 +119,7 @@ final readonly class UserService
         $user = $this->requireUser();
         $phone = Input::text($data, 'phone', 30);
         if ($phone !== '' && !preg_match('/^(0|\+84)[0-9]{9,10}$/D', preg_replace('/\s+/', '', $phone))) {
-            throw new ApiException('Số điện thoại không hợp lệ.');
+            throw new ApiException('Số điện thoại không hợp lệ.',422,['phone'=>'Số điện thoại không hợp lệ.']);
         }
         $this->users->profile((int) $user['id'], Input::text($data, 'name', 150, 2), $phone, Input::text($data, 'address', 2000));
     }
@@ -178,7 +178,7 @@ final readonly class UserService
         $email = Input::email($data);
         $phone = Input::text($data,'phone',30);
         $address = Input::text($data,'address',2000);
-        if ($phone !== '' && !preg_match('/^(0|\+84)[0-9]{9,10}$/D',preg_replace('/\s+/','',$phone))) throw new ApiException('Số điện thoại không hợp lệ.');
+        if ($phone !== '' && !preg_match('/^(0|\+84)[0-9]{9,10}$/D',preg_replace('/\s+/','',$phone))) throw new ApiException('Số điện thoại không hợp lệ.',422,['phone'=>'Số điện thoại không hợp lệ.']);
         $this->pdo->beginTransaction();
         try {
             // Same lock order as disable/toggle: active admins, then target user.

@@ -1,3 +1,4 @@
+import { Form } from "./fields"
 import { useState, type CSSProperties } from "react"
 import { useRemoteList } from "./useRemoteData"
 import RemotePager from "./RemotePager"
@@ -359,7 +360,7 @@ function Products() {
       </Title>
       <div className="surface">
         <div className="admin-toolbar">
-          <InputField
+          <InputField name="q" maxLength={100}
             aria-label="Tìm sản phẩm"
             placeholder="Tìm theo tên, thương hiệu..."
             value={query}
@@ -454,31 +455,30 @@ function Products() {
         className="tz-modal"
       >
         {editing && (
-          <form
+          <Form validationAction={"admin-product-save"}
             className="form-stack"
             onSubmit={(e) => {
               e.preventDefault()
               void act(async () => {
-                if (editing.name.trim().length < 2 || !editing.brand.trim() || !Number.isFinite(editing.price) || editing.price < 0 || !Number.isInteger(editing.stock) || editing.stock < 0) throw new Error("Kiểm tra tên, thương hiệu, giá và tồn kho hợp lệ.")
                 await api.saveProduct(editing)
                 setEditing(null)
               }, "Đã lưu sản phẩm.")
             }}
           >
-            <InputField
+            <InputField name="name"
               label="Tên sản phẩm"
               required
               value={editing.name}
               onChange={(v) => field("name", v)}
             />
             <div className="form-two">
-              <InputField label="SKU" maxLength={80} value={editing.sku ?? ""} placeholder="Tự tạo nếu để trống" onChange={v => field("sku", v || undefined)} />
-              <InputField label="Slug đường dẫn" maxLength={220} value={editing.slug ?? ""} placeholder="Tự tạo nếu để trống" onChange={v => field("slug", v || undefined)} pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+              <InputField name="sku" label="SKU" maxLength={80} value={editing.sku ?? ""} placeholder="Tự tạo nếu để trống" onChange={v => field("sku", v || undefined)} />
+              <InputField name="slug" label="Slug đường dẫn" maxLength={220} value={editing.slug ?? ""} placeholder="Tự tạo nếu để trống" onChange={v => field("slug", v || undefined)} pattern="[a-z0-9]+(-[a-z0-9]+)*" />
             </div>
             <SelectField label="Trạng thái hiển thị" value={editing.status ?? "active"} onChange={v => field("status",v)} options={[{value:"active",label:"Đang bán"},{value:"hidden",label:"Ẩn khỏi cửa hàng"},{value:"discontinued",label:"Ngừng bán"}]} />
-            <TextareaField label="Mô tả sản phẩm" maxLength={20000} value={editing.description ?? ""} onChange={v => field("description",v)} />
+            <TextareaField name="description" label="Mô tả sản phẩm" maxLength={20000} value={editing.description ?? ""} onChange={v => field("description",v)} />
             <div className="form-two">
-              <InputField
+              <InputField name="brand"
                 label="Thương hiệu"
                 required
                 value={editing.brand}
@@ -495,7 +495,7 @@ function Products() {
               />
             </div>
             <div className="form-two">
-              <InputField
+              <InputField name="price"
                 label="Giá bán (₫)"
                 type="number"
                 min={0}
@@ -504,7 +504,7 @@ function Products() {
                 value={String(editing.price)}
                 onChange={(v) => field("price", Number(v))}
               />
-              <InputField
+              <InputField name="oldPrice"
                 label="Giá niêm yết (₫)"
                 type="number"
                 min={0}
@@ -514,7 +514,7 @@ function Products() {
                 onChange={(v) => field("oldPrice", Number(v))}
               />
             </div>
-            <InputField
+            <InputField name="stock"
               label="Số lượng tồn kho"
               type="number"
               min={0}
@@ -523,7 +523,7 @@ function Products() {
               value={String(editing.stock)}
               onChange={(v) => field("stock", Number(v))}
             />
-            <InputField
+            <InputField name="image"
               label="Đường dẫn hình ảnh"
               value={editing.image}
               onChange={(v) => field("image", v)}
@@ -553,7 +553,7 @@ function Products() {
               <Button type="button" variant="subtle" onClick={() => field("image",path)}>{editing.image === path ? "Ảnh chính" : "Đặt làm ảnh chính"}</Button>
               <Button type="button" variant="subtle" onClick={() => { const images = (editing.images ?? [editing.image]).filter(value => value !== path); field("images",images); if (editing.image === path) field("image",images[0] ?? "") }}>Bỏ ảnh</Button>
             </div>)}</div>
-            <TextareaField
+            <TextareaField name="specs"
               label="Thông số (mỗi dòng một thông số)"
               value={editing.specs.join("\n")}
               onChange={(v) => field("specs", v.split("\n"))}
@@ -576,7 +576,7 @@ function Products() {
                 Lưu sản phẩm
               </Button>
             </div>
-          </form>
+          </Form>
         )}
       </Modal>
       <Modal
@@ -630,7 +630,7 @@ function Orders() {
         Đơn hàng ({remote.pagination.total})
       </Title>
       <div className="surface admin-toolbar">
-        <InputField
+        <InputField name="q" maxLength={100}
           aria-label="Tìm đơn hàng"
           value={query}
           onChange={(value) => {
@@ -698,7 +698,7 @@ function UsersPage() {
       {resetMember && <div><p>Thành viên: {remote.items.find((item) => item.id === resetMember)?.email}</p><PasswordForm key={resetMember} memberId={resetMember} /><Button variant="subtle" onClick={() => setResetMember(null)}>Đóng</Button></div>}
       <div className="surface">
         <div className="admin-toolbar">
-          <InputField
+          <InputField name="q" maxLength={100}
             aria-label="Tìm thành viên"
             value={query}
             onChange={(value) => {
@@ -789,7 +789,7 @@ function ShippingSettings() {
   const [fee, setFee] = useState(String(db.shipping.fee))
   const [free, setFree] = useState(String(db.shipping.freeFrom))
   return (
-    <form
+    <Form validationAction={"admin-shipping"}
       className="surface form-stack shipping-settings"
       onSubmit={(e) => {
         e.preventDefault()
@@ -803,7 +803,7 @@ function ShippingSettings() {
         Cấu hình vận chuyển
       </Title>
       <div className="form-two">
-        <InputField
+        <InputField name="fee"
           label="Phí giao hàng mặc định (₫)"
           type="number"
           min={0}
@@ -811,7 +811,7 @@ function ShippingSettings() {
           value={fee}
           onChange={setFee}
         />
-        <InputField
+        <InputField name="freeFrom"
           label="Miễn phí từ giá trị đơn (₫)"
           type="number"
           min={0}
@@ -823,7 +823,7 @@ function ShippingSettings() {
       <Button type="submit" disabled={busy}>
         Lưu cấu hình giao hàng
       </Button>
-    </form>
+    </Form>
   )
 }
 function CMS({ group }: { group: CmsGroup }) {
@@ -876,7 +876,7 @@ function CMS({ group }: { group: CmsGroup }) {
       {group === "settings" && <ShippingSettings />}
       <div className="surface">
         <div className="admin-toolbar">
-          <InputField
+          <InputField name="q" maxLength={100}
             aria-label="Tìm nội dung"
             value={query}
             onChange={(value) => {
@@ -1056,22 +1056,17 @@ function CMS({ group }: { group: CmsGroup }) {
         className="tz-modal"
       >
         {editing && (
-          <form
+          <Form validationAction={"admin-content-save"}
             className="form-stack"
             onSubmit={(e) => {
               e.preventDefault()
               void act(async () => {
-                if (group === "articles") {
-                  for (const [key,max] of [["title",200],["summary",3000],["keywords",255],["seoTitle",200],["metaDescription",320]] as const) {
-                    if ([...(editing[key] ?? "").trim()].length > max) throw new Error(`Trường ${key} tối đa ${max} ký tự.`)
-                  }
-                }
                 await api.saveContent(group, editing)
                 setEditing(null)
               }, "Đã lưu nội dung.")
             }}
           >
-            <InputField
+            <InputField name="title"
               label={
                 isInbox ? "Người gửi" : group === "faqs" ? "Câu hỏi" : "Tiêu đề"
               }
@@ -1080,7 +1075,7 @@ function CMS({ group }: { group: CmsGroup }) {
               maxLength={group === "articles" ? 200 : undefined}
               onChange={(v) => field("title", v)}
             />
-            <TextareaField
+            <TextareaField name="body"
               label={group === "faqs" ? "Câu trả lời" : "Nội dung"}
               required
               rows={7}
@@ -1088,22 +1083,23 @@ function CMS({ group }: { group: CmsGroup }) {
               onChange={(v) => field("body", v)}
             />
             {group === "articles" && <>
-              <TextareaField label="Mô tả ngắn" description="Hiển thị ở danh sách và đầu bài viết; tối đa 3000 ký tự." maxLength={3000} value={editing.summary ?? ""} onChange={value=>field("summary",value)} />
-              <InputField label="Từ khóa" description="Phân cách bằng dấu phẩy; tối đa 255 ký tự." maxLength={255} value={editing.keywords ?? ""} onChange={value=>field("keywords",value)} />
-              <InputField label="Tiêu đề SEO" description="Tối đa 200 ký tự. Để trống dùng tiêu đề bài viết." maxLength={200} value={editing.seoTitle ?? ""} onChange={value=>field("seoTitle",value)} />
-              <TextareaField label="Mô tả SEO" description="Tối đa 320 ký tự. Để trống dùng mô tả ngắn hoặc trích nội dung." maxLength={320} value={editing.metaDescription ?? ""} onChange={value=>field("metaDescription",value)} />
+              <TextareaField name="summary" label="Mô tả ngắn" description="Hiển thị ở danh sách và đầu bài viết; tối đa 3000 ký tự." maxLength={3000} value={editing.summary ?? ""} onChange={value=>field("summary",value)} />
+              <InputField name="keywords" label="Từ khóa" description="Phân cách bằng dấu phẩy; tối đa 255 ký tự." maxLength={255} value={editing.keywords ?? ""} onChange={value=>field("keywords",value)} />
+              <InputField name="seoTitle" label="Tiêu đề SEO" description="Tối đa 200 ký tự. Để trống dùng tiêu đề bài viết." maxLength={200} value={editing.seoTitle ?? ""} onChange={value=>field("seoTitle",value)} />
+              <TextareaField name="metaDescription" label="Mô tả SEO" description="Tối đa 320 ký tự. Để trống dùng mô tả ngắn hoặc trích nội dung." maxLength={320} value={editing.metaDescription ?? ""} onChange={value=>field("metaDescription",value)} />
             </>}
             {extraLabels[group] && (
-              <InputField
+              <InputField name="extra"
                 label={extraLabels[group]}
                 type={group === "pricing" ? "number" : "text"}
+                step={group === "pricing" ? 0.01 : undefined}
                 min={group === "pricing" ? 0 : undefined}
                 value={editing.extra}
                 onChange={(v) => field("extra", v)}
               />
             )}
             {["articles", "media", "company", "services"].includes(group) && (
-              <InputField
+              <InputField name="image"
                 label="Ảnh trên máy chủ"
                 value={editing.image}
                 onChange={(v) => field("image", v)}
@@ -1150,7 +1146,7 @@ function CMS({ group }: { group: CmsGroup }) {
                 Lưu nội dung
               </Button>
             </div>
-          </form>
+          </Form>
         )}
       </Modal>
       <Modal

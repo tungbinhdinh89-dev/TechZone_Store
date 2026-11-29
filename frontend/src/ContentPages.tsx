@@ -1,3 +1,4 @@
+import { Form } from "./fields"
 import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
@@ -132,7 +133,7 @@ function News({ id }: { id?: string }) {
               error={comments.error}
             />
             {user ? (
-              <form
+              <Form validationAction={"comment"}
                 className="form-stack"
                 onSubmit={(e) => {
                   e.preventDefault()
@@ -142,7 +143,7 @@ function News({ id }: { id?: string }) {
                   }, "Bình luận đã gửi và đang chờ quản trị viên duyệt.")
                 }}
               >
-                <TextareaField
+                <TextareaField name="body"
                   label="Chia sẻ ý kiến của bạn"
                   required
                   value={comment}
@@ -159,7 +160,7 @@ function News({ id }: { id?: string }) {
                 <p className="fine">
                   Bình luận sẽ hiển thị công khai sau khi được kiểm duyệt.
                 </p>
-              </form>
+              </Form>
             ) : (
               <div className="comment-login">
                 <p>Đăng nhập để tham gia thảo luận cùng cộng đồng TechZone.</p>
@@ -197,7 +198,7 @@ function News({ id }: { id?: string }) {
             </Button>
           ))}
         </div>
-        <InputField
+        <InputField name="q" maxLength={100}
           aria-label="Tìm bài viết"
           value={query}
           onChange={(value) => {
@@ -346,17 +347,17 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
             : "Từ tư vấn cấu hình đến chăm sóc góc máy, luôn có TechZone đồng hành."
         }
       />
-      <form className="surface service-search" onSubmit={event=>{
+      <Form validationAction={""} className="surface service-search" onSubmit={event=>{
         event.preventDefault()
         if([...query.trim()].length>100){setError("Từ khóa tối đa 100 ký tự.");return}
         setError("")
         const next=serviceSearchRoute(pricing,query)
         if(next===route)remote.retry();else go(next)
       }}>
-        <InputField label="Tìm dịch vụ theo tên hoặc mô tả" value={query} maxLength={100} onChange={value=>{setQuery(value);setError("")}} prefix={<Search size={16} />} />
+        <InputField name="q" label="Tìm dịch vụ theo tên hoặc mô tả" value={query} maxLength={100} onChange={value=>{setQuery(value);setError("")}} prefix={<Search size={16} />} />
         <Button type="submit">Tìm kiếm</Button>
         <Button type="button" variant="neutral" onClick={()=>{setQuery("");setError("");const next=serviceSearchRoute(pricing,"");if(route===next)remote.retry();else go(next)}}>Xóa bộ lọc</Button>
-      </form>
+      </Form>
       {(error||search.error)&&<p role="alert">{error||search.error}</p>}
       {remote.loading&&!search.error&&<p role="status">Đang tìm dịch vụ…</p>}
       {remote.error&&!search.error&&<div role="alert"><p>{remote.error}</p><Button variant="neutral" onClick={remote.retry}>Thử lại</Button></div>}
@@ -441,7 +442,7 @@ function FAQ() {
         text="Những điều bạn cần biết trước, trong và sau khi mua hàng tại TechZone."
       />
       <div className="faq-wrap">
-        <InputField
+        <InputField name="q" maxLength={100}
           aria-label="Tìm câu hỏi"
           value={query}
           onChange={(value) => {
@@ -572,7 +573,7 @@ function Contact() {
               </Button>
             </div>
           ) : (
-            <form
+            <Form validationAction={"contact"}
               className="form-stack"
               onSubmit={(e) => {
                 e.preventDefault()
@@ -585,14 +586,14 @@ function Contact() {
               <div role="heading" aria-level={2} className="text-heading">
                 Gửi lời nhắn cho chúng tôi
               </div>
-              <InputField
+              <InputField name="name"
                 label="Họ và tên"
                 required
                 value={name}
                 onChange={setName}
                 placeholder="Nhập họ tên của bạn"
               />
-              <InputField
+              <InputField name="email"
                 label="Email liên hệ"
                 required
                 type="email"
@@ -600,7 +601,7 @@ function Contact() {
                 onChange={setEmail}
                 placeholder="ban@example.com"
               />
-              <TextareaField
+              <TextareaField name="body"
                 label="TechZone có thể giúp gì cho bạn?"
                 required
                 minLength={10}
@@ -616,7 +617,7 @@ function Contact() {
               >
                 {busy ? "Đang gửi..." : "Gửi lời nhắn"}
               </Button>
-            </form>
+            </Form>
           )}
         </section>
       </div>

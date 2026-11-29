@@ -1,3 +1,4 @@
+import { Form } from "./fields"
 import { useState } from "react"
 import { Button, Modal, SelectField } from "@figma/astraui"
 import { Plus, Pencil, Trash2 } from "lucide-react"
@@ -23,7 +24,7 @@ export default function CategoryAdmin() {
   return <>
     <Title sub="Phân loại sản phẩm và quản lý hiển thị trên cửa hàng." action={<Button iconStart={<Plus size={16} />} onClick={() => setEditing({ ...blank })}>Thêm danh mục</Button>}>Danh mục sản phẩm</Title>
     <section className="surface">
-      <InputField label="Tìm danh mục" value={query} onChange={value => { setQuery(value); setPage(1) }} />
+      <InputField name="q" maxLength={100} label="Tìm danh mục" value={query} onChange={value => { setQuery(value); setPage(1) }} />
       <div className="table-scroll"><Table className="data-table">
         <TableHeader><TableRow>{["Danh mục", "Slug", "Sản phẩm", "Trạng thái", "Thứ tự", "Thao tác"].map(label => <TableCell key={label} isHeader>{label}</TableCell>)}</TableRow></TableHeader>
         <TableBody>{remote.items.map(record => <TableRow key={record.id}>
@@ -37,21 +38,21 @@ export default function CategoryAdmin() {
       <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} />
     </section>
     <Modal isOpen={!!editing} onClose={() => setEditing(null)} title={editing?.id ? "Sửa danh mục" : "Thêm danh mục"} className="tz-modal">
-      {editing && <form className="form-stack" onSubmit={event => {
+      {editing && <Form validationAction={"admin-category-save"} className="form-stack" onSubmit={event => {
         event.preventDefault()
         void act(async () => {
-          if (editing.name.trim().length < 2 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(editing.slug)) throw new Error("Nhập tên và slug hợp lệ.")
+
           await api.saveCategory(editing); setEditing(null)
         }, "Đã lưu danh mục.")
       }}>
-        <InputField label="Tên danh mục" required minLength={2} maxLength={150} value={editing.name} onChange={v => field("name",v)} />
-        <InputField label="Slug" required maxLength={180} pattern="[a-z0-9]+(-[a-z0-9]+)*" description="Chữ thường, số và dấu gạch ngang. Đổi slug sẽ đổi đường dẫn bộ lọc." value={editing.slug} onChange={v => field("slug",v)} />
-        <InputField label="Tên ngắn" maxLength={100} value={editing.short_name} onChange={v => field("short_name",v)} />
-        <InputField label="Mô tả ngắn" maxLength={255} value={editing.detail} onChange={v => field("detail",v)} />
-        <InputField label="Thứ tự" type="number" min={0} max={100000} step={1} required value={String(editing.sort_order)} onChange={v => field("sort_order",Number(v))} />
+        <InputField name="name" label="Tên danh mục" required minLength={2} maxLength={150} value={editing.name} onChange={v => field("name",v)} />
+        <InputField name="slug" label="Slug" required maxLength={180} pattern="[a-z0-9]+(-[a-z0-9]+)*" description="Chữ thường, số và dấu gạch ngang. Đổi slug sẽ đổi đường dẫn bộ lọc." value={editing.slug} onChange={v => field("slug",v)} />
+        <InputField name="short_name" label="Tên ngắn" maxLength={100} value={editing.short_name} onChange={v => field("short_name",v)} />
+        <InputField name="detail" label="Mô tả ngắn" maxLength={255} value={editing.detail} onChange={v => field("detail",v)} />
+        <InputField name="sort_order" label="Thứ tự" type="number" min={0} max={100000} step={1} required value={String(editing.sort_order)} onChange={v => field("sort_order",Number(v))} />
         <SelectField label="Trạng thái" value={editing.status} onChange={v => field("status",v)} options={[{value:"active",label:"Hiển thị"},{value:"hidden",label:"Ẩn"}]} />
         <Button type="submit" disabled={busy}>Lưu danh mục</Button>
-      </form>}
+      </Form>}
     </Modal>
     <Modal isOpen={!!deleting} onClose={() => setDeleting(null)} title="Xóa danh mục?" className="tz-modal">
       <p>Danh mục “{deleting?.name}” chỉ xóa được khi không chứa sản phẩm hoặc danh mục con. Bạn có thể ẩn danh mục để giữ dữ liệu.</p>

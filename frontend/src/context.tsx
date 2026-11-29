@@ -1,3 +1,4 @@
+import { Form } from "./fields"
 import { useEffect, type ReactNode } from "react"
 import { Button, Modal, Toast } from "@figma/astraui"
 import { InputField } from "./fields"
@@ -117,7 +118,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
         title={register ? "Tạo tài khoản TechZone" : "Chào mừng trở lại!"}
         className="tz-modal"
       >
-        <form
+        <Form validationAction={register ? "register" : "login"}
           className="form-stack"
           onSubmit={(e) => {
             e.preventDefault()
@@ -129,7 +130,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
             cho bạn.
           </p>
           {register && (
-            <InputField
+            <InputField name="name"
               label="Họ và tên"
               required
               value={name}
@@ -138,7 +139,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
               autoComplete="name"
             />
           )}
-          <InputField
+          <InputField name="email"
             label="Email"
             type="email"
             required
@@ -147,7 +148,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
             placeholder="ban@example.com"
             autoComplete="email"
           />
-          <InputField
+          <InputField name="password"
             label="Mật khẩu"
             type="password"
             minLength={register ? 8 : undefined}
@@ -159,7 +160,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
             autoComplete={register ? "new-password" : "current-password"}
           />
           {register && (
-            <InputField
+            <InputField name="passwordConfirmation"
               label="Xác nhận mật khẩu"
               type="password"
               required
@@ -189,7 +190,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
               ? "Đã có tài khoản? Đăng nhập"
               : "Chưa có tài khoản? Đăng ký ngay"}
           </Button>
-        </form>
+        </Form>
       </Modal>
       {shop.notice && (
         <div className="toast-wrap" role="status">

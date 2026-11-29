@@ -47,10 +47,11 @@ final readonly class SiteService
     {
         $id=Input::text($data,'id',100);$existing=$id!==''?$this->site->find($group,$id):null;
         if($id!==''&&!$existing)throw new ApiException('Không tìm thấy nội dung.',404);
-        $title=Input::text($data,'title',200,1);$body=Input::text($data,'body',50000,1);$extra=Input::text($data,'extra',2000);
+        $title=Input::text($data,'title',200,1);$body=Input::text($data,'body',50000,1,$group==='company'?200000:65535);$extra=Input::text($data,'extra',2000);
         if(($group==='settings'&&mb_strlen($title)>150)||($group==='services'&&mb_strlen($extra)>150))throw new ApiException('Nội dung vượt độ dài cho phép.');
         $status=Input::text($data,'status',20);
         if(!in_array($status,['published','pending','hidden'],true))throw new ApiException('Trạng thái không hợp lệ.');
+        if(in_array($group,['services','pricing','settings','media'],true)&&$status==='pending')throw new ApiException('Trạng thái không hợp lệ.',422,['status'=>'Chỉ chọn published hoặc hidden.']);
         $image=Input::image($data['image']??'');
         if($group==='company')$this->site->savePage($id!==''?Input::id($id):null,[$title,$body,$extra,$image,match($status){'pending'=>'draft',default=>$status}]);
         elseif(in_array($group,['services','pricing'],true)){

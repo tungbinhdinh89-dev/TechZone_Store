@@ -15,7 +15,7 @@ try {
     $router = require dirname(__DIR__) . '/routes/web.php';
     $response = $router->dispatch($_SERVER['REQUEST_METHOD'], $path);
 } catch (\App\Core\ApiException $error) {
-    Response::json(null, $error->status, $error->getMessage(), $error->errors)->send();
+    Response::json(null, $error->status, $error->getMessage(), $error->errors ?: (in_array($error->status,[422,409],true)?['_form'=>$error->getMessage()]:[]))->send();
     return;
 } catch (Throwable $error) {
     // Log only the exception type: PDO messages can contain database credentials/SQL.
