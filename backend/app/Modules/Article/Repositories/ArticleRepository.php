@@ -21,6 +21,11 @@ final readonly class ArticleRepository
         return Page::query($this->pdo,"SELECT * FROM articles WHERE $where ORDER BY created_at DESC,id DESC","SELECT COUNT(*) FROM articles WHERE $where",$params,$query);
     }
     public function find(int $id):?array{$s=$this->pdo->prepare('SELECT * FROM articles WHERE id=?');$s->execute([$id]);return $s->fetch()?:null;}
+    public function sitemapPage(int $page):array
+    {
+        $from=" FROM articles WHERE status='published' AND published_at<=UTC_TIMESTAMP()";
+        return Page::query($this->pdo,'SELECT id'.$from.' ORDER BY id','SELECT COUNT(*)'.$from,[],['page'=>$page,'perPage'=>100]);
+    }
     public function save(?int $id,array $v):void
     {
         if($id)$this->pdo->prepare('UPDATE articles SET title=?,content=?,section=?,thumbnail_path=?,status=?,published_at=IF(?=\'published\',COALESCE(published_at,UTC_TIMESTAMP()),published_at),summary=COALESCE(?,summary),keywords=COALESCE(?,keywords),seo_title=COALESCE(?,seo_title),meta_description=COALESCE(?,meta_description) WHERE id=?')->execute([...array_slice($v,0,5),$v[4],...array_slice($v,6,4),$id]);

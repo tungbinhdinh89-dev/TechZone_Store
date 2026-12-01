@@ -31,6 +31,12 @@ final readonly class CatalogService
         return $this->present($row);
     }
     public function related(array $ids): array { return array_map($this->present(...), $this->products->byIds($ids)); }
+    public function getBySlug(string $slug):array
+    {
+        if(strlen($slug)>220||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',$slug))throw new ApiException('Không tìm thấy sản phẩm.',404);
+        return $this->get($this->products->idBySlug($slug)??throw new ApiException('Không tìm thấy sản phẩm.',404));
+    }
+    public function sitemapPage(int $page):array{return $this->products->sitemapPage($page);}
     public function save(array $data): void
     {
         $id = Input::optionalId($data);

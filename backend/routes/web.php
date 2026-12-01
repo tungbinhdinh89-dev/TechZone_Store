@@ -36,14 +36,21 @@ $catalog = static function (): ProductController {
         (new \App\Application($pdo))->site,
     );
 };
-$router->get('/', static fn () => new Response('', 302, ['Location' => '/products']));
-$router->get('/products', static fn () => $catalog()->index($_GET));
-$router->get('/products/{slug}', static fn (string $slug) => $catalog()->show($slug));
+$public=static function():\App\Http\PublicController{
+    return new \App\Http\PublicController(new \App\Application(Database::connect(require dirname(__DIR__).'/config/database.php')),new View(dirname(__DIR__,2).'/frontend/resources/views'),new \App\Modules\Site\Services\SeoService());
+};
+foreach([...array_keys(\App\Http\PublicController::PAGES),'/login','/register','/regiester','/cart','/checkout','/account','/favorites']as$publicPath)$router->get($publicPath,static fn()=>$public()->show($publicPath,$_GET));
+$router->get('/products/{slug}',static fn(string $slug)=>$public()->show('/products/'.$slug,$_GET));
+$router->get('/product/{id}',static fn(string $id)=>$public()->show('/product/'.$id,$_GET));
+$router->get('/order/{id}',static fn(string $id)=>$public()->show('/order/'.$id));
+$router->get('/api/seo',static fn()=>$public()->metadata(\App\Support\Input::text($_GET,'route',2500,1)));
+$router->get('/robots.txt',static fn()=>new Response("User-agent: *\nAllow: /\nDisallow: /api/\nAllow: /api/store$\nAllow: /api/seo\nAllow: /api/store/list/products\nAllow: /api/store/item/products/\nAllow: /api/store/list/articles\nAllow: /api/store/item/articles/\nAllow: /api/store/list/company\nAllow: /api/store/list/services\nAllow: /api/store/list/pricing\nAllow: /api/store/list/faqs\nAllow: /api/store/list/comments\nDisallow: /admin$\nDisallow: /admin/\nDisallow: /admin?\nDisallow: /uploads/avatars/\nSitemap: ".(new \App\Modules\Site\Services\SeoService())->url('/sitemap.xml')."\n",200,['Content-Type'=>'text/plain; charset=utf-8']));
+$router->get('/sitemap.xml',static fn()=>$public()->sitemap());
+$router->get('/sitemap/pages.xml',static fn()=>$public()->sitemap('pages'));
+$router->get('/sitemap/products/{page}.xml',static fn(string $page)=>$public()->sitemap('products',$page));
+$router->get('/sitemap/news/{page}.xml',static fn(string $page)=>$public()->sitemap('news',$page));
 $router->get('/api/products', static fn () => $catalog()->index($_GET, true));
-$router->get('/news/{id}', static function (string $id): Response {
-    $app=new \App\Application(Database::connect(require dirname(__DIR__).'/config/database.php'));
-    return (new \App\Modules\Article\Controllers\ArticleController($app->articles,new View(dirname(__DIR__,2).'/frontend/resources/views'),$app->site))->show($id);
-});
+$router->get('/news/{id}',static fn(string $id)=>$public()->show('/news/'.$id,$_GET));
 $router->get('/api/health', static function (): Response {
     $pdo = Database::connect(require dirname(__DIR__) . '/config/database.php');
     $applied = $pdo->query('SELECT version FROM schema_migrations')->fetchAll(PDO::FETCH_COLUMN);

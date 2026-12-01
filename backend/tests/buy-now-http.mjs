@@ -104,7 +104,7 @@ try{
    page.on('request',request=>{if(request.method()==='POST')writes.push(request.url())})
    await page.goto(base+'/admin#/product/'+second.id)
    await page.getByRole('button',{name:'Tăng số lượng',exact:true}).click()
-   await page.getByRole('button',{name:'Mua ngay',exact:true}).click()
+   await page.getByRole('link',{name:'Mua ngay',exact:true}).click()
    await page.locator('.checkout-items small').getByText('SL: 2',{exact:true}).waitFor()
    assert.equal(await page.locator('.checkout-items > div').count(),1)
    assert.ok(page.url().includes('buyNow='+second.id+'&quantity=2'))

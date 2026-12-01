@@ -17,7 +17,7 @@ test('Buy Now selection survives URL reload/authentication without cart storage'
 })
 
 test('Invalid Buy Now URLs fail closed instead of checking out the existing cart', () => {
-  for (const query of ['buyNow=42', 'quantity=2', 'buyNow=&quantity=2', 'buyNow=42&quantity=0',
+  for (const query of ['buyNow[]=42', 'quantity[]=2', 'buyNow=42', 'quantity=2', 'buyNow=&quantity=2', 'buyNow=42&quantity=0',
     'buyNow=42&quantity=-1', 'buyNow=42&quantity=1.5', 'buyNow=42&quantity=10001',
     'buyNow=x&quantity=2', 'buyNow=42&buyNow=43&quantity=2', 'buyNow=42&quantity=2&quantity=3']) {
     const result = readBuyNow('/checkout?' + query)

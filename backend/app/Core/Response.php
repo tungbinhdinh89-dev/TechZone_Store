@@ -23,6 +23,7 @@ final readonly class Response
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $status, [
             'Content-Type' => 'application/json; charset=utf-8',
             'Cache-Control' => 'no-store',
+            'X-Robots-Tag' => 'noindex',
         ]);
     }
 

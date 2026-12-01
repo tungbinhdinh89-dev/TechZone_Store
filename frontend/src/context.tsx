@@ -46,7 +46,8 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
     }
     openAuthRoute()
     window.addEventListener('hashchange', openAuthRoute)
-    return () => window.removeEventListener('hashchange', openAuthRoute)
+    window.addEventListener('popstate', openAuthRoute)
+    return () => { window.removeEventListener('hashchange', openAuthRoute); window.removeEventListener('popstate', openAuthRoute) }
   }, [shop.db.ready, shop.user, setAuth, setRegister, setAuthError])
   async function submit() {
     setAuthError("")

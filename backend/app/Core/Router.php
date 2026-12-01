@@ -43,6 +43,6 @@ final class Router
             : new Response('Method not allowed.', 405, ['Allow' => implode(', ', $allowed)]);
         return str_starts_with($path, '/api/')
             ? Response::json(null, 404, 'Không tìm thấy tài nguyên.')
-            : new Response('<h1>404</h1><p>Không tìm thấy trang.</p>', 404);
+            : new Response('<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,follow"><meta name="description" content="Nội dung yêu cầu không tồn tại hoặc đã được gỡ."><title>Không tìm thấy trang</title></head><body><main><h1>404 — Không tìm thấy trang</h1><a href="/">Về trang chủ</a></main></body></html>',404,['Content-Type'=>'text/html; charset=utf-8','X-Robots-Tag'=>'noindex,follow']);
     }
 }
