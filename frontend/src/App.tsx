@@ -30,33 +30,35 @@ import UserAvatar from "./UserAvatar"
 import { useShop } from "./shop-context"
 import { api } from "./service"
 import { money } from "./data"
-import { go, NavLink, Title, ProductCard, categoryIcons } from "./ui"
+import { go, NavLink, NavigationButton, Title, ProductCard, categoryIcons } from "./ui"
+import { currentRoute } from "./routing"
+import SeoMetadata from "./SeoMetadata"
 const StorePages = lazy(() => import("./StorePages"))
 const ContentPages = lazy(() => import("./ContentPages"))
 const Admin = lazy(() => import("./Admin"))
 
 function useRoute() {
-  const currentRoute=()=>window.location.hash.slice(1)||(window.location.pathname.startsWith('/admin')?window.location.pathname+window.location.search:'/')
   const [route, setRoute] = useState(currentRoute)
   useEffect(() => {
     const change = () => setRoute(currentRoute())
     window.addEventListener("hashchange", change)
-    return () => window.removeEventListener("hashchange", change)
+    window.addEventListener("popstate", change)
+    return () => { window.removeEventListener("hashchange", change); window.removeEventListener("popstate", change) }
   }, [])
   return route
 }
 function Brand({ light = false }: { light?: boolean }) {
   const p=useShop().db.presentation ?? {}
   return (
-    <Button
+    <NavigationButton
       variant="subtle"
       className={`brand ${light ? "brand-light" : ""}`}
-      onClick={() => go("/")}
+      to={"/"}
       aria-label={`${p['brand-name'] || 'Thương hiệu'} - Trang chủ`}
     >
       {p['brand-logo'] && <img className="cms-brand-logo" src={p['brand-logo']} alt="" />}
       <span>{p['brand-name'] || 'Thương hiệu'}</span>
-    </Button>
+    </NavigationButton>
   )
 }
 function Header({ route }: { route: string }) {
@@ -144,17 +146,17 @@ function Header({ route }: { route: string }) {
             </div>
           )}
           <span className="header-divider" />
-          <Button
+          <NavigationButton
             variant="subtle"
             className="header-cart"
-            onClick={() => go("/cart")}
+            to={"/cart"}
           >
             <span className="cart-symbol">
               <ShoppingCart size={26} strokeWidth={1.5} />
               <span className="cart-count">{count}</span>
             </span>
             <span>Giỏ hàng</span>
-          </Button>
+          </NavigationButton>
           <IconButton
             className="mobile-menu"
             variant="subtle"
@@ -234,15 +236,15 @@ function CategoryList() {
         const Icon =
           categoryIcons[(category.id as keyof typeof categoryIcons)] ?? Cpu
         return (
-          <Button
+          <NavigationButton
             key={category.id}
             variant="subtle"
-            onClick={() => go(`/products?category=${category.id}`)}
+            to={`/products?category=${category.id}`}
             iconStart={<Icon size={18} strokeWidth={1.5} />}
             iconEnd={<ChevronRight size={13} />}
           >
             {category.name}
-          </Button>
+          </NavigationButton>
         )
       })}
     </div>
@@ -310,6 +312,10 @@ function Home() {
     const timer = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(timer)
   }, [])
+  const promotions = ['gpu','monitor'].filter(kind => {
+    const prefix = `promo-${kind}-`
+    return presentation[prefix+'enabled'] === '1' && Boolean(presentation[prefix+'title'] || presentation[prefix+'description'] || presentation[prefix+'image'] || (presentation[prefix+'cta-label'] && presentation[prefix+'cta-url']))
+  })
   const products = db.products
     .filter(
       (p) =>
@@ -328,7 +334,7 @@ function Home() {
           {presentation['home-intro'] || 'Nội dung giới thiệu đang cập nhật'} <ArrowUpRight size={14} />
         </span>
       </div>
-      <section className="hero-layout" aria-label="Ưu đãi nổi bật">
+      <section className={`hero-layout ${promotions.length ? '' : 'hero-layout-no-promos'}`} aria-label="Ưu đãi nổi bật">
         <aside className="hero-categories">
           <CategoryList />
         </aside>
@@ -339,9 +345,9 @@ function Home() {
               <span />{" "}
               {presentation['hero-eyebrow']}
             </span>
-            <div role="heading" aria-level={1} className="hero-title">
+            <h1 className="hero-title">
               {presentation['hero-title'] || 'Banner đang cập nhật'}
-            </div>
+            </h1>
             <p>
               {presentation['hero-description']}
             </p>
@@ -357,12 +363,12 @@ function Home() {
                 )}
               </strong>
             </div>
-            {presentation['hero-cta-url'] && presentation['hero-cta-label'] && <Button
-              onClick={() => go(presentation['hero-cta-url'])}
+            {presentation['hero-cta-url'] && presentation['hero-cta-label'] && <NavigationButton
+              to={presentation['hero-cta-url']}
               iconEnd={<ArrowRight size={16} />}
             >
               {presentation['hero-cta-label']}
-            </Button>}
+            </NavigationButton>}
             <div className="hero-logos">
               <span>
                 intel<span className="logo-reg">®</span>
@@ -383,43 +389,23 @@ function Home() {
           <div className="hero-orbit" />
           <span className="hero-corner-label">POWERED BY PASSION.</span>
         </div>
-        <div className="hero-promos">
-          <div className="promo promo-gpu">
-            <div className="promo-text">
-              <span>NVIDIA GEFORCE RTX 40 SERIES</span>
-              <div role="heading" aria-level={2}>
-                Đồ họa vượt trội.
-                <br />
-                Trải nghiệm khác biệt.
+        {promotions.length > 0 && <div className="hero-promos">
+          {promotions.map(kind => {
+            const prefix = `promo-${kind}-`, value = (field:string) => presentation[prefix+field] ?? ''
+            return <div className={`promo promo-${kind}`} key={kind}>
+              <div className="promo-text">
+                {value('description') && <span>{value('description')}</span>}
+                {value('title') && <h2 className="promo-title">{value('title')}</h2>}
+                {value('cta-url') && value('cta-label') && <NavLink to={value('cta-url')}>{value('cta-label')} <ArrowRight size={14} /></NavLink>}
               </div>
-              <NavLink to="/products?category=gpu">
-                Khám phá ngay <ArrowRight size={14} />
-              </NavLink>
+              {value('image') && <img src={value('image')} alt={value('image-alt')} />}
             </div>
-            <img src="/images/gpu-asus.webp" alt="Card đồ họa GeForce RTX" />
-          </div>
-          <div className="promo promo-monitor">
-            <div className="promo-text">
-              <span>MÀN HÌNH GAMING</span>
-              <div role="heading" aria-level={2}>
-                Mượt từng chuyển động.
-                <br />
-                Sắc từng chi tiết.
-              </div>
-              <NavLink to="/products?category=monitor">
-                Nâng cấp ngay <ArrowRight size={14} />
-              </NavLink>
-            </div>
-            <img
-              src="/images/monitor-asus.webp"
-              alt="Màn hình gaming ASUS TUF"
-            />
-          </div>
-        </div>
+          })}
+        </div>}
       </section>
       <Benefits />
       <section className="category-section">
-        <Title sub="Linh kiện phù hợp cho mọi cấu hình">Bạn đang tìm gì?</Title>
+        <Title level={2} sub="Linh kiện phù hợp cho mọi cấu hình">Bạn đang tìm gì?</Title>
         <div className="category-tiles">
           {categories
             .filter((c) => !["psu", "case", "cooling"].includes(c.id))
@@ -428,18 +414,18 @@ function Home() {
                 categoryIcons[(category.id as keyof typeof categoryIcons)] ??
                 Cpu
               return (
-                <Button
+                <NavigationButton
                   variant="subtle"
                   key={category.id}
                   className="category-tile"
-                  onClick={() => go(`/products?category=${category.id}`)}
+                  to={`/products?category=${category.id}`}
                 >
                   <span className={`category-tile-icon icon-${category.id}`}>
                     <Icon size={31} strokeWidth={1.3} />
                   </span>
                   <strong>{category.short}</strong>
                   <span>{category.detail}</span>
-                </Button>
+                </NavigationButton>
               )
             })}
         </div>
@@ -450,9 +436,9 @@ function Home() {
             <span className="deal-zap">
               <Zap size={25} fill="currentColor" />
             </span>
-            <div role="heading" aria-level={2}>
+            <h2>
               Deal ngon mỗi ngày
-            </div>
+            </h2>
             <span className="deal-label">GIÁ TỐT · SỐ LƯỢNG CÓ HẠN</span>
           </div>
           <div className="deal-clock">
@@ -515,22 +501,22 @@ function Home() {
         </span>
         <div>
           <span className="eyebrow">CẤU HÌNH CỦA BẠN. DẤU ẤN CỦA BẠN.</span>
-          <div role="heading" aria-level={2}>
+          <h2>
             Một chiếc PC. Vô vàn khả năng.
-          </div>
+          </h2>
           <p>
             Để TechZone giúp bạn chọn cấu hình phù hợp với đam mê và ngân sách.
           </p>
         </div>
-        <Button
-          onClick={() => go("/contact")}
+        <NavigationButton
+          to={"/contact"}
           iconEnd={<ArrowUpRight size={16} />}
         >
           Tư vấn cấu hình miễn phí
-        </Button>
+        </NavigationButton>
       </section>
       <section className="featured-section">
-        <Title
+        <Title level={2}
           sub="Được yêu thích bởi cộng đồng TechZone"
           action={
             <NavLink to="/products">
@@ -561,12 +547,10 @@ function Home() {
         <span>ĐỒNG HÀNH CÙNG CÁC THƯƠNG HIỆU HÀNG ĐẦU</span>
         <div>
           {db.brands.map((brand) => (
-            <Button
+            <NavigationButton
               key={brand}
               variant="subtle"
-              onClick={() =>
-                go(
-                  `/products?brand=${
+              to={`/products?brand=${
                     brand.toLowerCase() === "msi"
                       ? "MSI"
                       : brand === "intel"
@@ -576,17 +560,15 @@ function Home() {
                           : brand === "SAMSUNG"
                             ? "Samsung"
                             : brand
-                  }`,
-                )
-              }
+                  }`}
             >
               {brand}
-            </Button>
+            </NavigationButton>
           ))}
         </div>
       </section>
       <section className="news-section">
-        <Title
+        <Title level={2}
           sub="Cập nhật xu hướng. Hiểu hơn về công nghệ."
           action={
             <NavLink to="/news">
@@ -602,13 +584,13 @@ function Home() {
             .slice(0, 3)
             .map((article) => (
               <article className="news-card" key={article.id}>
-                <Button
+                <NavigationButton
                   variant="subtle"
                   className="news-image-button"
-                  onClick={() => go(`/news/${article.id}`)}
+                  to={`/news/${article.id}`}
                 >
-                  <img src={article.image} alt={article.title} loading="lazy" />
-                </Button>
+                  {article.image && <img src={article.image} alt={article.title} loading="lazy" />}
+                </NavigationButton>
                 <div className="news-meta">
                   <span>{article.extra}</span>
                   <span>
@@ -620,13 +602,13 @@ function Home() {
                     phút đọc
                   </span>
                 </div>
-                <Button
+                <h2><NavigationButton
                   variant="subtle"
                   className="news-title"
-                  onClick={() => go(`/news/${article.id}`)}
+                  to={`/news/${article.id}`}
                 >
                   {article.title}
-                </Button>
+                </NavigationButton></h2>
                 <NavLink to={`/news/${article.id}`}>
                   Đọc bài viết <ArrowUpRight size={14} />
                 </NavLink>
@@ -651,9 +633,9 @@ function Footer() {
             <Mail size={29} strokeWidth={1.5} />
           </span>
           <div>
-            <div role="heading" aria-level={2}>
+            <h2>
               Công nghệ mới. Ưu đãi mới. Dành cho bạn.
-            </div>
+            </h2>
             <p>
               Đăng ký để không bỏ lỡ deal tốt và những cập nhật từ TechZone.
             </p>
@@ -742,6 +724,9 @@ function Shell() {
   useEffect(() => {
     setTheme("light")
   }, [setTheme])
+  return <><SeoMetadata route={route} /><ShellContent route={route} /></>
+}
+function ShellContent({route}:{route:string}) {
   if (route.startsWith("/admin"))
     return (
       <Suspense
@@ -764,9 +749,9 @@ function Shell() {
       <Header route={route} />
       <Suspense
         fallback={
-          <main className="container page">
+          <div className="container page" role="status">
             <div className="empty">Đang tải nội dung...</div>
-          </main>
+          </div>
         }
       >
         {path === "/" ? (
@@ -778,15 +763,15 @@ function Shell() {
         )}
       </Suspense>
       <Footer />
-      <Button
+      <NavigationButton
         variant="primary"
         className="help-float"
         aria-label="Liên hệ tư vấn"
-        onClick={() => go("/contact")}
+        to={"/contact"}
       >
         <Headphones size={22} />
         <span>Tư vấn ngay</span>
-      </Button>
+      </NavigationButton>
     </>
   )
 }

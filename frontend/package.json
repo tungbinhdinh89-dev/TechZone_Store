@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/service.test.mjs tests/shop-context.test.mjs tests/service-search.test.mjs tests/validation.test.mjs",
+    "test": "node --test tests/service.test.mjs tests/shop-context.test.mjs tests/service-search.test.mjs tests/validation.test.mjs tests/buy-now.test.mjs tests/routing.test.mjs",
     "format": "oxfmt"
   },
   "dependencies": {

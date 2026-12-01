@@ -1,0 +1,877 @@
+{
+  "phase": "after",
+  "sourceCommit": "ddce26462b580272968eda9dab402d3a8c7f4590",
+  "checkerVersion": "26.11.28 (a0cdb41)",
+  "checkerSha256": "b9f00d0500e39e7550c527aa650f4486635d1e4f511b41a04c06b03b82e49dc4",
+  "browser": "158.0.8127.38",
+  "database": "isolated _test",
+  "matrix": [
+    {
+      "name": "guest-home",
+      "route": "/",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-home.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-products",
+      "route": "/products",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-products.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-products-page2",
+      "route": "/products?page=2",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-products-page2.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-products-empty",
+      "route": "/products?q=NO_MATCH_0000000000000000",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-products-empty.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-product",
+      "route": "/product/164",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-product.html",
+      "errors": 0,
+      "warnings": 2
+    },
+    {
+      "name": "guest-product-missing",
+      "route": "/product/999999999999",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-product-missing.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-cart-empty",
+      "route": "/cart",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-cart-empty.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-checkout-login",
+      "route": "/checkout",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-checkout-login.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-checkout-invalid",
+      "route": "/checkout?buyNow=invalid",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-checkout-invalid.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-account-login",
+      "route": "/account",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-account-login.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-favorites-empty",
+      "route": "/favorites",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-favorites-empty.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-about",
+      "route": "/about",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-about.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-services",
+      "route": "/services",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-services.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-services-empty",
+      "route": "/services?q=NO_MATCH_0000000000000000",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-services-empty.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-pricing",
+      "route": "/pricing",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-pricing.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-news",
+      "route": "/news",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-news.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-article",
+      "route": "/news/24",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-article.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-faq",
+      "route": "/faq",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-faq.html",
+      "errors": 0,
+      "warnings": 5
+    },
+    {
+      "name": "guest-contact",
+      "route": "/contact",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-contact.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-policies",
+      "route": "/policies",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-policies.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-not-found",
+      "route": "/missing-page",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-not-found.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-login-modal",
+      "route": "/login",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-login-modal.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-register-modal",
+      "route": "/register",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-register-modal.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "guest-admin-denied",
+      "route": "/admin",
+      "role": "guest",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/guest-admin-denied.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "guest-initial-api-error",
+      "route": "/",
+      "role": "guest",
+      "state": "API 503",
+      "kind": "react-dom",
+      "html": "html/guest-initial-api-error.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "member-profile",
+      "route": "/account?tab=profile",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-profile.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "member-orders-empty",
+      "route": "/account",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-orders-empty.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "member-favorites-empty",
+      "route": "/favorites",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-favorites-empty.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "member-favorites-filled",
+      "route": "/favorites",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-favorites-filled.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "member-cart-filled",
+      "route": "/cart",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-cart-filled.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "member-checkout-cart",
+      "route": "/checkout",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-checkout-cart.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "member-checkout-buy-now",
+      "route": "/checkout?buyNow=164&quantity=1",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-checkout-buy-now.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "member-orders-filled",
+      "route": "/account",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-orders-filled.html",
+      "errors": 0,
+      "warnings": 2
+    },
+    {
+      "name": "member-order-detail",
+      "route": "/order/28",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-order-detail.html",
+      "errors": 0,
+      "warnings": 2
+    },
+    {
+      "name": "member-article-comment-form",
+      "route": "/news/24",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-article-comment-form.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "member-admin-denied",
+      "route": "/admin",
+      "role": "member",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/member-admin-denied.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-dashboard",
+      "route": "/admin/dashboard",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-dashboard.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-products",
+      "route": "/admin/products",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-products.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-products-form",
+      "route": "/admin/products",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-products-form.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-categories",
+      "route": "/admin/categories",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-categories.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "admin-categories-form",
+      "route": "/admin/categories",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-categories-form.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "admin-orders",
+      "route": "/admin/orders",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-orders.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "admin-carts",
+      "route": "/admin/carts",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-carts.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "admin-carts-detail",
+      "route": "/admin/carts",
+      "role": "admin",
+      "state": "detail",
+      "kind": "react-dom",
+      "html": "html/admin-carts-detail.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "admin-users",
+      "route": "/admin/users",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-users.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-users-edit",
+      "route": "/admin/users",
+      "role": "admin",
+      "state": "edit form",
+      "kind": "react-dom",
+      "html": "html/admin-users-edit.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-articles",
+      "route": "/admin/articles",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-articles.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-articles-form",
+      "route": "/admin/articles",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-articles-form.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-comments",
+      "route": "/admin/comments",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-comments.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-contacts",
+      "route": "/admin/contacts",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-contacts.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-faqs",
+      "route": "/admin/faqs",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-faqs.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-faqs-form",
+      "route": "/admin/faqs",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-faqs-form.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-presentation",
+      "route": "/admin/presentation",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-presentation.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-company",
+      "route": "/admin/company",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-company.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-company-form",
+      "route": "/admin/company",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-company-form.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-services",
+      "route": "/admin/services",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-services.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-services-form",
+      "route": "/admin/services",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-services-form.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-pricing",
+      "route": "/admin/pricing",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-pricing.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-pricing-form",
+      "route": "/admin/pricing",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-pricing-form.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-media",
+      "route": "/admin/media",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-media.html",
+      "errors": 0,
+      "warnings": 3
+    },
+    {
+      "name": "admin-media-form",
+      "route": "/admin/media",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-media-form.html",
+      "errors": 0,
+      "warnings": 3
+    },
+    {
+      "name": "admin-settings",
+      "route": "/admin/settings",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-settings.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-settings-form",
+      "route": "/admin/settings",
+      "role": "admin",
+      "state": "create form",
+      "kind": "react-dom",
+      "html": "html/admin-settings-form.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-own-profile",
+      "route": "/account?tab=profile",
+      "role": "admin",
+      "state": "loaded",
+      "kind": "react-dom",
+      "html": "html/admin-own-profile.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "admin-products-empty",
+      "route": "/admin/products?q=NO_MATCH",
+      "role": "admin",
+      "state": "empty list",
+      "kind": "react-dom",
+      "html": "html/admin-products-empty.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-products-page2",
+      "route": "/admin/products?page=2",
+      "role": "admin",
+      "state": "pagination",
+      "kind": "react-dom",
+      "html": "html/admin-products-page2.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-product-validation",
+      "route": "/admin/products",
+      "role": "admin",
+      "state": "invalid form",
+      "kind": "react-dom",
+      "html": "html/admin-product-validation.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-mobile-drawer",
+      "route": "/admin/dashboard",
+      "role": "admin",
+      "state": "mobile drawer",
+      "kind": "react-dom",
+      "html": "html/admin-mobile-drawer.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "php-products",
+      "route": "/products",
+      "role": "guest",
+      "state": "HTTP 200",
+      "kind": "php-response",
+      "html": "html/php-products.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "php-products-empty",
+      "route": "/products?q=NO_MATCH_0000000000000000",
+      "role": "guest",
+      "state": "HTTP 200",
+      "kind": "php-response",
+      "html": "html/php-products-empty.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "php-product",
+      "route": "/products/it-0000000000000000-product-34e2e90d",
+      "role": "guest",
+      "state": "HTTP 200",
+      "kind": "php-response",
+      "html": "html/php-product.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "php-product-404",
+      "route": "/products/not-found-0000000000000000",
+      "role": "guest",
+      "state": "HTTP 404",
+      "kind": "php-response",
+      "html": "html/php-product-404.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "php-article",
+      "route": "/news/26",
+      "role": "guest",
+      "state": "HTTP 200",
+      "kind": "php-response",
+      "html": "html/php-article.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "php-article-404",
+      "route": "/news/999999999999",
+      "role": "guest",
+      "state": "HTTP 404",
+      "kind": "json-response (not HTML)",
+      "html": "php-article-404.json",
+      "validation": "N/A: application/json"
+    },
+    {
+      "name": "php-admin-shell",
+      "route": "/admin",
+      "role": "admin",
+      "state": "HTTP 200",
+      "kind": "php-response",
+      "html": "html/php-admin-shell.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "php-admin-denied",
+      "route": "/admin",
+      "role": "guest",
+      "state": "HTTP 401",
+      "kind": "php-response",
+      "html": "html/php-admin-denied.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-comments-edit",
+      "route": "/admin/comments",
+      "role": "admin",
+      "state": "edit",
+      "kind": "react-dom",
+      "html": "html/admin-comments-edit.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-contacts-edit",
+      "route": "/admin/contacts",
+      "role": "admin",
+      "state": "edit",
+      "kind": "react-dom",
+      "html": "html/admin-contacts-edit.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-users-password-reset",
+      "route": "/admin/users",
+      "role": "admin",
+      "state": "password-reset",
+      "kind": "react-dom",
+      "html": "html/admin-users-password-reset.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "admin-orders-delivery-detail",
+      "route": "/admin/orders",
+      "role": "admin",
+      "state": "delivery-detail",
+      "kind": "react-dom",
+      "html": "html/admin-orders-delivery-detail.html",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "name": "admin-product-no-image",
+      "route": "/product/168",
+      "role": "admin",
+      "state": "optional image empty",
+      "kind": "react-dom",
+      "html": "html/admin-product-no-image.html",
+      "errors": 0,
+      "warnings": 2
+    },
+    {
+      "name": "admin-mobile-checkout",
+      "route": "/checkout?buyNow=168&quantity=1",
+      "role": "admin",
+      "state": "mobile 360, checkbox keyboard",
+      "kind": "react-dom",
+      "html": "html/admin-mobile-checkout.html",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "php-database-503",
+      "route": "/admin",
+      "role": "guest",
+      "state": "actual DB connection failure 503",
+      "kind": "php-response",
+      "html": "html/php-database-503.html",
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "styles": [
+    "http://example.test/admin-assets/index-B2J8cylF.css",
+    "https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;450;500;600;700&display=swap",
+    "http://example.test/admin-assets/index-B2J8cylF.css"
+  ],
+  "pageErrors": [],
+  "validation": {
+    "html": {
+      "command": [
+        "java",
+        "-jar",
+        "<VNU_JAR>",
+        "--format",
+        "json",
+        "--stdout",
+        "--skip-non-html",
+        "<workspace>\\frontend\\tests\\evidence\\w3c-85\\after\\html"
+      ],
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 44
+    },
+    "css": {
+      "command": [
+        "java",
+        "-jar",
+        "<VNU_JAR>",
+        "--format",
+        "json",
+        "--stdout",
+        "--css",
+        "<workspace>\\frontend\\tests\\evidence\\w3c-85\\after\\css"
+      ],
+      "exitCode": 1,
+      "errors": 48,
+      "warnings": 0
+    }
+  }
+}

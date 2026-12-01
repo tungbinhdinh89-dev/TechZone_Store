@@ -1,6 +1,74 @@
 # Backend — Computer Store
 
+## Điều khoản checkout (#90)
+
+Checkbox checkout dùng controlled state gắn với user/lựa chọn/coupon/fingerprint quote. Snapshot focus200/503 giữ consent và form khớp với quote đang hiển thị; quote mới/loading/error hoặc xác nhận lại giá cần tích điều khoản lại. Đổi lựa chọn trong checkout giữ thông tin nhận hàng cùng user nhưng reset consent; đổi user/remount không mang consent cũ sang. Submit handler kiểm cả consent, busy và quote hợp lệ, ngoài disabled button. Khôi phục #88 vẫn replay nguyên ý định đã được xác nhận, không tạo ý định mới.
+
+Không migration/backend nghiệp vụ mới. Build rồi chạy `npm run backend:test-consent` trên DB `_test`, PHP và Playwright/Chrome như #88/#89 (`PHP_BINARY`, `CHECKOUT_BROWSER_ROOT`). Xem [AC và hướng dẫn kiểm tra](../frontend/tests/evidence/consent-90/README.md), [29 trạng thái theo SHA](../frontend/tests/evidence/consent-90/report.json) và ảnh trước/sau focus trong cùng thư mục. Chưa triển khai production hoặc merge.
+
+## Báo giá checkout và xác nhận lại (#89)
+
+`POST /api/store/checkout-quote` cần auth/CSRF, nhận `mode` (`cart` hoặc `buy-now`), `coupon`, và `productId/quantity` cho Mua ngay. Trả line items/decimal totals, config shipping/promotion áp dụng và fingerprint từ PHP; dùng chung calculator với checkout, không reserve kho hoặc sửa profile/số lượng giỏ. FE lấy quote lúc vào thanh toán và sau conflict, giữ form và lựa chọn.
+
+JSON lỗi có `code`: `CHECKOUT_PRICE_CHANGED`, `CHECKOUT_SHIPPING_CHANGED`, `CHECKOUT_PROMOTION_CHANGED`, `CHECKOUT_QUOTE_CHANGED` (nhiều thành phần/config); `CHECKOUT_COUPON_INVALID`, `CHECKOUT_STOCK_CHANGED`, `CHECKOUT_PRODUCT_UNAVAILABLE`, `CHECKOUT_CART_CHANGED`, `CHECKOUT_CART_EMPTY`, `CHECKOUT_INTENT_CONFLICT`. UI xử lý bằng code, không so chuỗi thông báo. Chưa tải được quote hoặc chưa xác nhận bảng cũ/mới thì chặn submit; có retry/loại coupon/điều chỉnh sản phẩm phù hợp.
+
+Checkout mới gửi `expectedTotal` decimal string, `expectedQuote`, `expectedPricing` (subtotal/shipping/discount đã xem), cùng `idempotencyKey`. Server chỉ dùng expected để phát hiện thay đổi, luôn tính tiền thật từ DB. Sau rejection đã rollback, khách xác nhận quote mới rồi chủ động đặt với key mới. Nếu POST chưa rõ kết quả, giữ key/payload cũ theo #88 và kiểm tra lại; không tự đổi giá rồi gửi đơn. Đơn đã commit replay trước tính quote. Client/draft #88 thiếu các trường quote mới vẫn giữ hash contract cũ, không mất khả năng replay.
+
+Không migration mới; cần014 của #88 đã apply. Triển khai backend và bundle frontend tương ứng; quote không giữ/chốt giá trong thời gian cố định, server có thể từ chối lần nữa nếu admin tiếp tục đổi giá. Chưa triển khai DB/production. Xem [AC, API, evidence và chạy lại](../frontend/tests/evidence/requote-89/README.md), [report theo SHA](../frontend/tests/evidence/requote-89/report.json). Kiểm tra tập trung: build rồi `npm run backend:test-requote` trên DB `_test`, tooling Playwright/Chrome như #88. #90 chưa thuộc phạm vi bản sửa này.
+
+## Checkout chống tạo trùng (#88)
+
+Hai API POST `checkout` và `checkout-buy-now` bắt buộc có `idempotencyKey` ngẫu nhiên 32–80 ký tự `[a-zA-Z0-9_-]`, cho **một ý định mua**. Gửi lại cùng user/key/payload chuẩn hóa trả ID cũ, kể cả giỏ đã clear; đổi payload/mode với cùng key trả 409. User khác không thể dùng key để đọc đơn của người trước. Key mới cho phép mua lại hợp lệ. Không đổi key theo từng lần bấm hoặc timeout.
+
+**Nâng cấp:** apply `014_checkout_intents.sql` bằng `scripts/update.ps1`/`update.sh` hoặc `npm run backend:migrate` trước khi dùng backend/frontend mới, trên đúng DB cấu hình `.env`. Không sửa migration đã apply. Client cũ thiếu key nhận 422 và cần tải bundle mới. Migration chỉ được thử trên `_test` trong PR; chưa apply DB thật. Không xóa bản ghi intent theo TTL vì sẽ mất khả năng replay lịch sử.
+
+Khóa unique user/key và transaction lưu đơn/items/inventory/cart/profile/intent nguyên tử; khóa owner và kiểm quyền lại trước FK insert để tránh vòng chờ giữa các phiên checkout đồng thời. Buy Now không đọc/sửa giỏ. Checkout giỏ nhận `cartItems` đã chốt từ FE, kiểm tra với giỏ bị khóa; client có key nhưng không gửi danh sách giữ nghĩa checkout giỏ hiện tại ở lần đầu. Giá/phí vẫn tính ở server. Payload được chuẩn hóa từ các trường được chấp nhận, không dùng giá tùy ý của client.
+
+FE giữ ID POST thành công dù refresh snapshot503; nút thử tải lại chỉ tải dữ liệu. Nếu chưa biết kết quả POST, sessionStorage lưu draft/key theo user và replay nguyên nội dung sau reload; không mở form tạo ý định mới trong lúc chờ. Chọn “Tiếp tục mua sắm — bắt đầu đơn mới” để kết thúc draft và cho lần mua mới. Draft chỉ trong phiên tab, gồm thông tin nhận hàng, không có password/token phiên. Đóng tab/xóa storage có thể mất khả năng khôi phục draft; kiểm tra lịch sử đơn trước khi mua lại. Không dùng localStorage.
+
+Kiểm tra: `npm run backend:test-db`, build rồi `npm run backend:test-checkout` (DB riêng `_test`, Playwright/Chrome; đặt `CHECKOUT_BROWSER_ROOT`/`PHP_BINARY` nếu cần). Xem [đối chiếu AC và hướng dẫn chạy lại](../frontend/tests/evidence/checkout-88/README.md), [report theo SHA](../frontend/tests/evidence/checkout-88/report.json) và ảnh trong cùng thư mục. #89/#90 chưa thuộc bản sửa này.
+
+## SEO public (#87)
+
+Các trang public được PHP render metadata và nội dung chính trước JavaScript; React tiếp quản giao diện hiện có sau khi tải bundle. URL sạch `/products/{slug}`, `/services`, `/news/{id}`… mở trực tiếp và reload được; điều hướng SPA dùng href thật và History API, vẫn nhận liên kết hash cũ. `/product/{id}` trực tiếp chuyển 301 sang slug. Bài viết giữ metadata CMS riêng. Xem [ma trận URL, AC và evidence](../frontend/tests/evidence/seo-87/README.md), [report theo SHA](../frontend/tests/evidence/seo-87/report.json).
+
+**Cấu hình và triển khai:** đặt `APP_URL` trong `backend/.env` thành origin public tin cậy, ví dụ `http://localhost:8443` cho Vite hoặc `https://shop.example.com` khi triển khai. Không thêm path/query/fragment/user/password; không lấy canonical từ Host header. Khởi động PHP (`npm run dev:backend`) và frontend (`npm run dev`), hoặc dùng `scripts/run.ps1`/`run.sh` cho cả hai. Vite chuyển tiếp HTML public sang PHP, giữ status/meta và thêm entry React/HMR; PHP chưa chạy thì trả 503 có hướng dẫn khởi động, không fallback dữ liệu giả. Nếu backend khác cổng, đặt `BACKEND_URL` cho Vite.
+
+Production chạy `npm run build`, phục vụ qua webroot `backend/public` với rewrite về front controller (`.htaccess` có sẵn cho Apache; Nginx cần cấu hình tương đương). PHP đọc manifest `frontend/dist/.vite/manifest.json` và phục vụ bundle qua `/admin-assets`. Chỉ host tĩnh `frontend/dist` hoặc chạy `npm run preview` không cung cấp HTML SEO từ PHP. Không có migration mới cho #87.
+
+`/sitemap.xml` là sitemap index; `/sitemap/pages.xml` gồm trang public và danh mục active, các chunk `/sitemap/products/{page}.xml` và `/sitemap/news/{page}.xml` tối đa 100 URL/chunk, truy vấn sản phẩm active thuộc danh mục active và bài đã xuất bản đến thời điểm hiện tại. Không đưa filter/search/private/hash hoặc lastmod giả vào sitemap. Trang ẩn/mất trả 404 và bị loại; query sai kiểu trả 422. Phân trang hợp lệ có canonical/title riêng; tìm kiếm và các bộ lọc ngoài category/page dùng noindex,follow và canonical tự tham chiếu.
+
+Robots cho phép asset JS/CSS, ảnh public và API cần để render; chặn crawl admin/private API/avatar. JSON trả `X-Robots-Tag: noindex`. Login/register/cart/checkout/account/favorites/order trả shell public noindex, không có dữ liệu cá nhân kể cả có cookie; API tiếp tục kiểm quyền/CSRF. Không chặn crawl các shell này để crawler đọc được noindex. Robots không thay bảo mật truy cập.
+
+Kiểm tra tập trung bằng `npm run backend:test-seo` sau khi build; cần DB riêng `_test`, Playwright/Chrome (có thể đặt `SEO_BROWSER_ROOT`, `PHP_BINARY`). Runner kiểm 34 HTML cases, sitemap XML, no-JS, SPA/reload/Back/hash, link Mua ngay giữ lựa chọn và Vite frontend origin; tự dọn fixture. Nu HTML Checker trên 34 artifact: **0 lỗi, 12 thông báo info** về dấu `/` ở `<br />`. Đây không phải nghiệm thu W3C toàn site; lỗi CSS #85 vẫn còn. Chưa cấu hình domain thật/Search Console và chưa có bằng chứng Google index/thứ hạng.
+
 PHP 8.3 thuần/OOP, MVC và PDO MySQL theo [rules](../rules.md) và [spec](../spec.md). Không framework/ORM. Backend phục vụ React qua JSON theo quyết định chuyển tiếp DB-03; catalog PHP server-rendered tiếp tục hoạt động. Xem [schema và ownership](database/README.md).
+
+## Evidence W3C (#85)
+
+PR #91 đã merge theo xác nhận của người dùng; #85 vẫn mở để theo dõi 48 lỗi CSS do validator báo. Việc merge phần HTML/evidence không đồng nghĩa nghiệm thu CSS hoặc đóng #85.
+
+Đã thêm `npm run backend:test-w3c` và [báo cáo HTML/CSS có input/log trước–sau](../frontend/tests/evidence/w3c-85/README.md). HTML trong bộ template/trạng thái đã kiểm trả 0 error; vẫn có warning. CSS Tailwind còn 48 error do Nu báo; chưa đủ điều kiện nghiệm thu W3C toàn site hoặc đóng #85. Không lọc lỗi hay tự miễn trừ. Xem report để biết công cụ/checksum, coverage guest/member/admin, cách chạy lại và quyết định CSS còn cần người dùng xác nhận.
+
+## Quảng bá trang chủ qua CMS (#86)
+
+Admin → **Trang chủ, logo & banner** có thêm hai nhóm **Thẻ quảng bá GPU** và **Thẻ quảng bá màn hình**. Mỗi nhóm quản lý bật/tắt, chữ phụ, tiêu đề nhiều dòng, ảnh, alt, nhãn và đích CTA. Chọn ảnh thư viện hoặc upload rồi **Lưu nội dung public** để đổi ảnh đang dùng trên trang chủ; Hủy không upload/lưu. Gỡ ảnh không tạo `src` rỗng; CTA thiếu nhãn/đích không hiện; thẻ đã tắt hoặc hoàn toàn trống không render. Desktop thu gọn grid khi tắt cả hai; giữ cách ẩn quảng bá trên viewport ≤1000px của thiết kế hiện tại.
+
+API cũ `POST /api/store/admin-presentation-save` và `GET /api/store` được mở rộng thêm 14 key `promo-{gpu|monitor}-{enabled|title|description|image|image-alt|cta-label|cta-url}`. `enabled` là chuỗi `0`/`1`; giới hạn tương ứng 1/200/200/255/200/100/500 ký tự. Text không nhận HTML; CTA chỉ nhận đường dẫn nội bộ theo allowlist; ảnh phải là đường dẫn an toàn và file thật trên server. Giữ admin/CSRF, transaction toàn bộ cấu hình và ngăn bypass qua CMS settings. Ảnh còn được bất kỳ thẻ nào tham chiếu, kể cả thẻ đang ẩn, không được xóa khỏi thư viện.
+
+Migration mới **`013_home_promotions.sql`** dùng bảng `site_settings` hiện có, khởi tạo nội dung/ảnh/CTA tương đương hai thẻ cũ, không ghi đè cấu hình đã có. Không sửa migration cũ. Trước khi chạy app sau cập nhật, kiểm tra bằng `scripts/check.ps1`/`.sh`, rồi áp dụng bằng `scripts/update.ps1`/`.sh` hoặc `npm run backend:migrate`. Nếu chưa có cấu hình, API trả trạng thái tắt an toàn; frontend không tự tạo nội dung mẫu.
+
+[Bảng mapping, phạm vi và evidence #86](../frontend/tests/evidence/promotions-86/README.md) ghi rõ nội dung đã nối và phần kinh doanh còn cố định ngoài hai thẻ này. Không tuyên bố CMS toàn site đã hoàn thiện. Các bảng validation/evidence #70/#72 bên dưới là mốc lịch sử; allowlist hiện tại đã tăng từ 16 lên 30 key.
+
+## Mua ngay độc lập với giỏ hàng (#83)
+
+Nút **Mua ngay** mở `#/checkout?buyNow=<productId>&quantity=<quantity>`, không gọi `cart-add`. Lựa chọn được giữ trong URL khi tải lại hoặc đăng nhập; URL không hợp lệ hiển thị lỗi, không chuyển sang thanh toán giỏ cũ. Sản phẩm được tải trực tiếp theo ID, kể cả khi nằm ngoài trang danh sách hiện tại.
+
+`POST /api/store/checkout-buy-now` nhận `productId`, `quantity` (số nguyên 1–10000), cùng `name`, `phone`, `address`, `note`, `coupon`, `expectedTotal` như checkout. API yêu cầu đăng nhập/CSRF, chỉ đặt một sản phẩm theo lựa chọn; PHP kiểm tra tồn kho và tính lại giá/khuyến mãi/phí giao hàng trong transaction. Hoàn tất hoặc thất bại đều giữ nguyên các dòng hàng, revision và trạng thái xử lý của giỏ cũ. `POST /api/store/checkout` tiếp tục thanh toán và xóa giỏ như trước. Không có migration mới.
+
+Kiểm tra tập trung: `npm run backend:test-buy-now` dùng database riêng có hậu tố `_test`, tạo/dọn fixture. Kiểm tra thêm thao tác Chrome bằng cách đặt `BUY_NOW_BROWSER` trỏ đến thư mục `.tools/portal-browser` đã cài Playwright rồi chạy cùng lệnh sau `npm run build`. Có thể đặt `PHP_BINARY` để chọn PHP 8.3.
+
+Evidence ngày 01/12/2026: build, typecheck, 24 test frontend, PHP lint/unit, `backend:test-buy-now` (API và Chrome), `backend:test-carts` đều pass. Ca chính: giỏ A × 3 + B × 1, Mua ngay A × 2 tạo đơn chỉ A × 2, trừ kho 2 và giữ nguyên giỏ/trạng thái xử lý; Chrome kiểm tra bấm nút → reload → xác nhận COD thành công, không phát sinh `cart-add`. Kiểm tra đầu vào sai/quyền/CSRF/tồn kho/giá/mã ưu đãi giữ nguyên dữ liệu; checkout giỏ và Mua ngay khi giỏ trống vẫn hoạt động.
 
 ## Kết nối NAS
 

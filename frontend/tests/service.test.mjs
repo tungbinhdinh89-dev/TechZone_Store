@@ -254,6 +254,69 @@ test("a rejected write does not mutate cached products", async () => {
   }
 })
 
+test('Buy Now quotes and submits only its selection, preserving the existing cart', async () => {
+  const original = globalThis.fetch
+  try {
+    const wire = state()
+    wire.carts.guest = [{ productId: '42', quantity: 3 }]
+    const writes = []
+    globalThis.fetch = async (path, options) => {
+      if (options.method === 'POST') {
+        writes.push({ path, body: JSON.parse(options.body) })
+        return response({ result: '99', csrfToken: wire.csrfToken })
+      }
+      return response(structuredClone(wire))
+    }
+    const api = await fresh()
+    await api.refresh()
+    const buyNow = { productId: '42', quantity: 2 }
+    assert.equal(api.quote('', api.snapshot(), [buyNow]).total, 230000)
+    assert.equal(api.quote().total, 330000)
+    assert.equal((await api.checkout({ idempotencyKey: 'a'.repeat(32), name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '', buyNow })).id, '99')
+    assert.equal(writes.length, 1)
+    assert.equal(writes[0].path, '/api/store/checkout-buy-now')
+    assert.equal(writes[0].body.quantity, 2)
+    assert.equal(writes[0].body.expectedTotal, '230000.00')
+    assert.deepEqual(api.cart(), wire.carts.guest)
+    await assert.rejects(api.checkout({ idempotencyKey: 'a'.repeat(32), name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '', buyNow: { productId: '42', quantity: 0 } }))
+    assert.equal(writes.length, 1, 'Invalid quantity must never reach PHP')
+    await api.checkout({ idempotencyKey: 'a'.repeat(32), name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '' })
+    assert.equal(writes[1].path, '/api/store/checkout')
+    assert.equal(writes[1].body.expectedTotal, '330000.00')
+  } finally { globalThis.fetch = original }
+})
+
+test('Checkout preserves the committed order ID when snapshot refresh returns 503; retry preserves the supplied key', async () => {
+  const original=globalThis.fetch
+  try {
+    const api=await fresh();globalThis.fetch=async()=>response(state());await api.refresh()
+    const writes=[]
+    globalThis.fetch=async(path,options)=>{
+      if(options?.method==='POST'){writes.push(JSON.parse(options.body));return response({result:'88',csrfToken:'csrf-two'})}
+      return response(null,503,'Snapshot unavailable')
+    }
+    const values={idempotencyKey:'b'.repeat(32),name:'Test Member',phone:'0901234567',address:'123 Test Street',note:'',coupon:'',buyNow:{productId:'42',quantity:2},expectedTotal:'230000.00'}
+    const result=await api.checkout(values)
+    assert.equal(result.id,'88');assert.ok(result.refreshError);assert.equal(writes.length,1)
+    await assert.rejects(api.refresh());assert.equal(writes.length,1,'Reloading data never posts another order')
+    await api.checkout(values);assert.equal(writes[0].idempotencyKey,writes[1].idempotencyKey)
+  } finally {globalThis.fetch=original}
+})
+
+test('Checkout quote keeps decimal strings, performs no mutation refresh, and exposes structured conflict codes', async () => {
+  const original=globalThis.fetch
+  try {
+    const api=await fresh();globalThis.fetch=async()=>response(state());await api.refresh()
+    const revision=api.snapshot().revision,requests=[]
+    const quote={total:'130000.25',shipping:'30000.00',subtotal:'100000.25',discount:'0.00',fingerprint:'c'.repeat(64),items:[]}
+    globalThis.fetch=async(path,options)=>{requests.push({path,body:JSON.parse(options.body)});return response({result:quote})}
+    assert.equal((await api.checkoutQuote({productId:'42',quantity:1},'')).total,'130000.25')
+    assert.equal(requests.length,1);assert.equal(requests[0].path,'/api/store/checkout-quote');assert.equal(api.snapshot().revision,revision)
+    globalThis.fetch=async()=>({ok:false,status:409,json:async()=>({success:false,message:'Changed',errors:{_form:'Changed'},code:'CHECKOUT_PRICE_CHANGED'})})
+    await assert.rejects(api.checkoutQuote({productId:'42',quantity:1},''),error=>error.code==='CHECKOUT_PRICE_CHANGED')
+  } finally {globalThis.fetch=original}
+})
+
 test("quotes use database coupon settings instead of a built-in promotion", async () => {
   const original = globalThis.fetch
 

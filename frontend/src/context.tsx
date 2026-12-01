@@ -46,7 +46,8 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
     }
     openAuthRoute()
     window.addEventListener('hashchange', openAuthRoute)
-    return () => window.removeEventListener('hashchange', openAuthRoute)
+    window.addEventListener('popstate', openAuthRoute)
+    return () => { window.removeEventListener('hashchange', openAuthRoute); window.removeEventListener('popstate', openAuthRoute) }
   }, [shop.db.ready, shop.user, setAuth, setRegister, setAuthError])
   async function submit() {
     setAuthError("")
@@ -75,7 +76,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
   return (
     <ShopContext.Provider value={shop}>
       {!shop.db.ready ? (
-        <main className="container page" role="status">
+        <div className="container page" role="status">
           <h1>
             {shop.db.error
               ? "Chưa thể tải dữ liệu cửa hàng"
@@ -93,7 +94,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
               </Button>
             </>
           )}
-        </main>
+        </div>
       ) : (
         <>
           {shop.db.error && (

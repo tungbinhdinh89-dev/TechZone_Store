@@ -1,0 +1,356 @@
+{
+  "date": "2026-12-01",
+  "sourceCommit": "20df21c2543def18ee515f3992683f93a67dbb35",
+  "origin": "https://shop.example.test",
+  "matrix": [
+    {
+      "name": "home",
+      "path": "/",
+      "status": 200,
+      "title": "TechZone — Máy tính, linh kiện và dịch vụ",
+      "description": "Đồng hành cùng mọi đam mê của bạn Cấu hình mạnh mẽ. Thiết kế ấn tượng. Sẵn sàng cho mọi trận đấu.",
+      "canonical": "https://shop.example.test/",
+      "robots": "index,follow",
+      "artifact": "home.html"
+    },
+    {
+      "name": "products",
+      "path": "/products",
+      "status": 200,
+      "title": "Sản phẩm | TechZone",
+      "description": "Khám phá Sản phẩm tại TechZone. Giá bán, thông số và tình trạng còn hàng được cập nhật từ cửa hàng.",
+      "canonical": "https://shop.example.test/products",
+      "robots": "index,follow",
+      "artifact": "products.html"
+    },
+    {
+      "name": "category",
+      "path": "/products?category=it-0000000000000000-seo",
+      "status": 200,
+      "title": "Sản phẩm it-0000000000000000-SEO category | TechZone",
+      "description": "Khám phá Sản phẩm it-0000000000000000-SEO category tại TechZone. Giá bán, thông số và tình trạng còn hàng được cập nhật từ cửa hàng.",
+      "canonical": "https://shop.example.test/products?category=it-0000000000000000-seo",
+      "robots": "index,follow",
+      "artifact": "category.html"
+    },
+    {
+      "name": "about",
+      "path": "/about",
+      "status": 200,
+      "title": "Công nghệ cho mọi đam mê | TechZone",
+      "description": "Chúng tôi tin rằng mỗi cấu hình đều bắt đầu từ một câu chuyện.",
+      "canonical": "https://shop.example.test/about",
+      "robots": "index,follow",
+      "artifact": "about.html"
+    },
+    {
+      "name": "services",
+      "path": "/services",
+      "status": 200,
+      "title": "Dịch vụ | TechZone",
+      "description": "Tìm dịch vụ và bảng giá chăm sóc, sửa chữa máy tính tại TechZone.",
+      "canonical": "https://shop.example.test/services",
+      "robots": "index,follow",
+      "artifact": "services.html"
+    },
+    {
+      "name": "pricing",
+      "path": "/pricing",
+      "status": 200,
+      "title": "Bảng giá dịch vụ | TechZone",
+      "description": "Tìm dịch vụ và bảng giá chăm sóc, sửa chữa máy tính tại TechZone.",
+      "canonical": "https://shop.example.test/pricing",
+      "robots": "index,follow",
+      "artifact": "pricing.html"
+    },
+    {
+      "name": "news",
+      "path": "/news",
+      "status": 200,
+      "title": "Tin công nghệ | TechZone",
+      "description": "Bài viết, hướng dẫn và tin công nghệ mới từ TechZone.",
+      "canonical": "https://shop.example.test/news",
+      "robots": "index,follow",
+      "artifact": "news.html"
+    },
+    {
+      "name": "faq",
+      "path": "/faq",
+      "status": 200,
+      "title": "Câu hỏi thường gặp | TechZone",
+      "description": "Giải đáp mua hàng, giao nhận, thanh toán và bảo hành tại TechZone.",
+      "canonical": "https://shop.example.test/faq",
+      "robots": "index,follow",
+      "artifact": "faq.html"
+    },
+    {
+      "name": "contact",
+      "path": "/contact",
+      "status": 200,
+      "title": "Liên hệ | TechZone",
+      "description": "Liên hệ TechZone: 1800 6868 — hello@techzone.vn — 123 Nguyễn Văn Linh, Quận 7, TP. Hồ Chí Minh — 08:30 – 21:00, Thứ 2 – Chủ nhật",
+      "canonical": "https://shop.example.test/contact",
+      "robots": "index,follow",
+      "artifact": "contact.html"
+    },
+    {
+      "name": "policies",
+      "path": "/policies",
+      "status": 200,
+      "title": "Điều khoản và quyền riêng tư | TechZone",
+      "description": "Điều khoản mua hàng, giao nhận, COD và quyền riêng tư tại TechZone.",
+      "canonical": "https://shop.example.test/policies",
+      "robots": "index,follow",
+      "artifact": "policies.html"
+    },
+    {
+      "name": "product",
+      "path": "/products/it-0000000000000000-product-010bc780",
+      "status": 200,
+      "title": "it-0000000000000000-product | TechZone",
+      "description": "it-0000000000000000-product — Integration fixture",
+      "canonical": "https://shop.example.test/products/it-0000000000000000-product-010bc780",
+      "robots": "index,follow",
+      "artifact": "product.html"
+    },
+    {
+      "name": "article",
+      "path": "/news/47",
+      "status": 200,
+      "title": "GPU & SEO \"an toàn\"",
+      "description": "Metadata riêng cho bài viết.",
+      "canonical": "https://shop.example.test/news/47",
+      "robots": "index,follow",
+      "artifact": "article.html"
+    },
+    {
+      "name": "search",
+      "path": "/services?q=S%E1%BB%ADa%20%26%20n%C3%A2ng%20c%E1%BA%A5p",
+      "status": 200,
+      "title": "Tìm kiếm: Sửa & nâng cấp — Dịch vụ | TechZone",
+      "description": "Kết quả tìm kiếm Sửa & nâng cấp. Tìm dịch vụ và bảng giá chăm sóc, sửa chữa máy tính tại TechZone.",
+      "canonical": "https://shop.example.test/services?q=S%E1%BB%ADa%20%26%20n%C3%A2ng%20c%E1%BA%A5p",
+      "robots": "noindex,follow",
+      "artifact": "search.html"
+    },
+    {
+      "name": "pagination",
+      "path": "/products?page=2",
+      "status": 200,
+      "title": "Sản phẩm — Trang 2 | TechZone",
+      "description": "Khám phá Sản phẩm tại TechZone. Giá bán, thông số và tình trạng còn hàng được cập nhật từ cửa hàng. Trang 2.",
+      "canonical": "https://shop.example.test/products?page=2",
+      "robots": "index,follow",
+      "artifact": "pagination.html"
+    },
+    {
+      "name": "host-header",
+      "path": "/products",
+      "status": 200,
+      "title": "Sản phẩm | TechZone",
+      "description": "Khám phá Sản phẩm tại TechZone. Giá bán, thông số và tình trạng còn hàng được cập nhật từ cửa hàng.",
+      "canonical": "https://shop.example.test/products",
+      "robots": "index,follow",
+      "artifact": "host-header.html"
+    },
+    {
+      "name": "private--cart",
+      "path": "/cart",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/cart",
+      "robots": "noindex,follow",
+      "artifact": "private--cart.html"
+    },
+    {
+      "name": "private--checkout",
+      "path": "/checkout",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/checkout",
+      "robots": "noindex,follow",
+      "artifact": "private--checkout.html"
+    },
+    {
+      "name": "private--account",
+      "path": "/account",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/account",
+      "robots": "noindex,follow",
+      "artifact": "private--account.html"
+    },
+    {
+      "name": "private--favorites",
+      "path": "/favorites",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/favorites",
+      "robots": "noindex,follow",
+      "artifact": "private--favorites.html"
+    },
+    {
+      "name": "private--login",
+      "path": "/login",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/login",
+      "robots": "noindex,follow",
+      "artifact": "private--login.html"
+    },
+    {
+      "name": "private--register",
+      "path": "/register",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/register",
+      "robots": "noindex,follow",
+      "artifact": "private--register.html"
+    },
+    {
+      "name": "private--order-123",
+      "path": "/order/123",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/order/123",
+      "robots": "noindex,follow",
+      "artifact": "private--order-123.html"
+    },
+    {
+      "name": "private-authenticated",
+      "path": "/account?tab=profile",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/account",
+      "robots": "noindex,follow",
+      "artifact": "private-authenticated.html"
+    },
+    {
+      "name": "buy-now-url",
+      "path": "/checkout?buyNow=184&quantity=2",
+      "status": 200,
+      "title": "Tài khoản và mua hàng | TechZone",
+      "description": "Chức năng này cần JavaScript. Đăng nhập để xem dữ liệu của chính bạn; không có dữ liệu cá nhân trong HTML công khai.",
+      "canonical": "https://shop.example.test/checkout",
+      "robots": "noindex,follow",
+      "artifact": "buy-now-url.html"
+    },
+    {
+      "name": "escaped-query",
+      "path": "/products?q=%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+      "status": 200,
+      "title": "Tìm kiếm: \">alert(1) — Sản phẩm | TechZone",
+      "description": "Kết quả tìm kiếm \">alert(1). Khám phá Sản phẩm tại TechZone. Giá bán, thông số và tình trạng còn hàng được cập nhật từ cửa hàng.",
+      "canonical": "https://shop.example.test/products?q=%22%3E%3Cscript%3Ealert%281%29%3C%2Fscript%3E",
+      "robots": "noindex,follow",
+      "artifact": "escaped-query.html"
+    },
+    {
+      "name": "missing",
+      "path": "/missing-page",
+      "status": 404,
+      "title": "Không tìm thấy trang",
+      "description": "Nội dung yêu cầu không tồn tại hoặc đã được gỡ.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "missing.html"
+    },
+    {
+      "name": "missing-product",
+      "path": "/products/no-such-slug",
+      "status": 404,
+      "title": "Không tìm thấy sản phẩm.",
+      "description": "Vui lòng quay lại trang chủ hoặc chọn nội dung khác.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "missing-product.html"
+    },
+    {
+      "name": "draft",
+      "path": "/news/48",
+      "status": 404,
+      "title": "Không tìm thấy bài viết.",
+      "description": "Vui lòng quay lại trang chủ hoặc chọn nội dung khác.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "draft.html"
+    },
+    {
+      "name": "future",
+      "path": "/news/49",
+      "status": 404,
+      "title": "Không tìm thấy bài viết.",
+      "description": "Vui lòng quay lại trang chủ hoặc chọn nội dung khác.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "future.html"
+    },
+    {
+      "name": "missing-page-number",
+      "path": "/products?page=999999",
+      "status": 404,
+      "title": "Không tìm thấy trang dữ liệu.",
+      "description": "Vui lòng quay lại trang chủ hoặc chọn nội dung khác.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "missing-page-number.html"
+    },
+    {
+      "name": "invalid-query",
+      "path": "/products?q[]=invalid",
+      "status": 422,
+      "title": "Dữ liệu không hợp lệ: q",
+      "description": "Vui lòng quay lại trang chủ hoặc chọn nội dung khác.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "invalid-query.html"
+    },
+    {
+      "name": "hidden-category-product",
+      "path": "/products/it-0000000000000000-product-010bc780",
+      "status": 404,
+      "title": "Không tìm thấy sản phẩm.",
+      "description": "Vui lòng quay lại trang chủ hoặc chọn nội dung khác.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "hidden-category-product.html"
+    },
+    {
+      "name": "hidden-category",
+      "path": "/products?category=it-0000000000000000-seo",
+      "status": 404,
+      "title": "Không tìm thấy danh mục.",
+      "description": "Vui lòng quay lại trang chủ hoặc chọn nội dung khác.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "hidden-category.html"
+    },
+    {
+      "name": "hidden-product",
+      "path": "/products/it-0000000000000000-product-010bc780",
+      "status": 404,
+      "title": "Không tìm thấy sản phẩm.",
+      "description": "Vui lòng quay lại trang chủ hoặc chọn nội dung khác.",
+      "canonical": "",
+      "robots": "noindex,follow",
+      "artifact": "hidden-product.html"
+    }
+  ],
+  "checks": [
+    "Unique public HTML metadata/content, preserved article metadata, normalized pagination/filter policy, private noindex, real 404/422, canonical immune to Host spoofing",
+    "XML sitemap index/chunks parse correctly; hidden product/category and draft/future article excluded; robots lets crawlers observe private noindex",
+    "All public templates usable without JavaScript; native href/SPA metadata, history Back, refresh and legacy hash product paths work",
+    "Clean Buy Now URL preserves selection after refresh/new tab and never merges old cart; direct account profile tab preserved; SSR authenticated HTML contains no private records",
+    "Vite frontend origin returns PHP HTML/meta/status, boots real React/HMR and preserves real 404"
+  ],
+  "browser": "158.0.8127.38",
+  "pageErrors": []
+}

@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-01",
+  "sourceCommit": "49c8bbe3182f25025e8333c50dc804a45c835971",
+  "checks": [
+    {
+      "case": "Quote auth/CSRF and no business writes",
+      "total": "130000.00",
+      "result": "PASS"
+    },
+    {
+      "case": "Decimal price increase/decrease; old quote rejected, new quote/replay exact",
+      "oldPrice": "100000.00",
+      "newPrice": "110000.25",
+      "oldTotal": "130000.00",
+      "newTotal": "140000.25",
+      "ordersAdded": 1,
+      "stockAfter": 4,
+      "result": "PASS"
+    },
+    {
+      "case": "Decimal price increase/decrease; old quote rejected, new quote/replay exact",
+      "oldPrice": "100000.00",
+      "newPrice": "90000.75",
+      "oldTotal": "130000.00",
+      "newTotal": "120000.75",
+      "ordersAdded": 1,
+      "stockAfter": 4,
+      "result": "PASS"
+    },
+    {
+      "case": "Shipping decimal, promotion rate and expired coupon",
+      "oldShipping": "30000.00",
+      "newShipping": "35000.25",
+      "oldDiscount": "10000.00",
+      "newDiscount": "20000.00",
+      "expiredCode": "CHECKOUT_COUPON_INVALID",
+      "result": "PASS"
+    },
+    {
+      "case": "Insufficient stock and hidden product structured errors; no order",
+      "result": "PASS"
+    },
+    {
+      "case": "Chrome buy-now: refresh in place, old/new review, confirmation gate, form retained, new intent, one order",
+      "firstExpectedTotal": "130000.00",
+      "confirmedExpectedTotal": "140000.00",
+      "ordersAdded": 1,
+      "stockAfter": 4,
+      "result": "PASS"
+    },
+    {
+      "case": "Chrome cart: refresh in place, old/new review, confirmation gate, form retained, new intent, one order",
+      "firstExpectedTotal": "130000.00",
+      "confirmedExpectedTotal": "120000.00",
+      "ordersAdded": 1,
+      "stockAfter": 4,
+      "result": "PASS"
+    },
+    {
+      "case": "Chrome quote refresh503 blocks submit; retry gets quote; explicit confirmation preserves form",
+      "result": "PASS"
+    },
+    {
+      "case": "Chrome expired coupon has removal path; re-quote and confirmation without losing recipient",
+      "result": "PASS"
+    },
+    {
+      "case": "Chrome insufficient stock shows adjustment link and blocks submit, retaining recipient",
+      "result": "PASS"
+    }
+  ],
+  "checkoutResponses": [
+    {
+      "status": 409,
+      "expectedTotal": "130000.00",
+      "code": "CHECKOUT_PRICE_CHANGED",
+      "key": "[masked]"
+    },
+    {
+      "status": 200,
+      "expectedTotal": "140000.00",
+      "code": "",
+      "key": "[masked]"
+    },
+    {
+      "status": 409,
+      "expectedTotal": "130000.00",
+      "code": "CHECKOUT_PRICE_CHANGED",
+      "key": "[masked]"
+    },
+    {
+      "status": 200,
+      "expectedTotal": "120000.00",
+      "code": "",
+      "key": "[masked]"
+    },
+    {
+      "status": 409,
+      "expectedTotal": "130000.00",
+      "code": "CHECKOUT_PRICE_CHANGED",
+      "key": "[masked]"
+    },
+    {
+      "status": 200,
+      "expectedTotal": "140000.00",
+      "code": "",
+      "key": "[masked]"
+    },
+    {
+      "status": 422,
+      "expectedTotal": "120000.00",
+      "code": "CHECKOUT_COUPON_INVALID",
+      "key": "[masked]"
+    },
+    {
+      "status": 200,
+      "expectedTotal": "130000.00",
+      "code": "",
+      "key": "[masked]"
+    },
+    {
+      "status": 409,
+      "expectedTotal": "130000.00",
+      "code": "CHECKOUT_STOCK_CHANGED",
+      "key": "[masked]"
+    }
+  ],
+  "pageErrors": [],
+  "browser": "158.0.8127.38"
+}

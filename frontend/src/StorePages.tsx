@@ -1,6 +1,13 @@
-import { Button, SelectField, Modal, Badge } from "./tailadmin/controls"
+import { Button, SelectField, Modal, Badge, Checkbox } from "./tailadmin/controls"
 import { Form } from "./fields"
-import { useState } from "react"
+import { withQuery, replaceRoute } from "./routing"
+import { buyNowRoute, readBuyNow } from "./buy-now"
+import { readCheckoutIntent, saveCheckoutIntent, clearCheckoutIntent, type CheckoutIntent } from "./checkout-intent"
+import { ValidationError } from "./validation"
+import { checkoutConflicts } from "./checkout-quote"
+import useCheckoutQuote from "./useCheckoutQuote"
+import CheckoutQuoteReview from "./CheckoutQuoteReview"
+import { useEffect, useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
 import PasswordForm from "./PasswordForm"
@@ -10,7 +17,6 @@ import {
 
   IconButton,
 
-  Checkbox,
 
 
 } from "@figma/astraui"
@@ -51,6 +57,7 @@ import {
   ProductImage,
   Quantity,
   Title,
+  NavigationButton,
   categoryName,
 } from "./ui"
 
@@ -63,14 +70,14 @@ function Catalog({
 }) {
   const { db, act, sync } = useShop()
   const params = new URLSearchParams(route.split("?")[1])
-  const [category, setCategory] = useState(params.get("category") ?? "")
-  const [brand, setBrand] = useState(params.get("brand") ?? "")
-  const [price, setPrice] = useState("all")
-  const [sort, setSort] = useState("featured")
-  const [query, setQuery] = useState(params.get("q") ?? "")
-  const [inStock, setInStock] = useState(false)
+  const category = params.get('category') ?? ''
+  const brand = params.get('brand') ?? ''
+  const price = params.get('maxPrice')==='1999999.99'?'under2':params.get('minPrice')==='2000000'?'2to5':params.get('minPrice')==='5000000.01'?'over5':'all'
+  const sort = params.get('sort') || 'featured'
+  const query = params.get('q') ?? ''
+  const inStock = params.get('stock') === '1'
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [page, setPage] = useState(1)
+  const page = Number(params.get('page')||1)
   const liked = api.favorites(db)
   const categories = db.categories
   const brands = db.brands
@@ -82,25 +89,17 @@ function Catalog({
     perPage: 8,
     sort,
     stock: inStock ? 1 : undefined,
-    sale: params.has("sale") ? 1 : undefined,
+    sale: params.get('sale') === '1' ? 1 : undefined,
     favorites: favorites ? 1 : undefined,
-    minPrice:
-      price === "2to5" ? 2000000 : price === "over5" ? 5000000.01 : undefined,
-    maxPrice:
-      price === "under2" ? 1999999.99 : price === "2to5" ? 5000000 : undefined,
+    minPrice: params.get('minPrice') ?? undefined,
+    maxPrice: params.get('maxPrice') ?? undefined,
   })
   const products = remote.items
   function reset() {
-    setCategory("")
-    setBrand("")
-    setPrice("all")
-    setQuery("")
-    setInStock(false)
-    setPage(1)
+    go(route.split('?')[0])
   }
-  function change(setter: (v: string) => void, value: string) {
-    setter(value)
-    setPage(1)
+  function change(key: string, value: string) {
+    go(withQuery(route,key==='price'?{minPrice:value==='2to5'?'2000000':value==='over5'?'5000000.01':null,maxPrice:value==='under2'?'1999999.99':value==='2to5'?'5000000':null,page:null}:{[key]:value,page:null}))
   }
   const totalPages = remote.pagination.totalPages
   return (
@@ -108,13 +107,13 @@ function Catalog({
       <Breadcrumb name={favorites ? "Sản phẩm yêu thích" : "Sản phẩm"} />
       <div className="catalog-banner">
         <span className="eyebrow">CHÍNH HÃNG · GIÁ TỐT · TƯ VẤN TẬN TÂM</span>
-        <div role="heading" aria-level={1}>
+        <h1>
           {favorites
             ? "Những lựa chọn bạn yêu thích."
             : category
               ? categories.find((c) => c.id === category)?.name
               : "Nâng cấp từng linh kiện. Bứt phá mọi trải nghiệm."}
-        </div>
+        </h1>
         <p>Khám phá những lựa chọn xứng đáng cho cấu hình của bạn.</p>
       </div>
       <div className="catalog-layout">
@@ -132,7 +131,7 @@ function Catalog({
             <Button
               variant="subtle"
               className={!category ? "selected" : ""}
-              onClick={() => change(setCategory, "")}
+              onClick={() => change('category', "")}
             >
               Tất cả sản phẩm
             </Button>
@@ -141,7 +140,7 @@ function Catalog({
                 key={c.id}
                 variant="subtle"
                 className={category === c.id ? "selected" : ""}
-                onClick={() => change(setCategory, c.id)}
+                onClick={() => change('category', c.id)}
               >
                 {c.short}
                 <ChevronRight size={13} />
@@ -151,7 +150,7 @@ function Catalog({
           <SelectField
             label="Thương hiệu"
             value={brand}
-            onChange={(v) => change(setBrand, v)}
+            onChange={(v) => change('brand', v)}
             options={[
               { value: "", label: "Tất cả thương hiệu" },
               ...brands.map((b) => ({ value: b, label: b })),
@@ -160,7 +159,7 @@ function Catalog({
           <SelectField
             label="Khoảng giá"
             value={price}
-            onChange={(v) => change(setPrice, v)}
+            onChange={(v) => change('price', v)}
             options={[
               { value: "all", label: "Tất cả mức giá" },
               { value: "under2", label: "Dưới 2 triệu" },
@@ -172,8 +171,7 @@ function Catalog({
             key={String(inStock)}
             defaultChecked={inStock}
             onChange={(v) => {
-              setInStock(v)
-              setPage(1)
+              change('stock',v?'1':'')
             }}
             label="Chỉ hiển thị còn hàng"
           />
@@ -203,14 +201,14 @@ function Catalog({
               <InputField name="q" maxLength={100}
                 aria-label="Tìm trong danh mục"
                 value={query}
-                onChange={(v) => change(setQuery, v)}
+                onChange={(v) => replaceRoute(withQuery(route,{q:v,page:null}))}
                 prefix={<Search size={16} />}
                 placeholder="Tìm sản phẩm..."
               />
             </div>
             <SelectField
               value={sort}
-              onChange={setSort}
+              onChange={v=>change('sort',v)}
               options={[
                 { value: "featured", label: "Nổi bật nhất" },
                 { value: "price-asc", label: "Giá thấp đến cao" },
@@ -225,7 +223,7 @@ function Catalog({
                 <Badge
                   label={categoryName(category)}
                   removable
-                  onRemove={() => change(setCategory, "")}
+                  onRemove={() => change('category', "")}
                   variant="brand"
                 />
               )}
@@ -233,14 +231,14 @@ function Catalog({
                 <Badge
                   label={brand}
                   removable
-                  onRemove={() => change(setBrand, "")}
+                  onRemove={() => change('brand', "")}
                 />
               )}
               {query && (
                 <Badge
                   label={`"${query}"`}
                   removable
-                  onRemove={() => change(setQuery, "")}
+                  onRemove={() => change('q', "")}
                 />
               )}
             </div>
@@ -268,16 +266,14 @@ function Catalog({
               {totalPages > 1 && (
                 <div className="pagination">
                   {Array.from({ length: totalPages }, (_, i) => (
-                    <Button
+                    <NavLink
                       key={i}
-                      variant={page === i + 1 ? "primary" : "neutral"}
-                      onClick={() => {
-                        setPage(i + 1)
-                        window.scrollTo({ top: 300, behavior: "smooth" })
-                      }}
+                      to={withQuery(route,{page:i+1})}
+                      className={`pagination-link ${page===i+1?'selected':''}`}
+                      aria-current={page===i+1?'page':undefined}
                     >
                       {i + 1}
-                    </Button>
+                    </NavLink>
                   ))}
                 </div>
               )}
@@ -330,9 +326,9 @@ function ProductDetail({ id }: { id: string }) {
           <NavLink to={`/products?category=${product.category}`}>
             {categoryName(product.category)} <ChevronRight size={13} />
           </NavLink>
-          <div role="heading" aria-level={1} className="text-title">
+          <h1 className="text-title">
             {product.name}
-          </div>
+          </h1>
           <div className="detail-meta">
             <span>
               Thương hiệu: <strong>{product.brand}</strong>
@@ -396,19 +392,14 @@ function ProductDetail({ id }: { id: string }) {
               icon={<Heart size={20} fill={liked ? "currentColor" : "none"} />}
             />
           </div>
-          <Button
+          <NavigationButton
             variant="neutral"
             className="buy-now"
             disabled={busy || !product.stock}
-            onClick={() =>
-              void act(async () => {
-                await api.addToCart(id, quantity)
-                go("/checkout")
-              })
-            }
+            to={buyNowRoute(id, quantity)}
           >
             Mua ngay <ArrowRight size={16} />
-          </Button>
+          </NavigationButton>
           <div className="detail-benefits">
             <span>
               <Truck size={20} /> Giao hàng toàn quốc
@@ -503,9 +494,9 @@ function Cart() {
           title="Giỏ hàng đang chờ bạn"
           body="Khám phá những linh kiện phù hợp để bắt đầu cấu hình mơ ước."
           action={
-            <Button onClick={() => go("/products")}>
+            <NavigationButton to={"/products"}>
               Khám phá sản phẩm <ArrowRight size={16} />
-            </Button>
+            </NavigationButton>
           }
         />
       ) : (
@@ -546,9 +537,9 @@ function Cart() {
             </NavLink>
           </section>
           <aside className="surface order-summary">
-            <div role="heading" aria-level={2} className="text-heading">
+            <h2 className="text-heading">
               Thông tin đơn hàng
-            </div>
+            </h2>
             <div className="coupon-form">
               <InputField name="coupon" maxLength={40}
                 aria-label="Mã ưu đãi"
@@ -593,13 +584,13 @@ function Cart() {
                 ? `Mua thêm ${money(Math.max(0, db.shipping.freeFrom - quote.subtotal + quote.discount))} để miễn phí giao hàng`
                 : "Đơn hàng được miễn phí vận chuyển!"}
             </p>
-            <Button
+            <NavigationButton
               className="w-full"
-              onClick={() => go(`/checkout?coupon=${applied}`)}
+              to={`/checkout?coupon=${applied}`}
               iconEnd={<ArrowRight size={16} />}
             >
               Tiến hành thanh toán
-            </Button>
+            </NavigationButton>
             <p className="summary-secure">
               <ShieldCheck size={15} /> Giao dịch an toàn · Thanh toán COD
             </p>
@@ -636,23 +627,70 @@ function Summary({ quote }: { quote: ReturnType<typeof api.quote> }) {
   )
 }
 function Checkout({ route }: { route: string }) {
-  const { db, user, act, busy, setAuth } = useShop()
-  const [name, setName] = useState(user?.name ?? "")
-  const [phone, setPhone] = useState(user?.phone ?? "")
-  const [address, setAddress] = useState(user?.address ?? "")
-  const [note, setNote] = useState("")
-  const [terms, setTerms] = useState(false)
-  const [success, setSuccess] = useState("")
-  const coupon = new URLSearchParams(route.split("?")[1]).get("coupon") ?? ""
-  const quote = api.quote(coupon, db)
+  const { user, act, busy, setAuth } = useShop()
+  const requested = readBuyNow(route)
+  const [recovery] = useState(() => {
+    try { return { intent: user ? readCheckoutIntent(user.id) : null, error: "" } }
+    catch { return { intent: null, error: "Không đọc được thông tin đặt hàng đang chờ. Vui lòng liên hệ cửa hàng kiểm tra trước khi mua lại." } }
+  })
+  const selection = recovery.intent ? recovery.intent.values.buyNow ?? null : requested.selection
+  const selectionError = recovery.intent ? '' : requested.error
+  const [name, setName] = useState(recovery.intent?.values.name ?? user?.name ?? "")
+  const [phone, setPhone] = useState(recovery.intent?.values.phone ?? user?.phone ?? "")
+  const [address, setAddress] = useState(recovery.intent?.values.address ?? user?.address ?? "")
+  const [note, setNote] = useState(recovery.intent?.values.note ?? "")
+  const [consentedQuote, setConsentedQuote] = useState<string | null>(null)
+  const [intent, setIntent] = useState<CheckoutIntent | null>(recovery.intent)
+  const [recovering, setRecovering] = useState(!!recovery.intent && !recovery.intent.orderId)
+  const [success, setSuccess] = useState(recovery.intent?.orderId ?? "")
+  const [refreshError, setRefreshError] = useState(recovery.intent?.refreshError ?? "")
+  const routeCoupon = new URLSearchParams(route.split("?")[1]).get("coupon") ?? ""
+  const [coupon, setCoupon] = useState(recovery.intent?.values.coupon ?? routeCoupon)
+  const [previousRouteCoupon, setPreviousRouteCoupon] = useState(routeCoupon)
+  useEffect(() => {
+    if (previousRouteCoupon !== routeCoupon) {
+      setPreviousRouteCoupon(routeCoupon); setCoupon(routeCoupon); setConsentedQuote(null)
+    }
+  }, [routeCoupon, previousRouteCoupon])
+  const pricing = useCheckoutQuote(user?.id, selection, coupon, !selectionError)
+  const consentKey = JSON.stringify([user?.id, selection?.productId ?? 'cart', selection?.quantity, routeCoupon, coupon, pricing.current?.fingerprint])
+  const quoteReady = pricing.ready && previousRouteCoupon === routeCoupon
+  const terms = quoteReady && consentedQuote === consentKey
+  useEffect(() => {
+    if (!quoteReady) setConsentedQuote(null)
+  }, [quoteReady])
+  const submitIntent = async (pendingIntent: CheckoutIntent) => {
+    try {
+      const result = await api.checkout(pendingIntent.values)
+      setSuccess(result.id)
+      setRefreshError(result.refreshError)
+      try { saveCheckoutIntent({ ...pendingIntent, orderId: result.id, refreshError: result.refreshError }) }
+      catch { /* The pending key remains safe to replay after reload. */ }
+    } catch (error) {
+      if (error instanceof ValidationError && checkoutConflicts.has(error.code)) {
+        setConsentedQuote(null)
+        clearCheckoutIntent(pendingIntent.userId); setIntent(null); setRecovering(false)
+        // A structured checkout rejection has rolled back; never auto-submit a new price.
+        await pricing.reload(true, pendingIntent.quote ?? { total: pendingIntent.values.expectedTotal })
+        return
+      }
+      // Validation/price/stock rejection rolled back. Unknown transport/server results keep the exact intent.
+      if (error instanceof ValidationError && !error.errors.idempotencyKey) {
+        clearCheckoutIntent(pendingIntent.userId); setIntent(null); setRecovering(false)
+      } else setRecovering(true)
+      throw error
+    }
+  }
+  const items = pricing.current?.items.map(item => ({ productId: String(item.productId), quantity: item.quantity })) ?? []
+  const quote = { subtotal: Number(pricing.current?.subtotal ?? 0), discount: Number(pricing.current?.discount ?? 0), shipping: Number(pricing.current?.shipping ?? 0), total: Number(pricing.current?.total ?? 0) }
   if (success)
     return (
       <main className="container page">
         <div className="checkout-success">
           <CheckCircle size={64} strokeWidth={1.2} />
-          <div role="heading" aria-level={1} className="text-title">
+          <h1 className="text-title">
             Cảm ơn bạn đã chọn TechZone!
-          </div>
+          </h1>
           <p>
             Đơn hàng <strong>{success}</strong> đã được tiếp nhận.
           </p>
@@ -660,20 +698,25 @@ function Checkout({ route }: { route: string }) {
             Chúng tôi sẽ liên hệ xác nhận trước khi giao hàng. Thanh toán khi
             nhận hàng (COD).
           </p>
-          <Button onClick={() => go(`/order/${success}`)}>
+          {refreshError && <div role="alert"><p>{refreshError} Mã đơn đã được xác nhận; không cần đặt lại.</p><Button disabled={busy} onClick={() => void act(async () => { await api.refresh(); setRefreshError(""); if(intent)saveCheckoutIntent({...intent,orderId:success,refreshError:""}) })}>Thử tải lại dữ liệu</Button></div>}
+          <NavigationButton to={`/order/${success}`}>
             Xem chi tiết đơn hàng <ArrowRight size={16} />
-          </Button>
-          <NavLink to="/products">Tiếp tục mua sắm</NavLink>
+          </NavigationButton>
+          <Button onClick={() => { if(user)clearCheckoutIntent(user.id); go('/products') }}>Tiếp tục mua sắm — bắt đầu đơn mới</Button>
         </div>
       </main>
     )
+  if (recovery.error) return <main className="container page"><p role="alert">{recovery.error}</p><NavLink to="/account?tab=orders">Kiểm tra đơn hàng của tôi</NavLink></main>
+  if (intent && user && recovering) return <main className="container page"><section className="surface form-stack"><h1>Kiểm tra kết quả đặt hàng</h1><p role="alert">Chưa xác nhận được phản hồi đặt hàng trước. Thử lại bên dưới sẽ dùng cùng mã và nội dung; hệ thống chỉ lưu một đơn.</p><p>Người nhận: {intent.values.name}. {intent.values.buyNow ? `Mua ngay — số lượng ${intent.values.buyNow.quantity}` : 'Thanh toán giỏ hàng đã gửi.'}</p><Button disabled={busy} onClick={() => void act(() => submitIntent(intent))}>{busy ? 'Đang kiểm tra...' : 'Thử lại cùng đơn hàng'}</Button><NavLink to="/account?tab=orders">Đơn hàng của tôi</NavLink></section></main>
+  if (selectionError)
+    return <main className="container page"><Empty title={selectionError} body="Giỏ hàng hiện tại của bạn được giữ nguyên." action={<NavLink to="/products">Chọn lại sản phẩm</NavLink>} /></main>
   if (!user)
     return (
       <main className="container page">
         <Breadcrumb name="Thanh toán" />
         <Empty
           title="Đăng nhập để đặt hàng"
-          body="Giỏ hàng của bạn sẽ được giữ lại và chuyển vào tài khoản sau khi đăng nhập."
+          body={selection ? "Đăng nhập để mua đúng sản phẩm và số lượng đã chọn. Giỏ hàng cũ không bị cộng thêm bởi Mua ngay." : "Giỏ hàng của bạn sẽ được giữ lại và chuyển vào tài khoản sau khi đăng nhập."}
           action={
             <Button onClick={() => setAuth(true)}>
               Đăng nhập / Đăng ký <ArrowRight size={16} />
@@ -682,43 +725,49 @@ function Checkout({ route }: { route: string }) {
         />
       </main>
     )
-  if (!api.cart(db).length)
-    return (
-      <main className="container page">
-        <Empty
-          title="Giỏ hàng đang trống"
-          body="Hãy chọn sản phẩm trước khi thanh toán."
-          action={<Button onClick={() => go("/products")}>Mua sắm ngay</Button>}
-        />
-      </main>
-    )
   return (
     <main className="container page">
       <Breadcrumb name="Thanh toán" />
-      <Title sub="Chỉ một bước nữa để nâng cấp trải nghiệm công nghệ của bạn.">
+      <Title sub={selection ? "Mua ngay chỉ thanh toán sản phẩm đã chọn. Giỏ hàng cũ được giữ nguyên." : "Chỉ một bước nữa để nâng cấp trải nghiệm công nghệ của bạn."}>
         Hoàn tất đơn hàng
       </Title>
-      <Form validationAction={"checkout"}
+      <Form validationAction={selection ? "checkout-buy-now" : "checkout"}
         className="checkout-layout"
         onSubmit={(e) => {
           e.preventDefault()
+          if (!terms || busy || !pricing.ready || !pricing.current) return
           void act(async () => {
-            const id = await api.checkout({
+            const pendingIntent: CheckoutIntent = { userId: user.id, quote: pricing.current!, values: {
               name,
               phone,
               address,
               note,
               coupon,
-            })
-            setSuccess(id)
+              ...(selection ? { buyNow: selection } : { cartItems: items }),
+              expectedTotal: pricing.current!.total,
+              expectedQuote: pricing.current!.fingerprint,
+              expectedPricing: { subtotal: pricing.current!.subtotal, shipping: pricing.current!.shipping, discount: pricing.current!.discount },
+              idempotencyKey: crypto.randomUUID(),
+            } }
+            saveCheckoutIntent(pendingIntent)
+            setIntent(pendingIntent)
+            await submitIntent(pendingIntent)
           })
         }}
       >
         <div className="form-stack">
+          {pricing.loading && <p role="status">Đang tải báo giá mới nhất…</p>}
+          {pricing.error && <section className="surface form-stack" role="alert">
+            <h2>Chưa thể xác nhận báo giá</h2><p>{pricing.error}</p>
+            <Button type="button" disabled={pricing.loading} onClick={() => { setConsentedQuote(null); void pricing.reload(true) }}>Thử tải lại báo giá</Button>
+            {pricing.code === 'CHECKOUT_COUPON_INVALID' && <Button type="button" onClick={() => { setConsentedQuote(null); setCoupon('') }}>Bỏ mã ưu đãi và xem lại giá</Button>}
+            {['CHECKOUT_STOCK_CHANGED','CHECKOUT_PRODUCT_UNAVAILABLE','CHECKOUT_CART_EMPTY'].includes(pricing.code) && <NavLink to={pricing.code === 'CHECKOUT_PRODUCT_UNAVAILABLE' ? '/products' : selection ? `/product/${selection.productId}` : '/cart'}>Điều chỉnh sản phẩm hoặc số lượng</NavLink>}
+          </section>}
+          {pricing.review && pricing.current && !pricing.loading && !pricing.error && <CheckoutQuoteReview current={pricing.current} previous={pricing.previous} confirmed={pricing.confirmed} onConfirm={() => { setConsentedQuote(null); pricing.confirm() }} />}
           <section className="surface form-stack">
-            <div role="heading" aria-level={2} className="text-heading">
+            <h2 className="text-heading">
               01. Thông tin nhận hàng
-            </div>
+            </h2>
             <InputField name="name"
               label="Họ và tên người nhận"
               required
@@ -754,9 +803,9 @@ function Checkout({ route }: { route: string }) {
             />
           </section>
           <section className="surface form-stack">
-            <div role="heading" aria-level={2} className="text-heading">
+            <h2 className="text-heading">
               02. Phương thức thanh toán
-            </div>
+            </h2>
             <div className="cod-option">
               <CheckCircle size={22} />
               <CreditCard size={26} />
@@ -774,20 +823,19 @@ function Checkout({ route }: { route: string }) {
           </section>
         </div>
         <aside className="surface order-summary">
-          <div role="heading" aria-level={2} className="text-heading">
+          <h2 className="text-heading">
             Đơn hàng của bạn
-          </div>
+          </h2>
           <div className="checkout-items">
-            {api.cart(db).map((item) => {
-              const p = db.products.find((p) => p.id === item.productId)!
+            {(pricing.current?.items ?? []).map((item) => {
               return (
-                <div key={p.id}>
-                  <ProductImage product={p} />
+                <div key={item.productId}>
+                  <img src={item.image} alt={item.name} width="64" height="64" />
                   <span>
-                    {p.name}
+                    {item.name}
                     <small>SL: {item.quantity}</small>
                   </span>
-                  <strong>{money(p.price * item.quantity)}</strong>
+                  <strong>{money(Number(item.price) * item.quantity)}</strong>
                 </div>
               )
             })}
@@ -796,13 +844,15 @@ function Checkout({ route }: { route: string }) {
           <Summary quote={quote} />
           <Checkbox
             label="Tôi đồng ý với điều khoản mua hàng và chính sách giao hàng."
-            onChange={setTerms}
+            checked={terms}
+            disabled={busy || !quoteReady}
+            onChange={checked => setConsentedQuote(checked && quoteReady ? consentKey : null)}
           />
           <NavLink to="/policies">Xem điều khoản mua hàng</NavLink>
           <Button
             type="submit"
             className="w-full"
-            disabled={busy || !terms}
+            disabled={busy || !terms || !pricing.ready}
             iconEnd={<ArrowRight size={16} />}
           >
             {busy ? "Đang đặt hàng..." : "Xác nhận đặt hàng COD"}
@@ -951,7 +1001,7 @@ function AccountFavorites() {
   const remote = useRemoteList<Product>("products", { favorites: 1, page, perPage: 8 })
   return <>
     <Title>Sản phẩm yêu thích</Title>
-    {remote.items.length > 0 ? <div className="product-grid account-favorites-grid">{remote.items.map(product => <ProductCard key={product.id} product={product} liked={api.favorites(db).includes(product.id)} add={() => sync(() => api.addToCart(product.id))} favorite={() => sync(() => api.favorite(product.id))} />)}</div> : !remote.loading && !remote.error && <Empty title="Chưa có sản phẩm yêu thích" body="Nhấn biểu tượng trái tim trên sản phẩm để lưu vào danh sách của bạn." action={<Button onClick={() => go("/products")}>Khám phá sản phẩm</Button>} />}
+    {remote.items.length > 0 ? <div className="product-grid account-favorites-grid">{remote.items.map(product => <ProductCard key={product.id} product={product} liked={api.favorites(db).includes(product.id)} add={() => sync(() => api.addToCart(product.id))} favorite={() => sync(() => api.favorite(product.id))} />)}</div> : !remote.loading && !remote.error && <Empty title="Chưa có sản phẩm yêu thích" body="Nhấn biểu tượng trái tim trên sản phẩm để lưu vào danh sách của bạn." action={<NavigationButton to={"/products"}>Khám phá sản phẩm</NavigationButton>} />}
     <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} />
   </>
 }
@@ -1028,9 +1078,9 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
             Sản phẩm yêu thích
           </Button>
           {user.role === "ADMIN" && (
-            <Button variant="subtle" onClick={() => go("/admin")}>
+            <NavigationButton variant="subtle" to={"/admin"}>
               Trang quản trị <ArrowRight size={16} />
-            </Button>
+            </NavigationButton>
           )}
           <Button
             variant="subtle"
@@ -1085,9 +1135,9 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                   title="Chưa có đơn hàng phù hợp"
                   body="Những sản phẩm công nghệ tuyệt vời đang chờ bạn."
                   action={
-                    <Button onClick={() => go("/products")}>
+                    <NavigationButton to={"/products"}>
                       Khám phá sản phẩm
-                    </Button>
+                    </NavigationButton>
                   }
                 />
               )}
@@ -1142,7 +1192,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
 export default function StorePages({ route }: { route: string }) {
   const { user } = useShop()
   const path = route.split("?")[0]
-  if (path === "/products") return <Catalog key={route} route={route} />
+  if (path === "/products") return <Catalog key={path} route={route} />
   if (path.startsWith("/product/"))
     return <ProductDetail key={path} id={path.slice(9)} />
   if (path === "/cart") return <Cart />

@@ -13,7 +13,9 @@ $token=$argv[2]??'';
 if(!preg_match('/^[a-f0-9]{16}$/D',$token))throw new RuntimeException('Invalid fixture token.');
 $pdo=Database::connect($config);$app=new Application($pdo);
 $prefix='it-'.$token.'-';
-if(($argv[1]??'')==='validation-digest'){
+if(($argv[1]??'')==='seo-future'){
+    $query=$pdo->prepare('UPDATE articles SET published_at=? WHERE title=? AND author_id IN (SELECT id FROM users WHERE email=?)');$query->execute(['2099-01-01 00:00:00',$prefix.'future',$prefix.'admin@example.invalid']);echo 'Future fixture ready.';
+}elseif(($argv[1]??'')==='validation-digest'){
     $rows=[];
     foreach(['users','products','product_images','categories','articles','comments','contacts','newsletter_subscribers','faqs','services','pages','site_settings','site_media','orders','order_items','carts','cart_items'] as $table) {
         $data=$pdo->query('SELECT * FROM '.$table)->fetchAll();
@@ -74,7 +76,21 @@ if(($argv[1]??'')==='validation-digest'){
 }elseif(in_array($argv[1]??'',['avatar-fail-on','avatar-fail-off'],true)){
     $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
     if ($argv[1]==='avatar-fail-on') $pdo->exec("CREATE TRIGGER avatar_fail_$token BEFORE UPDATE ON users FOR EACH ROW BEGIN IF NEW.email = '{$prefix}member@example.invalid' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Avatar test write failure'; END IF; END");
+}elseif(in_array($argv[1]??'',['checkout-fail-on','checkout-fail-off'],true)){
+    $pdo->exec('DROP TRIGGER IF EXISTS checkout_fail_'.$token);
+    if($argv[1]==='checkout-fail-on')$pdo->exec("CREATE TRIGGER checkout_fail_$token BEFORE UPDATE ON checkout_intents FOR EACH ROW BEGIN IF NEW.user_id IN (SELECT id FROM users WHERE email LIKE '{$prefix}%@example.invalid') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Checkout fixture failure'; END IF; END");
+}elseif(in_array($argv[1]??'',['quote-coupon-on','quote-coupon-change','quote-coupon-off'],true)){
+    $code='Q'.strtoupper($token);
+    $pdo->prepare('INSERT INTO coupons(code,basis_points,max_discount,active) VALUES(?,1000,50000,1) ON DUPLICATE KEY UPDATE active=1,basis_points=1000')->execute([$code]);
+    if($argv[1]==='quote-coupon-change')$pdo->prepare('UPDATE coupons SET basis_points=2000 WHERE code=?')->execute([$code]);
+    if($argv[1]==='quote-coupon-off')$pdo->prepare('UPDATE coupons SET active=0 WHERE code=?')->execute([$code]);
+    echo $code;
+}elseif(($argv[1]??'')==='checkout-state'){
+    $query=$pdo->prepare('SELECT COUNT(*) FROM checkout_intents WHERE user_id IN (SELECT id FROM users WHERE email LIKE ?)');$query->execute([$prefix.'%@example.invalid']);
+    echo json_encode(['intents'=>(int)$query->fetchColumn()]);
 }elseif(($argv[1]??'')==='cleanup'){
+    $pdo->prepare('DELETE FROM coupons WHERE code=?')->execute(['Q'.strtoupper($token)]);
+    $pdo->exec('DROP TRIGGER IF EXISTS checkout_fail_'.$token);
     $pdo->exec('DROP TRIGGER IF EXISTS presentation_fail_'.$token);
     $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
     $q=$pdo->prepare('SELECT id FROM users WHERE email LIKE ?');$q->execute([$prefix.'%@example.invalid']);$ids=$q->fetchAll(PDO::FETCH_COLUMN);
@@ -83,6 +99,7 @@ if(($argv[1]??'')==='validation-digest'){
         $avatars=$pdo->prepare('SELECT avatar_path FROM users WHERE id IN ('.$marks.')');$avatars->execute($ids);
         foreach($avatars->fetchAll(PDO::FETCH_COLUMN) as $path) \App\Support\Uploader::deleteAvatar($path ?: null);
         $pdo->prepare('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE user_id IN ('.$marks.'))')->execute($ids);
+        $pdo->prepare('DELETE FROM checkout_intents WHERE user_id IN ('.$marks.')')->execute($ids);
         $pdo->prepare('DELETE FROM orders WHERE user_id IN ('.$marks.')')->execute($ids);
         $pdo->prepare('DELETE FROM cart_items WHERE cart_id IN (SELECT id FROM carts WHERE user_id IN ('.$marks.'))')->execute($ids);
         $pdo->prepare('DELETE FROM carts WHERE user_id IN ('.$marks.')')->execute($ids);

@@ -10,6 +10,8 @@ import {
   type PageResult,
 } from "./data"
 import { validateAction, ValidationError } from "./validation"
+import type { CheckoutValues } from "./checkout-intent"
+import type { CheckoutQuote } from "./checkout-quote"
 
 let memory = createEmptyState()
 
@@ -57,6 +59,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     data: T
     message?: string
     errors?: Record<string,string>
+    code?: string
   }
 
   try {
@@ -71,7 +74,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       publish({...createEmptyState(),ready:true,error:null,revision:memory.revision+1})
     }
     const action=path.startsWith('/api/store/')?path.slice('/api/store/'.length):''
-    if(action && [409,422].includes(response.status))throw new ValidationError(action,payload.errors && !Array.isArray(payload.errors)?payload.errors:{_form:payload.message||'Dữ liệu không hợp lệ.'},payload.message)
+    if(action && [409,422].includes(response.status))throw new ValidationError(action,payload.errors && !Array.isArray(payload.errors)?payload.errors:{_form:payload.message||'Dữ liệu không hợp lệ.'},payload.message,payload.code)
     throw new Error(payload.message || "Không thể thực hiện thao tác.")
   }
 
@@ -157,6 +160,7 @@ async function refresh(): Promise<void> {
 async function mutate<T = void>(
   action: string,
   data: unknown = {},
+  onRefreshError?: (message: string) => void,
 ): Promise<T> {
   validateAction(action,data)
   if (!memory.csrfToken) await refresh()
@@ -195,7 +199,8 @@ async function mutate<T = void>(
   try {
     await refresh()
   } catch {
-    throw new Error(
+    if (onRefreshError) onRefreshError("Đơn hàng đã được lưu nhưng chưa tải lại được dữ liệu cửa hàng.")
+    else throw new Error(
       "Đã lưu thay đổi nhưng chưa tải lại dữ liệu. Vui lòng tải lại trang.",
     )
   }
@@ -266,11 +271,10 @@ export const api = {
     return mutate("favorite", { productId })
   },
 
-  quote(coupon = "", db = memory) {
+  quote(coupon = "", db = memory, items: { productId: string; quantity: number }[] = api.cart(db)): { subtotal: number; discount: number; shipping: number; total: number } {
     const cents = (value: number) => BigInt(Math.round(value * 100))
 
-    const subtotal = api
-      .cart(db)
+    const subtotal = items
       .reduce(
         (sum, item) =>
           sum +
@@ -305,21 +309,28 @@ export const api = {
     }
   },
 
-  checkout(values: {
-    name: string
-    phone: string
-    address: string
-    note: string
-    coupon: string
-  }) {
-    return mutate<string>("checkout", {
-      ...values,
-      expectedTotal: api.quote(values.coupon).total.toFixed(2),
-    })
+  async checkout(values: CheckoutValues) {
+    const { buyNow, expectedTotal, ...fields } = values
+    let refreshError = ""
+    const id = await mutate<string>(buyNow ? "checkout-buy-now" : "checkout", {
+      ...fields,
+      ...(buyNow ?? {}),
+      expectedTotal: expectedTotal ?? api.quote(values.coupon, memory, buyNow ? [buyNow] : api.cart()).total.toFixed(2),
+    }, message => { refreshError = message })
+    return { id, refreshError }
   },
 
   orderStatus(id: string, status: OrderStatus) {
     return mutate("admin-order-status", { id, status })
+  },
+
+  async checkoutQuote(selection: { productId: string; quantity: number } | null, coupon: string, signal?: AbortSignal) {
+    if(!memory.csrfToken)await refresh()
+    const response=await request<{result: CheckoutQuote}>('/api/store/checkout-quote',{
+      method:'POST',signal,headers:{'Content-Type':'application/json','X-CSRF-Token':memory.csrfToken},
+      body:JSON.stringify({mode:selection?'buy-now':'cart',...selection,coupon}),
+    })
+    return response.result
   },
 
   saveProduct(values: Product) {

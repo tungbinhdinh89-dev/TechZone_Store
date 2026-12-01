@@ -8,6 +8,18 @@ final readonly class OrderRepository
 {
     public function __construct(private PDO $pdo){}
     public function coupons():array{return $this->pdo->query('SELECT code,basis_points,max_discount FROM coupons WHERE active=1 ORDER BY id')->fetchAll();}
+    /** The unique insert waits for a concurrent transaction using the same user/key. */
+    public function claimIntent(int $user,string $key,string $payload):array
+    {
+        $key=hash('sha256',$key);
+        $this->pdo->prepare('INSERT INTO checkout_intents(user_id,key_hash,payload_hash) VALUES(?,?,?) ON DUPLICATE KEY UPDATE id=id')->execute([$user,$key,$payload]);
+        $query=$this->pdo->prepare('SELECT id,payload_hash,order_id FROM checkout_intents WHERE user_id=? AND key_hash=? FOR UPDATE');
+        $query->execute([$user,$key]);return $query->fetch();
+    }
+    public function completeIntent(int $intent,int $order):void
+    {
+        $this->pdo->prepare('UPDATE checkout_intents SET order_id=? WHERE id=?')->execute([$order,$intent]);
+    }
     public function listing(array $q,?int $user):array
     {
         $w='1=1';$p=[];if($user!==null){$w.=' AND user_id=?';$p[]=$user;}

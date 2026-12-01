@@ -36,7 +36,7 @@ const configs=[['Chrome',chromium,{channel:'chrome'}],...(process.env.PORTAL_NAV
 const modules=['dashboard','products','categories','orders','carts','users','articles','comments','contacts','faqs','presentation','company','services','pricing','media','settings']
 async function apiClient(context){
  let state=await(await context.request.get(base+'/api/store')).json(),csrf=state.data.csrfToken
- return {async post(action,body={},expected=200){const response=await context.request.post(base+'/api/store/'+action,{headers:{'X-CSRF-Token':csrf},data:body});const payload=await response.json();assert.equal(response.status(),expected,action+': '+payload.message);if(payload.data?.csrfToken)csrf=payload.data.csrfToken;return payload.data},async state(){return(await(await context.request.get(base+'/api/store')).json()).data}}
+ return {async post(action,body={},expected=200){if(action==='checkout'||action==='checkout-buy-now')body={idempotencyKey:randomBytes(24).toString('hex'),...body};const response=await context.request.post(base+'/api/store/'+action,{headers:{'X-CSRF-Token':csrf},data:body});const payload=await response.json();assert.equal(response.status(),expected,action+': '+payload.message);if(payload.data?.csrfToken)csrf=payload.data.csrfToken;return payload.data},async state(){return(await(await context.request.get(base+'/api/store')).json()).data}}
 }
 let active
 try{

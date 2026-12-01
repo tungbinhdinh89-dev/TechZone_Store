@@ -122,9 +122,9 @@ const Alert: React.FC<AlertProps> = ({
         </div>
 
         <div>
-          <h4 className="mb-1 text-sm font-semibold text-gray-800 dark:text-white/90">
+          <p className="mb-1 text-sm font-semibold text-gray-800 dark:text-white/90">
             {title}
-          </h4>
+          </p>
 
           <p className="text-sm text-gray-500 dark:text-gray-400">{message}</p>
 

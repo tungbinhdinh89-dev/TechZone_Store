@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-01",
+  "sourceCommit": "05393a256a2ca4ca0ffb6c4a9a66c4d6c956ed39",
+  "checks": [
+    {
+      "case": "A5 / Mua ngay A2; normalized replay; payload conflict; user isolation and CSRF",
+      "ordersAdded": 1,
+      "orderLines": 1,
+      "orderQuantity": 2,
+      "stockBefore": 5,
+      "stockAfterReplay": 3,
+      "cartQuantity": 3,
+      "result": "PASS"
+    },
+    {
+      "case": "New intent may buy the same product/quantity again",
+      "result": "PASS"
+    },
+    {
+      "case": "4 simultaneous PHP/DB Buy Now requests (separate sessions)",
+      "ordersAdded": 1,
+      "stockBefore": 5,
+      "stockAfter": 3,
+      "result": "PASS"
+    },
+    {
+      "case": "4 simultaneous cart checkouts and replay after cart cleared",
+      "ordersAdded": 1,
+      "stockAfter": 3,
+      "cartCleared": true,
+      "result": "PASS"
+    },
+    {
+      "case": "Stock/price/cart rejection and injected late DB failure roll back order/items/inventory/profile/cart/intent; same key can retry",
+      "result": "PASS"
+    },
+    {
+      "case": "Chrome: POST committed + snapshot 503 shows success/order ID and independent refresh retry; no second POST",
+      "ordersAdded": 1,
+      "stockAfter": 3,
+      "result": "PASS"
+    },
+    {
+      "case": "Chrome: drop POST response after commit; reload retries exact saved key/payload; one order; completed reload shows success",
+      "ordersAdded": 1,
+      "stockAfter": 3,
+      "cartQuantity": 3,
+      "result": "PASS"
+    }
+  ],
+  "pageErrors": [],
+  "browser": "158.0.8127.38"
+}

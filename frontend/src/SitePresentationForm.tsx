@@ -14,8 +14,12 @@ const groups = [
   {title:"Thương hiệu và liên hệ",fields:[["brand-name","Tên thương hiệu",100],["brand-logo","Logo",255],["setting-phone","Hotline",30],["setting-email","Email liên hệ",254],["setting-address","Địa chỉ công ty",2000],["setting-hours","Giờ làm việc",200]]},
   {title:"Trang chủ và banner chính",fields:[["home-intro","Giới thiệu trang chủ",500],["hero-eyebrow","Nhãn banner",100],["hero-title","Tiêu đề banner",200],["hero-description","Mô tả banner",1000],["hero-image","Ảnh banner",255],["hero-cta-label","Nhãn nút CTA",100],["hero-cta-url","Nơi đến CTA",500]]},
   {title:"Trang giới thiệu",fields:[["about-title","Tiêu đề giới thiệu",200],["about-intro","Mô tả giới thiệu",1000],["about-image","Ảnh giới thiệu",255]]},
+  ...(['gpu','monitor'] as const).map(kind=>({title:kind==='gpu'?'Thẻ quảng bá GPU':'Thẻ quảng bá màn hình',fields:[
+    [`promo-${kind}-enabled`,'Hiển thị thẻ',1],[`promo-${kind}-description`,'Chữ phụ',200],[`promo-${kind}-title`,'Tiêu đề thẻ (có thể xuống dòng)',200],
+    [`promo-${kind}-image`,'Ảnh thẻ',255],[`promo-${kind}-image-alt`,'Mô tả ảnh (alt)',200],[`promo-${kind}-cta-label`,'Nhãn nút CTA',100],[`promo-${kind}-cta-url`,'Nơi đến CTA',500],
+  ] as [string,string,number][]})),
 ] as const
-const images = ['brand-logo','hero-image','about-image']
+const images = ['brand-logo','hero-image','about-image','promo-gpu-image','promo-monitor-image']
 
 export default function SitePresentationForm() {
   const {db,act,busy}=useShop()
@@ -59,13 +63,13 @@ export default function SitePresentationForm() {
         await api.savePresentation(next);setValues(next);setFiles({});setPreviews({});urls.current.forEach(url=>URL.revokeObjectURL(url));urls.current.clear();setInputVersion(value=>value+1)
       }catch(failure){setError(failure instanceof Error?failure.message:"Không thể lưu cấu hình.");throw failure}
     },"Đã cập nhật nội dung public.")}}>
-      {groups.map(group=><section className="surface form-stack" key={group.title}><h3>{group.title}</h3>{group.fields.map(([key,label,max])=>images.includes(key)?<div className="form-stack" key={key}>
+      {groups.map(group=><section className="surface form-stack" key={group.title}><h2>{group.title}</h2>{group.fields.map(([key,label,max])=>images.includes(key)?<div className="form-stack" key={key}>
         <strong>{label}</strong>{(previews[key]||values[key])&&<img className="cms-image-preview" src={previews[key]||values[key]} alt={`Xem trước ${label}`} />}
         <label htmlFor={`site-${key}`}>Tải {label.toLowerCase()} mới</label><input key={`${key}-${inputVersion}`} id={`site-${key}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event=>void choose(key,event.target.files?.[0])} />
         <SelectField label={`Chọn ${label.toLowerCase()} từ thư viện (trang ${page})`} value="" disabled={busy} onChange={value=>{if(!value)return;selections.current[key]=(selections.current[key]??0)+1;field(key,value);setFiles(current=>{const next={...current};delete next[key];return next});setPreviews(current=>{const next={...current};delete next[key];return next})}} options={[{value:"",label:"Chọn ảnh…"},...media.items.filter(item=>item.image).map(item=>({value:item.image,label:item.title}))]} />
         <Button type="button" variant="subtle" disabled={busy} onClick={()=>{selections.current[key]=(selections.current[key]??0)+1;field(key,"");setFiles(current=>{const next={...current};delete next[key];return next});setPreviews(current=>{const next={...current};delete next[key];return next})}}>Gỡ ảnh khỏi vị trí này</Button>
-      </div>:key.includes('intro')||key.includes('description')||key==='setting-address'?<TextareaField name={key} key={key} label={label} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} />:<InputField name={key} key={key} label={label} type={key==='setting-email'?'email':'text'} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} description={key==='hero-cta-url'?"Đường dẫn nội bộ: /products, /contact, /about, /news…":""} />)}</section>)}
-      <p className="muted">Ảnh mới chỉ upload khi bấm Lưu. Hủy không thay đổi cấu hình. Dòng trang trí, badge hãng và các thẻ quảng bá phụ không thuộc banner chính.</p>
+      </div>:key.endsWith('-enabled')?<SelectField key={key} label={label} disabled={busy} value={values[key]??'0'} onChange={value=>field(key,value)} options={[{value:'1',label:'Hiện'},{value:'0',label:'Ẩn'}]} />:key.includes('intro')||key.includes('description')||(key.startsWith('promo-')&&key.endsWith('-title'))||key==='setting-address'?<TextareaField name={key} key={key} label={label} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} />:<InputField name={key} key={key} label={label} type={key==='setting-email'?'email':'text'} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} description={key.endsWith('-cta-url')?"Đường dẫn nội bộ: /products, /contact, /about, /news…":""} />)}</section>)}
+      <p className="muted">Logo, banner chính, ảnh giới thiệu và hai thẻ quảng bá GPU/màn hình được dùng trực tiếp trên trang public. Ảnh mới chỉ upload khi bấm Lưu. Hủy giữ nguyên nội dung đã lưu. Để trống ảnh để gỡ ảnh; để trống nhãn hoặc nơi đến CTA để ẩn nút. Nội dung trang trí và nhãn thao tác hệ thống không nằm trong form này.</p>
       <RemotePager pagination={media.pagination} onPage={setPage} loading={media.loading} error={media.error} onRetry={media.retry} />
       {error&&<p role="alert">{error}</p>}
       <div className="form-actions"><Button type="button" variant="neutral" disabled={busy} onClick={reset}>Hủy thay đổi</Button><Button type="submit" disabled={busy || pending>0}>{busy?"Đang lưu…":pending>0?"Đang kiểm tra ảnh…":"Lưu nội dung public"}</Button></div>

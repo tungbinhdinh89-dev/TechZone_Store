@@ -38,7 +38,7 @@ class Client {
     return payload.data
   }
   async state(){return this.request('/api/store')}
-  async post(action,body={},expected=200){return this.request('/api/store/'+action,body,expected)}
+  async post(action,body={},expected=200){if(action==='checkout'||action==='checkout-buy-now')body={idempotencyKey:randomBytes(24).toString('hex'),...body};return this.request('/api/store/'+action,body,expected)}
   async list(resource,query=''){return this.request('/api/store/list/'+resource+'?'+query)}
 }
 let passed=0

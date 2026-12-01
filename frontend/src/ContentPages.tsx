@@ -1,8 +1,8 @@
 import { Form } from "./fields"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { withQuery, replaceRoute } from "./routing"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
-import ArticleMetadata from "./ArticleMetadata"
 import { parseServiceSearch, serviceSearchRoute } from "./serviceSearch"
 import { Button, Badge } from "@figma/astraui"
 import { InputField, TextareaField } from "./fields"
@@ -26,7 +26,7 @@ import {
 import { useShop } from "./shop-context"
 import { api } from "./service"
 import { money, type Content } from "./data"
-import { Breadcrumb, Empty, go, NavLink, Title } from "./ui"
+import { Breadcrumb, Empty, go, NavLink, NavigationButton, Title } from "./ui"
 
 function PageIntro({
   eyebrow,
@@ -40,20 +40,22 @@ function PageIntro({
   return (
     <div className="content-intro">
       <span className="eyebrow">{eyebrow}</span>
-      <div role="heading" aria-level={1}>
+      <h1>
         {title}
         <span className="heading-dot">.</span>
-      </div>
+      </h1>
       <p>{text}</p>
     </div>
   )
 }
-function News({ id }: { id?: string }) {
+function News({ id, route }: { id?: string; route: string }) {
   const { db, user, setAuth, act, busy } = useShop()
-  const [filter, setFilter] = useState("Tất cả")
-  const [query, setQuery] = useState("")
+  const params = new URLSearchParams(route.split('?')[1])
+  const [filter, setFilter] = useState(params.get('section') ?? "Tất cả")
+  const [query, setQuery] = useState(params.get('q') ?? "")
   const [comment, setComment] = useState("")
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(Number(params.get('page')??1))
+  useEffect(()=>{const p=new URLSearchParams(route.split('?')[1]);setQuery(p.get('q')??'');setFilter(p.get('section')??'Tất cả');setPage(Number(p.get('page')??1))},[route])
   const [commentPage, setCommentPage] = useState(1)
   const remote = useRemoteList<Content>(
     "articles",
@@ -81,11 +83,10 @@ function News({ id }: { id?: string }) {
       <>
         <Breadcrumb name="Tin công nghệ" />
         <article className="article-detail">
-          <ArticleMetadata article={article} />
           <Badge label={article.extra || "Tin công nghệ"} variant="brand" />
-          <div role="heading" aria-level={1}>
+          <h1>
             {article.title}
-          </div>
+          </h1>
           <p className="muted">
             TechZone Editorial ·{" "}
             {new Date(article.createdAt).toLocaleDateString("vi-VN")} ·{" "}
@@ -192,6 +193,7 @@ function News({ id }: { id?: string }) {
               onClick={() => {
                 setFilter(f)
                 setPage(1)
+                go(withQuery(route,{section:f==='Tất cả'?null:f,page:null}))
               }}
             >
               {f}
@@ -204,6 +206,7 @@ function News({ id }: { id?: string }) {
           onChange={(value) => {
             setQuery(value)
             setPage(1)
+            replaceRoute(withQuery(route,{q:value,page:null}))
           }}
           prefix={<Search size={16} />}
           placeholder="Tìm bài viết..."
@@ -212,24 +215,24 @@ function News({ id }: { id?: string }) {
       <div className="news-grid">
         {shown.map((a) => (
           <article key={a.id} className="news-card">
-            <Button
+            <NavigationButton
               variant="subtle"
               className="news-image-button"
-              onClick={() => go(`/news/${a.id}`)}
+              to={`/news/${a.id}`}
             >
-              <img src={a.image} alt={a.title} loading="lazy" />
-            </Button>
+              {a.image && <img src={a.image} alt={a.title} loading="lazy" />}
+            </NavigationButton>
             <div className="news-meta">
               <span>{a.extra}</span>
               <span>{new Date(a.createdAt).toLocaleDateString("vi-VN")}</span>
             </div>
-            <Button
+            <h2><NavigationButton
               variant="subtle"
               className="news-title"
-              onClick={() => go(`/news/${a.id}`)}
+              to={`/news/${a.id}`}
             >
               {a.title}
-            </Button>
+            </NavigationButton></h2>
             <p className="news-excerpt">{a.summary || `${a.body.slice(0,130)}…`}</p>
             <NavLink to={`/news/${a.id}`}>
               Đọc bài viết <ArrowUpRight size={14} />
@@ -239,7 +242,7 @@ function News({ id }: { id?: string }) {
       </div>
       <RemotePager
         pagination={remote.pagination}
-        onPage={setPage}
+        onPage={page=>go(withQuery(route,{page}))}
         loading={remote.loading}
         error={remote.error}
       />
@@ -272,9 +275,9 @@ function About() {
           {published.map((c) => (
             <section className="surface prose" key={c.id}>
               {c.image && <img src={c.image} alt={c.title} style={{maxWidth:'100%',height:'auto'}} />}
-              <div role="heading" aria-level={2} className="text-title">
+              <h2 className="text-title">
                 {c.title}
-              </div>
+              </h2>
               <p>{c.body}</p>
               <p className="muted flex items-center gap-md">
                 <MapPin size={18} />
@@ -304,23 +307,23 @@ function About() {
         ].map(({ icon: Icon, title, text }) => (
           <div className="surface value-card" key={title}>
             <Icon size={30} strokeWidth={1.4} />
-            <div role="heading" aria-level={2} className="text-heading">
+            <h2 className="text-heading">
               {title}
-            </div>
+            </h2>
             <p className="muted">{text}</p>
           </div>
         ))}
       </div>
       <div className="content-cta">
-        <div role="heading" aria-level={2}>
+        <h2>
           Cấu hình tiếp theo của bạn bắt đầu tại đây.
-        </div>
-        <Button
-          onClick={() => go("/products")}
+        </h2>
+        <NavigationButton
+          to={"/products"}
           iconEnd={<ArrowRight size={16} />}
         >
           Khám phá TechZone
-        </Button>
+        </NavigationButton>
       </div>
     </>
   )
@@ -393,9 +396,9 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
               <article className="surface service-card" key={s.id}>
                 <span className="service-number">{String((search.page-1)*6+i+1).padStart(2,"0")}</span>
                 <Settings size={34} strokeWidth={1.2} />
-                <div role="heading" aria-level={2} className="text-title">
+                <h2 className="text-title">
                   {s.title}
-                </div>
+                </h2>
                 <p className="muted">{s.body}</p>
                 <strong>{s.extra}</strong>
                 <NavLink to="/contact">
@@ -408,16 +411,16 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
       {loaded&&remote.pagination.total>0&&<RemotePager pagination={remote.pagination} onPage={page=>go(serviceSearchRoute(pricing,search.query,page))} />}
       <div className="content-cta">
         <div>
-          <div role="heading" aria-level={2}>
+          <h2>
             Máy của bạn cần được chăm sóc?
-          </div>
+          </h2>
           <p className="muted">
             Gửi yêu cầu, chúng tôi sẽ liên hệ để tư vấn và hẹn lịch phù hợp.
           </p>
         </div>
-        <Button onClick={() => go("/contact")}>
+        <NavigationButton to={"/contact"}>
           Liên hệ đặt lịch <ArrowRight size={16} />
-        </Button>
+        </NavigationButton>
       </div>
       {!pricing && (
         <NavLink to="/pricing">
@@ -427,10 +430,12 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
     </>
   )
 }
-function FAQ() {
+function FAQ({route}:{route:string}) {
   const [open, setOpen] = useState<string | null>(null)
-  const [query, setQuery] = useState("")
-  const [page, setPage] = useState(1)
+  const params = new URLSearchParams(route.split('?')[1])
+  const [query, setQuery] = useState(params.get('q')??'')
+  const [page, setPage] = useState(Number(params.get('page')??1))
+  useEffect(()=>{const p=new URLSearchParams(route.split('?')[1]);setQuery(p.get('q')??'');setPage(Number(p.get('page')??1))},[route])
   const remote = useRemoteList<Content>("faqs", { q: query, page })
   const faqs = remote.items
   return (
@@ -448,6 +453,7 @@ function FAQ() {
           onChange={(value) => {
             setQuery(value)
             setPage(1)
+            replaceRoute(withQuery(route,{q:value,page:null}))
           }}
           prefix={<Search size={17} />}
           placeholder="Tìm câu trả lời của bạn..."
@@ -457,20 +463,21 @@ function FAQ() {
             className={`faq-item ${open === f.id ? "open" : ""}`}
             key={f.id}
           >
-            <Button
+            <h2><Button
               variant="subtle"
               aria-expanded={open === f.id}
+              aria-controls={`faq-answer-${f.id}`}
               onClick={() => setOpen(open === f.id ? null : f.id)}
               iconEnd={open === f.id ? <Minus size={19} /> : <Plus size={19} />}
             >
               {f.title}
-            </Button>
-            {open === f.id && <p>{f.body}</p>}
+            </Button></h2>
+            <p id={`faq-answer-${f.id}`} hidden={open !== f.id}>{f.body}</p>
           </section>
         ))}
         <RemotePager
           pagination={remote.pagination}
-          onPage={setPage}
+          onPage={page=>go(withQuery(route,{page}))}
           loading={remote.loading}
           error={remote.error}
         />
@@ -482,9 +489,9 @@ function FAQ() {
         )}
         <div className="content-cta">
           <p>Chưa tìm thấy câu trả lời bạn cần?</p>
-          <Button onClick={() => go("/contact")}>
+          <NavigationButton to={"/contact"}>
             Liên hệ hỗ trợ <ArrowRight size={16} />
-          </Button>
+          </NavigationButton>
         </div>
       </div>
     </>
@@ -508,9 +515,9 @@ function Contact() {
       />
       <div className="contact-layout">
         <section className="contact-info">
-          <div role="heading" aria-level={2} className="text-title">
+          <h2 className="text-title">
             Kết nối với TechZone
-          </div>
+          </h2>
           {[
             {
               icon: MapPin,
@@ -556,9 +563,9 @@ function Contact() {
           {sent ? (
             <div className="empty">
               <CheckCircle size={48} />
-              <div role="heading" aria-level={2} className="text-title">
+              <h2 className="text-title">
                 Đã tiếp nhận lời nhắn của bạn
-              </div>
+              </h2>
               <p className="muted">
                 Yêu cầu đã có trong mục Liên hệ của trang quản trị.
               </p>
@@ -583,9 +590,9 @@ function Contact() {
                 }, "Đã gửi yêu cầu liên hệ.")
               }}
             >
-              <div role="heading" aria-level={2} className="text-heading">
+              <h2 className="text-heading">
                 Gửi lời nhắn cho chúng tôi
-              </div>
+              </h2>
               <InputField name="name"
                 label="Họ và tên"
                 required
@@ -635,35 +642,35 @@ function Policies() {
         text="Các thông tin cần biết khi trải nghiệm TechZone."
       />
       <div className="surface prose policy-content">
-        <div role="heading" aria-level={2} className="text-title">
+        <h2 className="text-title">
           Giao hàng & thanh toán
-        </div>
+        </h2>
         <p>
           TechZone hỗ trợ giao hàng toàn quốc và thanh toán COD. Phí giao hàng
           mặc định {money(db.shipping.fee)}, miễn phí cho giá trị sau giảm giá
           từ {money(db.shipping.freeFrom)}. Phí chính xác hiển thị tại bước
           thanh toán.
         </p>
-        <div role="heading" aria-level={2} className="text-title">
+        <h2 className="text-title">
           Bảo hành & đổi trả
-        </div>
+        </h2>
         <p>
           Sản phẩm được bảo hành theo chính sách của hãng. Hỗ trợ đổi sản phẩm
           lỗi kỹ thuật trong 7 ngày sau khi kiểm tra. Vui lòng giữ hóa đơn, tem
           và số serial. Không áp dụng cho sản phẩm hư hỏng do tác động vật lý,
           vào nước hoặc sửa chữa trái phép.
         </p>
-        <div role="heading" aria-level={2} className="text-title">
+        <h2 className="text-title">
           Hủy đơn hàng
-        </div>
+        </h2>
         <p>
           Vui lòng liên hệ cửa hàng khi cần hủy đơn. Quản trị viên xác nhận hủy
           trước khi giao hàng. Đơn đã giao cho vận chuyển cần liên hệ hỗ trợ.
           Hủy đơn hợp lệ hoàn lại tồn kho đúng một lần.
         </p>
-        <div role="heading" aria-level={2} className="text-title">
+        <h2 className="text-title">
           Quyền riêng tư
-        </div>
+        </h2>
         <p>
           Thông tin tài khoản, đơn hàng và liên hệ được lưu để cung cấp dịch vụ.
           Mật khẩu được băm; phiên đăng nhập được bảo vệ bằng cookie. Liên hệ
@@ -681,12 +688,13 @@ export default function ContentPages({ route }: { route: string }) {
       <News
         key={path}
         id={path.startsWith("/news/") ? path.slice(6) : undefined}
+        route={route}
       />
     )
   else if (path === "/about") content = <About />
   else if (path === "/services") content = <Services key={route} route={route} />
   else if (path === "/pricing") content = <Services key={route} route={route} pricing />
-  else if (path === "/faq") content = <FAQ />
+  else if (path === "/faq") content = <FAQ route={route} />
   else if (path === "/contact") content = <Contact />
   else if (path === "/policies") content = <Policies />
   else
@@ -694,7 +702,7 @@ export default function ContentPages({ route }: { route: string }) {
       <Empty
         title="Trang không tồn tại"
         body="Hãy quay về trang chủ để tiếp tục khám phá TechZone."
-        action={<Button onClick={() => go("/")}>Về trang chủ</Button>}
+        action={<NavigationButton to={"/"}>Về trang chủ</NavigationButton>}
       />
     )
   return <main className="container page content-page">{content}</main>

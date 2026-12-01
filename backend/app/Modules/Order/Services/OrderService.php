@@ -15,25 +15,97 @@ final readonly class OrderService
 {
     public function __construct(private PDO $pdo,private OrderRepository $orders,private CartService $cart,private CatalogService $catalog,private SiteService $site,private UserService $users){}
     public function coupons():array{return array_map(static fn($c)=>['code'=>$c['code'],'basisPoints'=>(int)$c['basis_points'],'maxDiscount'=>$c['max_discount']],$this->orders->coupons());}
-    public function checkout(array $data):string
+    /** Authoritative read-only quote using the same money rules and locks as checkout. */
+    public function quote(array $data):array
+    {
+        $user=$this->users->requireUser();$mode=Input::text($data,'mode',20);
+        if(!in_array($mode,['buy-now','cart'],true))throw new ApiException('Hình thức thanh toán không hợp lệ.');
+        $coupon=strtoupper(Input::text($data,'coupon',40));
+        $selection=$mode==='buy-now'?[['productId'=>(string)Input::id($data['productId']??null),'quantity'=>Input::integer($data['quantity']??null,1,10000)]]:null;
+        $this->pdo->beginTransaction();
+        try{
+            $this->users->requireUser(true);
+            $cart=$selection??$this->cart->lockedItems((int)$user['id']);
+            if(!$cart)throw new ApiException('Giỏ hàng đang trống. Vui lòng chọn sản phẩm.',409,[],'CHECKOUT_CART_EMPTY');
+            $items=$this->catalog->quoteItems($cart);$quote=$this->price($items,$coupon);
+            $this->pdo->commit();return [...$quote,'items'=>$items];
+        }catch(\Throwable $error){$this->pdo->rollBack();throw $error;}
+    }
+    private function price(array $items,string $coupon):array
+    {
+        $subtotal=0;
+        foreach($items as$item){$subtotal+=Money::multiply(Money::minor($item['price']),$item['quantity']);Money::decimal($subtotal);}
+        $discount=0;$matched=$coupon==='';$promotion=null;
+        foreach($this->orders->coupons()as$c)if($c['code']===$coupon){$discount=min(Money::discount($subtotal,(int)$c['basis_points']),Money::minor($c['max_discount']));$matched=true;$promotion=['code'=>$c['code'],'basis_points'=>(int)$c['basis_points'],'max_discount'=>Money::decimal(Money::minor($c['max_discount']))];}
+        if(!$matched)throw new ApiException('Mã ưu đãi đã hết hiệu lực hoặc không hợp lệ. Vui lòng bỏ mã hoặc chọn mã khác.',422,[],'CHECKOUT_COUPON_INVALID');
+        $settings=array_map(static fn($value)=>Money::decimal(Money::minor($value)),$this->site->shipping());$shipping=$subtotal-$discount>=Money::minor($settings['freeFrom'])?0:Money::minor($settings['fee']);
+        $total=$subtotal-$discount+$shipping;Money::decimal($total);
+        $lines=array_map(static fn($item)=>[(string)$item['productId'],(int)$item['quantity'],Money::decimal(Money::minor($item['price']))],$items);
+        usort($lines,static fn($a,$b)=>(int)$a[0]<=>(int)$b[0]);
+        $fingerprint=hash('sha256',json_encode([$lines,$settings,$promotion],JSON_THROW_ON_ERROR));
+        return ['subtotal'=>Money::decimal($subtotal),'discount'=>Money::decimal($discount),'shipping'=>Money::decimal($shipping),'total'=>Money::decimal($total),'coupon'=>$coupon,'shippingSettings'=>$settings,'promotion'=>$promotion,'fingerprint'=>$fingerprint];
+    }
+    public function checkout(array $data,bool $buyNow=false):string
     {
         $user=$this->users->requireUser();$name=Input::text($data,'name',150,2);$phone=preg_replace('/\s+/','',Input::text($data,'phone',30,10));
         if(!preg_match('/^(0|\+84)[0-9]{9,10}$/D',$phone))throw new ApiException('Số điện thoại không hợp lệ.',422,['phone'=>'Số điện thoại không hợp lệ.']);
         $address=Input::text($data,'address',2000,10);$note=Input::text($data,'note',2000);$coupon=strtoupper(Input::text($data,'coupon',40));
+        // Buy Now reserves its own selection without reading or modifying the persisted cart.
+        $selection=$buyNow?[['productId'=>(string)Input::id($data['productId']??null),'quantity'=>Input::integer($data['quantity']??null,1,10000)]]:null;
+        $key=Input::text($data,'idempotencyKey',80,32);
+        if(!preg_match('/^[a-zA-Z0-9_-]{32,80}$/D',$key))throw new ApiException('Mã xác nhận đặt hàng không hợp lệ.',422,['idempotencyKey'=>'Mã xác nhận không hợp lệ.']);
+        $expected=isset($data['expectedTotal'])?Money::decimal(Money::minor($data['expectedTotal'])):null;
+        $expectedQuote=Input::text($data,'expectedQuote',64);
+        if($expectedQuote!==''&&!preg_match('/^[a-f0-9]{64}$/D',$expectedQuote))throw new ApiException('Mã báo giá không hợp lệ.');
+        $expectedPricing=null;
+        if(array_key_exists('expectedPricing',$data)){
+            if(!is_array($data['expectedPricing']))throw new ApiException('Chi tiết báo giá không hợp lệ.');
+            $expectedPricing=[];
+            foreach(['subtotal','shipping','discount']as$field)$expectedPricing[$field]=Money::decimal(Money::minor($data['expectedPricing'][$field]??''));
+        }
+        $cartSelection=null;
+        if(!$buyNow&&array_key_exists('cartItems',$data)){
+            if(!is_array($data['cartItems'])||!array_is_list($data['cartItems'])||count($data['cartItems'])>100)throw new ApiException('Danh sách giỏ hàng không hợp lệ.',422);
+            $cartSelection=[];
+            foreach($data['cartItems']as$item){
+                if(!is_array($item))throw new ApiException('Dòng giỏ hàng không hợp lệ.',422);
+                $id=Input::id($item['productId']??null);
+                if(isset($cartSelection[$id]))throw new ApiException('Sản phẩm bị lặp trong giỏ hàng.',422);
+                $cartSelection[$id]=Input::integer($item['quantity']??null,1,10000);
+            }
+            ksort($cartSelection,SORT_NUMERIC);
+        }
+        // Only accepted fields participate; price is always resolved by the catalog.
+        $normalized=[$buyNow?'buy-now':'cart',$name,$phone,$address,$note,$coupon,$selection,$cartSelection,$expected];
+        // Preserve #88's hash contract for persisted intents without a quote fingerprint.
+        if($expectedQuote!=='')$normalized[]=$expectedQuote;
+        if($expectedPricing!==null)$normalized[]=$expectedPricing;
+        $payload=hash('sha256',json_encode($normalized,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $this->pdo->beginTransaction();
         try{
-            $cart=$this->cart->lockedItems((int)$user['id']);if($cart===[])throw new ApiException('Giỏ hàng đang trống.',409);
-            $items=$this->catalog->reserve($cart);$subtotal=0;
-            foreach($items as$item){$subtotal+=Money::multiply(Money::minor($item['price']),$item['quantity']);Money::decimal($subtotal);}
-            $discount=0;$matched=$coupon==='';
-            foreach($this->orders->coupons()as$c)if($c['code']===$coupon){$discount=min(Money::discount($subtotal,(int)$c['basis_points']),Money::minor($c['max_discount']));$matched=true;}
-            if(!$matched)throw new ApiException('Mã ưu đãi không hợp lệ.');
-            $settings=$this->site->shipping();$shipping=$subtotal-$discount>=Money::minor($settings['freeFrom'])?0:Money::minor($settings['fee']);
-            $total=$subtotal-$discount+$shipping;Money::decimal($total);
-            if(isset($data['expectedTotal'])&&Money::minor($data['expectedTotal'])!==$total)throw new ApiException('Giá hoặc phí giao hàng đã thay đổi. Vui lòng kiểm tra lại giỏ hàng.',409);
+            // Lock/recheck the owner before FK inserts and profile updates: parallel sessions
+            // must not hold shared FK locks while waiting for the same intent's unique key.
+            $this->users->requireUser(true);
+            $intent=$this->orders->claimIntent((int)$user['id'],$key,$payload);
+            if(!hash_equals($intent['payload_hash'],$payload))throw new ApiException('Mã đặt hàng đã dùng với nội dung khác. Vui lòng kiểm tra đơn hàng trước.',409,['idempotencyKey'=>'Không được đổi nội dung khi gửi lại cùng mã đặt hàng.'],'CHECKOUT_INTENT_CONFLICT');
+            if($intent['order_id']!==null){$this->pdo->commit();return (string)$intent['order_id'];}
+            $cart=$selection??$this->cart->lockedItems((int)$user['id']);if($cart===[])throw new ApiException('Giỏ hàng đang trống.',409,[],'CHECKOUT_CART_EMPTY');
+            if($cartSelection!==null){
+                $actual=[];foreach($cart as$item)$actual[(int)$item['productId']]=(int)$item['quantity'];ksort($actual,SORT_NUMERIC);
+                if($actual!==$cartSelection)throw new ApiException('Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại trước khi đặt hàng.',409,[],'CHECKOUT_CART_CHANGED');
+            }
+            $items=$this->catalog->reserve($cart);$quote=$this->price($items,$coupon);
+            $subtotal=Money::minor($quote['subtotal']);$discount=Money::minor($quote['discount']);$shipping=Money::minor($quote['shipping']);$total=Money::minor($quote['total']);
+            if(($expected!==null&&Money::minor($expected)!==$total)||($expectedQuote!==''&&!hash_equals($quote['fingerprint'],$expectedQuote))){
+                $changes=[];
+                foreach(['subtotal'=>'CHECKOUT_PRICE_CHANGED','shipping'=>'CHECKOUT_SHIPPING_CHANGED','discount'=>'CHECKOUT_PROMOTION_CHANGED']as$field=>$code)if($expectedPricing!==null&&$expectedPricing[$field]!==$quote[$field])$changes[]=$code;
+                throw new ApiException('Giá, phí giao hàng hoặc ưu đãi đã thay đổi. Vui lòng xem và xác nhận báo giá mới.',409,[],count($changes)===1?$changes[0]:'CHECKOUT_QUOTE_CHANGED');
+            }
             $number='TZ-'.gmdate('Ymd').'-'.strtoupper(bin2hex(random_bytes(5)));
             $id=$this->orders->create([(int)$user['id'],$number,$name,$phone,$address,$note,Money::decimal($total),Money::decimal($subtotal),Money::decimal($discount),Money::decimal($shipping),$coupon?:null],$items);
-            $this->cart->clear((int)$user['id']);$this->users->profile(['name'=>$name,'phone'=>$phone,'address'=>$address]);
+            if(!$buyNow)$this->cart->clear((int)$user['id']);
+            $this->users->profile(['name'=>$name,'phone'=>$phone,'address'=>$address]);
+            $this->orders->completeIntent((int)$intent['id'],$id);
             $this->pdo->commit();return(string)$id;
         }catch(\Throwable $e){$this->pdo->rollBack();throw $e;}
     }

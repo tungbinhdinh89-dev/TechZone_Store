@@ -20,7 +20,7 @@ export default function PasswordForm({ memberId }: { memberId?: string }) {
     )
     if (saved) { setCurrent(""); setPassword(""); setConfirmation("") }
   }}>
-    <h3>{memberId ? "Đặt lại mật khẩu thành viên" : "Đổi mật khẩu"}</h3>
+    <h2>{memberId ? "Đặt lại mật khẩu thành viên" : "Đổi mật khẩu"}</h2>
     {!memberId && <InputField name="currentPassword" label="Mật khẩu hiện tại" type="password" required value={current} onChange={setCurrent} />}
     <InputField name="password" label="Mật khẩu mới" type="password" required value={password} onChange={setPassword} />
     <InputField name="passwordConfirmation" label="Xác nhận mật khẩu mới" type="password" required value={confirmation} onChange={setConfirmation} />
