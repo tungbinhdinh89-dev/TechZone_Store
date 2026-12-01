@@ -34,3 +34,7 @@ logs/
 /.plugins/
 /.opencode-skills/
 /doc
+
+# Local report sources and backend documentation are not tracked on main.
+/report/
+/backend/README.md
