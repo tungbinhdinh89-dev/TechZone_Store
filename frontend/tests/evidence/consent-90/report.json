@@ -1,0 +1,215 @@
+{
+  "date": "2026-12-01",
+  "sourceCommit": "5d11d530643418a0fd8b769bf4fd3a65160c7fe0",
+  "checks": [
+    {
+      "case": "buy-now: label/Space/Tab, unchecked Enter/requestSubmit, real tab switch + explicit focus refresh200/503; recipient retained",
+      "result": "PASS"
+    },
+    {
+      "case": "buy-now: double submit/busy handler guard emits one POST and one order; cart semantics unchanged",
+      "ordersAdded": 1,
+      "result": "PASS"
+    },
+    {
+      "case": "cart: label/Space/Tab, unchecked Enter/requestSubmit, real tab switch + explicit focus refresh200/503; recipient retained",
+      "result": "PASS"
+    },
+    {
+      "case": "cart: double submit/busy handler guard emits one POST and one order; cart semantics unchanged",
+      "ordersAdded": 1,
+      "result": "PASS"
+    },
+    {
+      "case": "Quote conflict resets visible consent; loading503/retry/price confirmation do not restore old consent; recipient retained",
+      "ordersAdded": 0,
+      "result": "PASS"
+    },
+    {
+      "case": "Quantity/product/cart-mode changes preserve recipient but reset consent; full remount does not inherit consent",
+      "result": "PASS"
+    },
+    {
+      "case": "User change remounts checkout, resets consent and prevents recipient carry-over",
+      "result": "PASS"
+    }
+  ],
+  "states": [
+    {
+      "phase": "buy-now initial",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 0
+    },
+    {
+      "phase": "buy-now label checked",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 0
+    },
+    {
+      "phase": "buy-now unchecked Space",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 0
+    },
+    {
+      "phase": "buy-now checked Space",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 0
+    },
+    {
+      "phase": "buy-now after focus refresh",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 0
+    },
+    {
+      "phase": "buy-now snapshot error, current quote retained",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 0
+    },
+    {
+      "phase": "buy-now busy",
+      "checked": true,
+      "submitEnabled": false,
+      "checkoutRequests": 1
+    },
+    {
+      "phase": "cart initial",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 1
+    },
+    {
+      "phase": "cart label checked",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 1
+    },
+    {
+      "phase": "cart unchecked Space",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 1
+    },
+    {
+      "phase": "cart checked Space",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 1
+    },
+    {
+      "phase": "cart after focus refresh",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 1
+    },
+    {
+      "phase": "cart snapshot error, current quote retained",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 1
+    },
+    {
+      "phase": "cart busy",
+      "checked": true,
+      "submitEnabled": false,
+      "checkoutRequests": 2
+    },
+    {
+      "phase": "new quote loading",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "new quote error",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "new quote waiting confirmation",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "new quote confirmed, terms still required",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "new quote and terms confirmed",
+      "checked": true,
+      "submitEnabled": true,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "changed quantity",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "changed quantity confirmed",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "changed product",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "changed product confirmed",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "changed coupon",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "changed coupon confirmed",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "changed cart mode",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "changed cart mode confirmed",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "full remount",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    },
+    {
+      "phase": "different signed-in user",
+      "checked": false,
+      "submitEnabled": false,
+      "checkoutRequests": 3
+    }
+  ],
+  "pageErrors": [],
+  "browser": "158.0.8127.38"
+}

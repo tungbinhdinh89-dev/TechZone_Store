@@ -31,6 +31,7 @@
     "backend:test-buy-now": "node backend/tests/buy-now-http.mjs",
     "backend:test-checkout": "node backend/tests/checkout-idempotency.mjs",
     "backend:test-requote": "node backend/tests/requote-http.mjs",
+    "backend:test-consent": "node backend/tests/checkout-consent.mjs",
     "backend:test-presentation": "node backend/tests/presentation-http.mjs",
     "backend:test-service-search": "node backend/tests/service-search-http.mjs",
     "backend:test-validation": "node backend/tests/validation-http.mjs",

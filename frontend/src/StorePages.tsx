@@ -7,7 +7,7 @@ import { ValidationError } from "./validation"
 import { checkoutConflicts } from "./checkout-quote"
 import useCheckoutQuote from "./useCheckoutQuote"
 import CheckoutQuoteReview from "./CheckoutQuoteReview"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
 import PasswordForm from "./PasswordForm"
@@ -639,13 +639,26 @@ function Checkout({ route }: { route: string }) {
   const [phone, setPhone] = useState(recovery.intent?.values.phone ?? user?.phone ?? "")
   const [address, setAddress] = useState(recovery.intent?.values.address ?? user?.address ?? "")
   const [note, setNote] = useState(recovery.intent?.values.note ?? "")
-  const [terms, setTerms] = useState(false)
+  const [consentedQuote, setConsentedQuote] = useState<string | null>(null)
   const [intent, setIntent] = useState<CheckoutIntent | null>(recovery.intent)
   const [recovering, setRecovering] = useState(!!recovery.intent && !recovery.intent.orderId)
   const [success, setSuccess] = useState(recovery.intent?.orderId ?? "")
   const [refreshError, setRefreshError] = useState(recovery.intent?.refreshError ?? "")
-  const [coupon, setCoupon] = useState(recovery.intent?.values.coupon ?? new URLSearchParams(route.split("?")[1]).get("coupon") ?? "")
+  const routeCoupon = new URLSearchParams(route.split("?")[1]).get("coupon") ?? ""
+  const [coupon, setCoupon] = useState(recovery.intent?.values.coupon ?? routeCoupon)
+  const [previousRouteCoupon, setPreviousRouteCoupon] = useState(routeCoupon)
+  useEffect(() => {
+    if (previousRouteCoupon !== routeCoupon) {
+      setPreviousRouteCoupon(routeCoupon); setCoupon(routeCoupon); setConsentedQuote(null)
+    }
+  }, [routeCoupon, previousRouteCoupon])
   const pricing = useCheckoutQuote(user?.id, selection, coupon, !selectionError)
+  const consentKey = JSON.stringify([user?.id, selection?.productId ?? 'cart', selection?.quantity, routeCoupon, coupon, pricing.current?.fingerprint])
+  const quoteReady = pricing.ready && previousRouteCoupon === routeCoupon
+  const terms = quoteReady && consentedQuote === consentKey
+  useEffect(() => {
+    if (!quoteReady) setConsentedQuote(null)
+  }, [quoteReady])
   const submitIntent = async (pendingIntent: CheckoutIntent) => {
     try {
       const result = await api.checkout(pendingIntent.values)
@@ -655,6 +668,7 @@ function Checkout({ route }: { route: string }) {
       catch { /* The pending key remains safe to replay after reload. */ }
     } catch (error) {
       if (error instanceof ValidationError && checkoutConflicts.has(error.code)) {
+        setConsentedQuote(null)
         clearCheckoutIntent(pendingIntent.userId); setIntent(null); setRecovering(false)
         // A structured checkout rejection has rolled back; never auto-submit a new price.
         await pricing.reload(true, pendingIntent.quote ?? { total: pendingIntent.values.expectedTotal })
@@ -721,7 +735,7 @@ function Checkout({ route }: { route: string }) {
         className="checkout-layout"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!pricing.ready || !pricing.current) return
+          if (!terms || busy || !pricing.ready || !pricing.current) return
           void act(async () => {
             const pendingIntent: CheckoutIntent = { userId: user.id, quote: pricing.current!, values: {
               name,
@@ -745,11 +759,11 @@ function Checkout({ route }: { route: string }) {
           {pricing.loading && <p role="status">Đang tải báo giá mới nhất…</p>}
           {pricing.error && <section className="surface form-stack" role="alert">
             <h2>Chưa thể xác nhận báo giá</h2><p>{pricing.error}</p>
-            <Button type="button" disabled={pricing.loading} onClick={() => void pricing.reload(true)}>Thử tải lại báo giá</Button>
-            {pricing.code === 'CHECKOUT_COUPON_INVALID' && <Button type="button" onClick={() => setCoupon('')}>Bỏ mã ưu đãi và xem lại giá</Button>}
+            <Button type="button" disabled={pricing.loading} onClick={() => { setConsentedQuote(null); void pricing.reload(true) }}>Thử tải lại báo giá</Button>
+            {pricing.code === 'CHECKOUT_COUPON_INVALID' && <Button type="button" onClick={() => { setConsentedQuote(null); setCoupon('') }}>Bỏ mã ưu đãi và xem lại giá</Button>}
             {['CHECKOUT_STOCK_CHANGED','CHECKOUT_PRODUCT_UNAVAILABLE','CHECKOUT_CART_EMPTY'].includes(pricing.code) && <NavLink to={pricing.code === 'CHECKOUT_PRODUCT_UNAVAILABLE' ? '/products' : selection ? `/product/${selection.productId}` : '/cart'}>Điều chỉnh sản phẩm hoặc số lượng</NavLink>}
           </section>}
-          {pricing.review && pricing.current && !pricing.loading && !pricing.error && <CheckoutQuoteReview current={pricing.current} previous={pricing.previous} confirmed={pricing.confirmed} onConfirm={pricing.confirm} />}
+          {pricing.review && pricing.current && !pricing.loading && !pricing.error && <CheckoutQuoteReview current={pricing.current} previous={pricing.previous} confirmed={pricing.confirmed} onConfirm={() => { setConsentedQuote(null); pricing.confirm() }} />}
           <section className="surface form-stack">
             <h2 className="text-heading">
               01. Thông tin nhận hàng
@@ -830,7 +844,9 @@ function Checkout({ route }: { route: string }) {
           <Summary quote={quote} />
           <Checkbox
             label="Tôi đồng ý với điều khoản mua hàng và chính sách giao hàng."
-            onChange={setTerms}
+            checked={terms}
+            disabled={busy || !quoteReady}
+            onChange={checked => setConsentedQuote(checked && quoteReady ? consentKey : null)}
           />
           <NavLink to="/policies">Xem điều khoản mua hàng</NavLink>
           <Button
@@ -1181,6 +1197,6 @@ export default function StorePages({ route }: { route: string }) {
     return <ProductDetail key={path} id={path.slice(9)} />
   if (path === "/cart") return <Cart />
   if (path === "/checkout")
-    return <Checkout key={`${user?.id ?? "guest"}:${route}`} route={route} />
+    return <Checkout key={user?.id ?? "guest"} route={route} />
   return <Account key={user?.id ?? "guest"} route={route} orderId={path.startsWith("/order/") ? path.slice(7) : undefined} />
 }
