@@ -13,7 +13,10 @@ $token=$argv[2]??'';
 if(!preg_match('/^[a-f0-9]{16}$/D',$token))throw new RuntimeException('Invalid fixture token.');
 $pdo=Database::connect($config);$app=new Application($pdo);
 $prefix='it-'.$token.'-';
-if(($argv[1]??'')==='seo-future'){
+if(($argv[1]??'')==='editorial-migration-replay'){
+    $pdo->exec(file_get_contents(dirname(__DIR__).'/database/migrations/015_editorial_presentation.sql'));
+    echo 'Editorial migration replayed.';
+}elseif(($argv[1]??'')==='seo-future'){
     $query=$pdo->prepare('UPDATE articles SET published_at=? WHERE title=? AND author_id IN (SELECT id FROM users WHERE email=?)');$query->execute(['2099-01-01 00:00:00',$prefix.'future',$prefix.'admin@example.invalid']);echo 'Future fixture ready.';
 }elseif(($argv[1]??'')==='validation-digest'){
     $rows=[];

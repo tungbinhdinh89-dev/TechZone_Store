@@ -22,6 +22,8 @@ export function validateAction(action: string, data: unknown): void {
     case 'admin-presentation-save':{
       const limits:Record<string,number>={'brand-name':100,'brand-logo':255,'setting-phone':30,'setting-email':254,'setting-address':2000,'setting-hours':200,'home-intro':500,'hero-eyebrow':100,'hero-title':200,'hero-description':1000,'hero-image':255,'hero-cta-label':100,'hero-cta-url':500,'about-title':200,'about-intro':1000,'about-image':255}
       for(const kind of ['gpu','monitor'])for(const [field,max]of Object.entries({enabled:1,title:200,description:200,image:255,'image-alt':200,'cta-label':100,'cta-url':500}))limits[`promo-${kind}-${field}`]=max
+      for(const [field,max]of Object.entries({enabled:1,eyebrow:100,title:200,description:1000,'cta-label':100,'cta-url':500}))limits[`build-banner-${field}`]=max
+      for(const slot of [1,2,3])for(const [field,max]of Object.entries({enabled:1,title:200,description:1000}))limits[`about-value-${slot}-${field}`]=max
       for(const key of Object.keys(d)){
         if(!(key in limits)){errors[key]='Trường cấu hình không hợp lệ.';continue}
         text(key,0,limits[key]);if(typeof d[key]==='string'&&/[<>]/.test(d[key]))errors[key]='Chỉ nhập văn bản, không nhập HTML.'
