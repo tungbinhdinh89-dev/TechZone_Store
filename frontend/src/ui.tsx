@@ -126,7 +126,7 @@ export function ProductImage({
   return (
     <span className={`product-visual ${className}`}>
       <Fallback className="product-fallback" strokeWidth={1} />
-      <img
+      {product.image && <img
         src={product.image.replace(
           /^\/images\/([a-z-]+)\.png$/,
 
@@ -137,7 +137,7 @@ export function ProductImage({
         onError={(e) => {
           e.currentTarget.hidden = true
         }}
-      />
+      />}
     </span>
   )
 }

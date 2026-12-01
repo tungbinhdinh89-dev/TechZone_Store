@@ -50,9 +50,10 @@ class Client{
 // Optional tooling is installed outside the application dependencies.
 const {mkdir,writeFile,copyFile,readdir}=await import('node:fs/promises')
 const {spawnSync}=await import('node:child_process')
-await rm(output,{recursive:true,force:true})
+const previous=process.env.W3C_EXTRA_ONLY?JSON.parse(await readFile(join(output,'report.json'),'utf8')):null
+if(!previous)await rm(output,{recursive:true,force:true})
 await mkdir(join(output,'html'),{recursive:true});await mkdir(join(output,'css'),{recursive:true})
-const matrix=[],errors=[],styles=new Set(),externalCss=[]
+const matrix=[...new Map((previous?.matrix||[]).map(row=>[row.name,row])).values()],errors=[],styles=new Set(previous?.styles||[]),externalCss=[]
 const clean=html=>html.replaceAll(token,'0000000000000000').replaceAll(base,'http://example.test').replaceAll(data.password,'REDACTED')
 async function capture(page,name,route,role,state='loaded',kind='react-dom'){
  await page.waitForLoadState('networkidle')
@@ -68,6 +69,7 @@ async function raw(client,path,name,status=200){
  const html=clean(await response.text()),isHtml=(response.headers.get('content-type')||'').includes('text/html')
  const artifact=isHtml?'html/'+name+'.html':name+'.json'
  await writeFile(join(output,artifact),html)
+ const old=matrix.findIndex(row=>row.name===name);if(old>=0)matrix.splice(old,1)
  matrix.push({name,route:clean(path),role:client===admin?'admin':'guest',state:'HTTP '+status,kind:isHtml?'php-response':'json-response (not HTML)',html:artifact})
 }
 const admin=new Client(),member=new Client(),guest=new Client()
@@ -91,6 +93,45 @@ try{
  await raw(guest,'/admin','php-admin-denied',401)
  browser=await chromium.launch({channel:'chrome',headless:true})
  const html=(await readFile(join(root,'frontend/dist/index.html'),'utf8')).replaceAll('/assets/','/admin-assets/')
+ if(process.env.W3C_EXTRA_ONLY){
+   await member.post('cart-add',{productId:data.product.id,quantity:1})
+   await member.post('comment',{articleId:article.id,body:'Bình luận kiểm chuẩn HTML.'})
+   await member.post('checkout-buy-now',{productId:data.product.id,quantity:1,name:'Validation member',phone:'0901234567',address:'123 Test Street',note:'',coupon:''})
+   const context=await browser.newContext(),split=admin.cookie.indexOf('=')
+   await context.addCookies([{name:admin.cookie.slice(0,split),value:admin.cookie.slice(split+1),url:base}])
+   const page=await context.newPage();page.setDefaultTimeout(12000)
+   for(const [section,button,state]of [['comments',/^Chỉnh sửa /,'edit'],['contacts',/^Chỉnh sửa /,'edit'],['users',/^Đặt lại mật khẩu$/,'password-reset'],['orders',/^Chi tiết giao hàng/,'delivery-detail']]){
+     await page.goto(base+'/admin/'+section)
+     await page.waitForLoadState('networkidle')
+     await page.getByRole('button',{name:button}).first().click()
+     const name='admin-'+section+'-'+state
+     const old=matrix.findIndex(row=>row.name===name);if(old>=0)matrix.splice(old,1)
+     await capture(page,name,'/admin/'+section,'admin',state)
+   }
+   await admin.post('admin-product-save',{...data.product,image:'',images:[]})
+   await page.route('**/__w3c*',route=>route.fulfill({contentType:'text/html',body:html}))
+   await page.goto(base+'/__w3c?case=no-image#/product/'+data.product.id)
+   await capture(page,'admin-product-no-image','/product/'+data.product.id,'admin','optional image empty')
+   await page.setViewportSize({width:360,height:900})
+   await page.goto(base+'/__w3c?case=mobile-checkout#/checkout?buyNow='+data.product.id+'&quantity=1')
+   const checkbox=page.getByRole('checkbox')
+   await checkbox.waitFor();await checkbox.focus();await page.keyboard.press('Space');assert.equal(await checkbox.isChecked(),true)
+   await page.keyboard.press('Space');assert.equal(await checkbox.isChecked(),false)
+   assert.equal(await page.getByRole('button',{name:'Xác nhận đặt hàng COD',exact:true}).isDisabled(),true)
+   await capture(page,'admin-mobile-checkout','/checkout?buyNow='+data.product.id+'&quantity=1','admin','mobile 360, checkbox keyboard')
+   await page.screenshot({path:join(output,'checkout-mobile.png'),fullPage:true})
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+   await context.close()
+   const badListener=createServer();badListener.listen(0,'127.0.0.1');await once(badListener,'listening');const badPort=badListener.address().port;await new Promise(r=>badListener.close(r))
+   const bad=spawn(php,['-S','127.0.0.1:'+badPort,'-t',join(root,'backend/public'),join(root,'backend/router.php')],{env:{...env,DB_PORT:'1'},stdio:['ignore','ignore','ignore']})
+   try{
+     for(let i=0;i<50;i++){try{await fetch('http://127.0.0.1:'+badPort+'/not-a-route');break}catch{await new Promise(r=>setTimeout(r,100))}}
+     const response=await fetch('http://127.0.0.1:'+badPort+'/admin'),body=await response.text();assert.equal(response.status,503)
+     await writeFile(join(output,'html','php-database-503.html'),body)
+     const old=matrix.findIndex(row=>row.name==='php-database-503');if(old>=0)matrix.splice(old,1)
+     matrix.push({name:'php-database-503',route:'/admin',role:'guest',state:'actual DB connection failure 503',kind:'php-response',html:'html/php-database-503.html'})
+   }finally{bad.kill();await once(bad,'exit').catch(()=>{})}
+ }else{
  for(const [role,client]of [['guest',guest],['member',member],['admin',admin]]){
    const context=await browser.newContext({viewport:{width:1280,height:900}})
    const split=client.cookie.indexOf('=')
@@ -164,6 +205,7 @@ try{
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    }
    await context.close()
+ }
  }
  await Promise.all(externalCss)
  // All linked local build stylesheets plus the PHP catalog inline CSS in captured HTML.
