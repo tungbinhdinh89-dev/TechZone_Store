@@ -2,6 +2,10 @@
 
 PHP 8.3 thuần/OOP, MVC và PDO MySQL theo [rules](../rules.md) và [spec](../spec.md). Không framework/ORM. Backend phục vụ React qua JSON theo quyết định chuyển tiếp DB-03; catalog PHP server-rendered tiếp tục hoạt động. Xem [schema và ownership](database/README.md).
 
+## Evidence W3C (#85)
+
+Đã thêm `npm run backend:test-w3c` và [báo cáo HTML/CSS có input/log trước–sau](../frontend/tests/evidence/w3c-85/README.md). HTML trong bộ template/trạng thái đã kiểm trả 0 error; vẫn có warning. CSS Tailwind còn 48 error do Nu báo; chưa đủ điều kiện nghiệm thu W3C toàn site hoặc đóng #85. Không lọc lỗi hay tự miễn trừ. Xem report để biết công cụ/checksum, coverage guest/member/admin, cách chạy lại và quyết định CSS còn cần người dùng xác nhận.
+
 ## Mua ngay độc lập với giỏ hàng (#83)
 
 Nút **Mua ngay** mở `#/checkout?buyNow=<productId>&quantity=<quantity>`, không gọi `cart-add`. Lựa chọn được giữ trong URL khi tải lại hoặc đăng nhập; URL không hợp lệ hiển thị lỗi, không chuyển sang thanh toán giỏ cũ. Sản phẩm được tải trực tiếp theo ID, kể cả khi nằm ngoài trang danh sách hiện tại.
