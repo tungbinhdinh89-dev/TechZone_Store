@@ -303,6 +303,20 @@ test('Checkout preserves the committed order ID when snapshot refresh returns 50
   } finally {globalThis.fetch=original}
 })
 
+test('Checkout quote keeps decimal strings, performs no mutation refresh, and exposes structured conflict codes', async () => {
+  const original=globalThis.fetch
+  try {
+    const api=await fresh();globalThis.fetch=async()=>response(state());await api.refresh()
+    const revision=api.snapshot().revision,requests=[]
+    const quote={total:'130000.25',shipping:'30000.00',subtotal:'100000.25',discount:'0.00',fingerprint:'c'.repeat(64),items:[]}
+    globalThis.fetch=async(path,options)=>{requests.push({path,body:JSON.parse(options.body)});return response({result:quote})}
+    assert.equal((await api.checkoutQuote({productId:'42',quantity:1},'')).total,'130000.25')
+    assert.equal(requests.length,1);assert.equal(requests[0].path,'/api/store/checkout-quote');assert.equal(api.snapshot().revision,revision)
+    globalThis.fetch=async()=>({ok:false,status:409,json:async()=>({success:false,message:'Changed',errors:{_form:'Changed'},code:'CHECKOUT_PRICE_CHANGED'})})
+    await assert.rejects(api.checkoutQuote({productId:'42',quantity:1},''),error=>error.code==='CHECKOUT_PRICE_CHANGED')
+  } finally {globalThis.fetch=original}
+})
+
 test("quotes use database coupon settings instead of a built-in promotion", async () => {
   const original = globalThis.fetch
 

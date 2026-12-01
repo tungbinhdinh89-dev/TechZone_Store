@@ -1,10 +1,13 @@
+import type { CheckoutQuote } from './checkout-quote'
 export type CheckoutValues = {
   name: string; phone: string; address: string; note: string; coupon: string
   buyNow?: { productId: string; quantity: number }; expectedTotal?: string
+  expectedQuote?: string
+  expectedPricing?: { subtotal: string; shipping: string; discount: string }
   cartItems?: { productId: string; quantity: number }[]
   idempotencyKey: string
 }
-export type CheckoutIntent = { userId: string; values: CheckoutValues; orderId?: string; refreshError?: string }
+export type CheckoutIntent = { userId: string; values: CheckoutValues; orderId?: string; refreshError?: string; quote?: CheckoutQuote }
 const key = (userId: string) => `techzone.checkout.${userId}`
 
 // Session-only recovery draft, scoped to the signed-in user. Never stores credentials.

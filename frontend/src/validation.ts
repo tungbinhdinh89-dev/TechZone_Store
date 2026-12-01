@@ -1,5 +1,5 @@
 export class ValidationError extends Error {
-  constructor(public action: string, public errors: Record<string,string>, message = "Vui lòng kiểm tra dữ liệu đã nhập.") { super(message) }
+  constructor(public action: string, public errors: Record<string,string>, message = "Vui lòng kiểm tra dữ liệu đã nhập.", public code = "") { super(message) }
 }
 export function validateAction(action: string, data: unknown): void {
   const d = data as Record<string,any>

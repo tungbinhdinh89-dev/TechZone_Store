@@ -1,5 +1,15 @@
 # Backend — Computer Store
 
+## Báo giá checkout và xác nhận lại (#89)
+
+`POST /api/store/checkout-quote` cần auth/CSRF, nhận `mode` (`cart` hoặc `buy-now`), `coupon`, và `productId/quantity` cho Mua ngay. Trả line items/decimal totals, config shipping/promotion áp dụng và fingerprint từ PHP; dùng chung calculator với checkout, không reserve kho hoặc sửa profile/số lượng giỏ. FE lấy quote lúc vào thanh toán và sau conflict, giữ form và lựa chọn.
+
+JSON lỗi có `code`: `CHECKOUT_PRICE_CHANGED`, `CHECKOUT_SHIPPING_CHANGED`, `CHECKOUT_PROMOTION_CHANGED`, `CHECKOUT_QUOTE_CHANGED` (nhiều thành phần/config); `CHECKOUT_COUPON_INVALID`, `CHECKOUT_STOCK_CHANGED`, `CHECKOUT_PRODUCT_UNAVAILABLE`, `CHECKOUT_CART_CHANGED`, `CHECKOUT_CART_EMPTY`, `CHECKOUT_INTENT_CONFLICT`. UI xử lý bằng code, không so chuỗi thông báo. Chưa tải được quote hoặc chưa xác nhận bảng cũ/mới thì chặn submit; có retry/loại coupon/điều chỉnh sản phẩm phù hợp.
+
+Checkout mới gửi `expectedTotal` decimal string, `expectedQuote`, `expectedPricing` (subtotal/shipping/discount đã xem), cùng `idempotencyKey`. Server chỉ dùng expected để phát hiện thay đổi, luôn tính tiền thật từ DB. Sau rejection đã rollback, khách xác nhận quote mới rồi chủ động đặt với key mới. Nếu POST chưa rõ kết quả, giữ key/payload cũ theo #88 và kiểm tra lại; không tự đổi giá rồi gửi đơn. Đơn đã commit replay trước tính quote. Client/draft #88 thiếu các trường quote mới vẫn giữ hash contract cũ, không mất khả năng replay.
+
+Không migration mới; cần014 của #88 đã apply. Triển khai backend và bundle frontend tương ứng; quote không giữ/chốt giá trong thời gian cố định, server có thể từ chối lần nữa nếu admin tiếp tục đổi giá. Chưa triển khai DB/production. Xem [AC, API, evidence và chạy lại](../frontend/tests/evidence/requote-89/README.md), [report theo SHA](../frontend/tests/evidence/requote-89/report.json). Kiểm tra tập trung: build rồi `npm run backend:test-requote` trên DB `_test`, tooling Playwright/Chrome như #88. #90 chưa thuộc phạm vi bản sửa này.
+
 ## Checkout chống tạo trùng (#88)
 
 Hai API POST `checkout` và `checkout-buy-now` bắt buộc có `idempotencyKey` ngẫu nhiên 32–80 ký tự `[a-zA-Z0-9_-]`, cho **một ý định mua**. Gửi lại cùng user/key/payload chuẩn hóa trả ID cũ, kể cả giỏ đã clear; đổi payload/mode với cùng key trả 409. User khác không thể dùng key để đọc đơn của người trước. Key mới cho phép mua lại hợp lệ. Không đổi key theo từng lần bấm hoặc timeout.

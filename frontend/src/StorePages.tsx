@@ -4,6 +4,9 @@ import { withQuery, replaceRoute } from "./routing"
 import { buyNowRoute, readBuyNow } from "./buy-now"
 import { readCheckoutIntent, saveCheckoutIntent, clearCheckoutIntent, type CheckoutIntent } from "./checkout-intent"
 import { ValidationError } from "./validation"
+import { checkoutConflicts } from "./checkout-quote"
+import useCheckoutQuote from "./useCheckoutQuote"
+import CheckoutQuoteReview from "./CheckoutQuoteReview"
 import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
@@ -624,21 +627,25 @@ function Summary({ quote }: { quote: ReturnType<typeof api.quote> }) {
   )
 }
 function Checkout({ route }: { route: string }) {
-  const { db, user, act, busy, setAuth } = useShop()
-  const { selection, error: selectionError } = readBuyNow(route)
-  const direct = useRemoteItem<Product>("products", selection?.productId)
-  const [name, setName] = useState(user?.name ?? "")
-  const [phone, setPhone] = useState(user?.phone ?? "")
-  const [address, setAddress] = useState(user?.address ?? "")
-  const [note, setNote] = useState("")
-  const [terms, setTerms] = useState(false)
+  const { user, act, busy, setAuth } = useShop()
+  const requested = readBuyNow(route)
   const [recovery] = useState(() => {
     try { return { intent: user ? readCheckoutIntent(user.id) : null, error: "" } }
     catch { return { intent: null, error: "Không đọc được thông tin đặt hàng đang chờ. Vui lòng liên hệ cửa hàng kiểm tra trước khi mua lại." } }
   })
+  const selection = recovery.intent ? recovery.intent.values.buyNow ?? null : requested.selection
+  const selectionError = recovery.intent ? '' : requested.error
+  const [name, setName] = useState(recovery.intent?.values.name ?? user?.name ?? "")
+  const [phone, setPhone] = useState(recovery.intent?.values.phone ?? user?.phone ?? "")
+  const [address, setAddress] = useState(recovery.intent?.values.address ?? user?.address ?? "")
+  const [note, setNote] = useState(recovery.intent?.values.note ?? "")
+  const [terms, setTerms] = useState(false)
   const [intent, setIntent] = useState<CheckoutIntent | null>(recovery.intent)
+  const [recovering, setRecovering] = useState(!!recovery.intent && !recovery.intent.orderId)
   const [success, setSuccess] = useState(recovery.intent?.orderId ?? "")
   const [refreshError, setRefreshError] = useState(recovery.intent?.refreshError ?? "")
+  const [coupon, setCoupon] = useState(recovery.intent?.values.coupon ?? new URLSearchParams(route.split("?")[1]).get("coupon") ?? "")
+  const pricing = useCheckoutQuote(user?.id, selection, coupon, !selectionError)
   const submitIntent = async (pendingIntent: CheckoutIntent) => {
     try {
       const result = await api.checkout(pendingIntent.values)
@@ -647,17 +654,21 @@ function Checkout({ route }: { route: string }) {
       try { saveCheckoutIntent({ ...pendingIntent, orderId: result.id, refreshError: result.refreshError }) }
       catch { /* The pending key remains safe to replay after reload. */ }
     } catch (error) {
+      if (error instanceof ValidationError && checkoutConflicts.has(error.code)) {
+        clearCheckoutIntent(pendingIntent.userId); setIntent(null); setRecovering(false)
+        // A structured checkout rejection has rolled back; never auto-submit a new price.
+        await pricing.reload(true, pendingIntent.quote ?? { total: pendingIntent.values.expectedTotal })
+        return
+      }
       // Validation/price/stock rejection rolled back. Unknown transport/server results keep the exact intent.
       if (error instanceof ValidationError && !error.errors.idempotencyKey) {
-        clearCheckoutIntent(pendingIntent.userId); setIntent(null)
-      }
+        clearCheckoutIntent(pendingIntent.userId); setIntent(null); setRecovering(false)
+      } else setRecovering(true)
       throw error
     }
   }
-  const coupon = new URLSearchParams(route.split("?")[1]).get("coupon") ?? ""
-  const items = selection ? [selection] : api.cart(db)
-  const checkoutDb = selection && direct.item ? { ...db, products: [...db.products.filter(p => p.id !== direct.item!.id), direct.item] } : db
-  const quote = api.quote(coupon, checkoutDb, items)
+  const items = pricing.current?.items.map(item => ({ productId: String(item.productId), quantity: item.quantity })) ?? []
+  const quote = { subtotal: Number(pricing.current?.subtotal ?? 0), discount: Number(pricing.current?.discount ?? 0), shipping: Number(pricing.current?.shipping ?? 0), total: Number(pricing.current?.total ?? 0) }
   if (success)
     return (
       <main className="container page">
@@ -682,9 +693,9 @@ function Checkout({ route }: { route: string }) {
       </main>
     )
   if (recovery.error) return <main className="container page"><p role="alert">{recovery.error}</p><NavLink to="/account?tab=orders">Kiểm tra đơn hàng của tôi</NavLink></main>
-  if (intent && user) return <main className="container page"><section className="surface form-stack"><h1>Kiểm tra kết quả đặt hàng</h1><p role="alert">Chưa xác nhận được phản hồi đặt hàng trước. Thử lại bên dưới sẽ dùng cùng mã và nội dung; hệ thống chỉ lưu một đơn.</p><p>Người nhận: {intent.values.name}. {intent.values.buyNow ? `Mua ngay — số lượng ${intent.values.buyNow.quantity}` : 'Thanh toán giỏ hàng đã gửi.'}</p><Button disabled={busy} onClick={() => void act(() => submitIntent(intent))}>{busy ? 'Đang kiểm tra...' : 'Thử lại cùng đơn hàng'}</Button><NavLink to="/account?tab=orders">Đơn hàng của tôi</NavLink></section></main>
-  if (selectionError || (selection && (direct.error || !direct.item || selection.quantity > direct.item.stock)))
-    return <main className="container page"><Empty title={selectionError || direct.error || (!direct.item ? "Đang tải sản phẩm…" : "Số lượng Mua ngay vượt quá tồn kho.")} body="Giỏ hàng hiện tại của bạn được giữ nguyên." action={<NavLink to={selection ? `/product/${selection.productId}` : '/products'}>Chọn lại sản phẩm</NavLink>} /></main>
+  if (intent && user && recovering) return <main className="container page"><section className="surface form-stack"><h1>Kiểm tra kết quả đặt hàng</h1><p role="alert">Chưa xác nhận được phản hồi đặt hàng trước. Thử lại bên dưới sẽ dùng cùng mã và nội dung; hệ thống chỉ lưu một đơn.</p><p>Người nhận: {intent.values.name}. {intent.values.buyNow ? `Mua ngay — số lượng ${intent.values.buyNow.quantity}` : 'Thanh toán giỏ hàng đã gửi.'}</p><Button disabled={busy} onClick={() => void act(() => submitIntent(intent))}>{busy ? 'Đang kiểm tra...' : 'Thử lại cùng đơn hàng'}</Button><NavLink to="/account?tab=orders">Đơn hàng của tôi</NavLink></section></main>
+  if (selectionError)
+    return <main className="container page"><Empty title={selectionError} body="Giỏ hàng hiện tại của bạn được giữ nguyên." action={<NavLink to="/products">Chọn lại sản phẩm</NavLink>} /></main>
   if (!user)
     return (
       <main className="container page">
@@ -700,16 +711,6 @@ function Checkout({ route }: { route: string }) {
         />
       </main>
     )
-  if (!items.length)
-    return (
-      <main className="container page">
-        <Empty
-          title="Giỏ hàng đang trống"
-          body="Hãy chọn sản phẩm trước khi thanh toán."
-          action={<NavigationButton to={"/products"}>Mua sắm ngay</NavigationButton>}
-        />
-      </main>
-    )
   return (
     <main className="container page">
       <Breadcrumb name="Thanh toán" />
@@ -720,15 +721,18 @@ function Checkout({ route }: { route: string }) {
         className="checkout-layout"
         onSubmit={(e) => {
           e.preventDefault()
+          if (!pricing.ready || !pricing.current) return
           void act(async () => {
-            const pendingIntent: CheckoutIntent = { userId: user.id, values: {
+            const pendingIntent: CheckoutIntent = { userId: user.id, quote: pricing.current!, values: {
               name,
               phone,
               address,
               note,
               coupon,
               ...(selection ? { buyNow: selection } : { cartItems: items }),
-              expectedTotal: quote.total.toFixed(2),
+              expectedTotal: pricing.current!.total,
+              expectedQuote: pricing.current!.fingerprint,
+              expectedPricing: { subtotal: pricing.current!.subtotal, shipping: pricing.current!.shipping, discount: pricing.current!.discount },
               idempotencyKey: crypto.randomUUID(),
             } }
             saveCheckoutIntent(pendingIntent)
@@ -738,6 +742,14 @@ function Checkout({ route }: { route: string }) {
         }}
       >
         <div className="form-stack">
+          {pricing.loading && <p role="status">Đang tải báo giá mới nhất…</p>}
+          {pricing.error && <section className="surface form-stack" role="alert">
+            <h2>Chưa thể xác nhận báo giá</h2><p>{pricing.error}</p>
+            <Button type="button" disabled={pricing.loading} onClick={() => void pricing.reload(true)}>Thử tải lại báo giá</Button>
+            {pricing.code === 'CHECKOUT_COUPON_INVALID' && <Button type="button" onClick={() => setCoupon('')}>Bỏ mã ưu đãi và xem lại giá</Button>}
+            {['CHECKOUT_STOCK_CHANGED','CHECKOUT_PRODUCT_UNAVAILABLE','CHECKOUT_CART_EMPTY'].includes(pricing.code) && <NavLink to={pricing.code === 'CHECKOUT_PRODUCT_UNAVAILABLE' ? '/products' : selection ? `/product/${selection.productId}` : '/cart'}>Điều chỉnh sản phẩm hoặc số lượng</NavLink>}
+          </section>}
+          {pricing.review && pricing.current && !pricing.loading && !pricing.error && <CheckoutQuoteReview current={pricing.current} previous={pricing.previous} confirmed={pricing.confirmed} onConfirm={pricing.confirm} />}
           <section className="surface form-stack">
             <h2 className="text-heading">
               01. Thông tin nhận hàng
@@ -801,16 +813,15 @@ function Checkout({ route }: { route: string }) {
             Đơn hàng của bạn
           </h2>
           <div className="checkout-items">
-            {items.map((item) => {
-              const p = checkoutDb.products.find((p) => p.id === item.productId)!
+            {(pricing.current?.items ?? []).map((item) => {
               return (
-                <div key={p.id}>
-                  <ProductImage product={p} />
+                <div key={item.productId}>
+                  <img src={item.image} alt={item.name} width="64" height="64" />
                   <span>
-                    {p.name}
+                    {item.name}
                     <small>SL: {item.quantity}</small>
                   </span>
-                  <strong>{money(p.price * item.quantity)}</strong>
+                  <strong>{money(Number(item.price) * item.quantity)}</strong>
                 </div>
               )
             })}
@@ -825,7 +836,7 @@ function Checkout({ route }: { route: string }) {
           <Button
             type="submit"
             className="w-full"
-            disabled={busy || !terms}
+            disabled={busy || !terms || !pricing.ready}
             iconEnd={<ArrowRight size={16} />}
           >
             {busy ? "Đang đặt hàng..." : "Xác nhận đặt hàng COD"}

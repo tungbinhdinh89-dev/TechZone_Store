@@ -13,13 +13,14 @@ final readonly class Response
     ) {
     }
 
-    public static function json(mixed $data, int $status = 200, string $message = '', array $errors = []): self
+    public static function json(mixed $data, int $status = 200, string $message = '', array $errors = [], string $code = ''): self
     {
         return new self(json_encode([
             'success' => $status < 400,
             'data' => $data,
             'message' => $message,
             'errors' => $errors,
+            'code' => $code,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), $status, [
             'Content-Type' => 'application/json; charset=utf-8',
             'Cache-Control' => 'no-store',
