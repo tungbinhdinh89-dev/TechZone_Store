@@ -12,7 +12,7 @@ final readonly class SiteService
     public function presentation():array
     {
         $defaults=array_fill_keys(array_keys(PresentationFields::LIMITS),'');
-        $defaults['promo-gpu-enabled']=$defaults['promo-monitor-enabled']='0';
+        foreach(array_keys($defaults)as$key)if(str_ends_with($key,'-enabled'))$defaults[$key]='0';
         return array_replace($defaults,array_intersect_key($this->site->values(),PresentationFields::LIMITS));
     }
     public function savePresentation(array $data):void

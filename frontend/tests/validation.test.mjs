@@ -50,3 +50,15 @@ test('Promotion fields validate independently, including visibility, image/alt a
    assert.doesNotThrow(()=>validateAction('admin-presentation-save',{...valid,[prefix+'enabled']:'0',[prefix+'image']:'',[prefix+'cta-url']:''}))
  }
 })
+
+test('Editorial banner and About values reject unsafe or oversized content and permit intentional hiding',()=>{
+  const banner={'build-banner-enabled':'1','build-banner-eyebrow':'Tư vấn','build-banner-title':'PC cho bạn','build-banner-description':'Nội dung doanh nghiệp','build-banner-cta-label':'Liên hệ','build-banner-cta-url':'/contact'}
+  assert.doesNotThrow(()=>validateAction('admin-presentation-save',banner))
+  for(const change of [{'build-banner-enabled':true},{'build-banner-enabled':'2'},{'build-banner-title':'x'.repeat(201)},{'build-banner-description':'x'.repeat(1001)},{'build-banner-cta-url':'https://evil.invalid'},{'build-banner-cta-label':'<script>bad</script>'}])assert.throws(()=>validateAction('admin-presentation-save',{...banner,...change}),ValidationError)
+  for(const slot of [1,2,3]){
+    const prefix=`about-value-${slot}-`,value={[prefix+'enabled']:'1',[prefix+'title']:'Giá trị doanh nghiệp',[prefix+'description']:'Cam kết có thể biên tập'}
+    assert.doesNotThrow(()=>validateAction('admin-presentation-save',value))
+    for(const change of [{[prefix+'enabled']:false},{[prefix+'title']:'x'.repeat(201)},{[prefix+'description']:'<img src=x onerror=alert(1)>'}])assert.throws(()=>validateAction('admin-presentation-save',{...value,...change}),ValidationError)
+    assert.doesNotThrow(()=>validateAction('admin-presentation-save',{...value,[prefix+'enabled']:'0',[prefix+'title']:'',[prefix+'description']:''}))
+  }
+})

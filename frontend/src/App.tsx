@@ -495,26 +495,22 @@ function Home() {
           Hỗ trợ trả góp tại cửa hàng
         </p>
       </section>
-      <section className="build-banner">
+      {presentation['build-banner-enabled'] === '1' && <section className="build-banner" aria-label="Tư vấn cấu hình">
         <span className="build-icon">
           <Cpu size={40} strokeWidth={1.25} />
         </span>
         <div>
-          <span className="eyebrow">CẤU HÌNH CỦA BẠN. DẤU ẤN CỦA BẠN.</span>
-          <h2>
-            Một chiếc PC. Vô vàn khả năng.
-          </h2>
-          <p>
-            Để TechZone giúp bạn chọn cấu hình phù hợp với đam mê và ngân sách.
-          </p>
+          {presentation['build-banner-eyebrow'] && <span className="eyebrow">{presentation['build-banner-eyebrow']}</span>}
+          {presentation['build-banner-title'] && <h2>{presentation['build-banner-title']}</h2>}
+          {presentation['build-banner-description'] && <p>{presentation['build-banner-description']}</p>}
         </div>
-        <NavigationButton
-          to={"/contact"}
+        {presentation['build-banner-cta-url'] && presentation['build-banner-cta-label'] && <NavigationButton
+          to={presentation['build-banner-cta-url']}
           iconEnd={<ArrowUpRight size={16} />}
         >
-          Tư vấn cấu hình miễn phí
-        </NavigationButton>
-      </section>
+          {presentation['build-banner-cta-label']}
+        </NavigationButton>}
+      </section>}
       <section className="featured-section">
         <Title level={2}
           sub="Được yêu thích bởi cộng đồng TechZone"

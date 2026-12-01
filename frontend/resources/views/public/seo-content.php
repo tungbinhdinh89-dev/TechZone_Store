@@ -30,6 +30,18 @@
 <span>Trang <?= $e((string)$pagination['page']) ?> / <?= $e((string)$pagination['totalPages']) ?></span>
 <?php if($pagination['page']<$pagination['totalPages']): ?><a rel="next" href="<?= $e($pageUrl($pagination['page']+1)) ?>">Trang sau</a><?php endif; ?></nav><?php endif; ?>
 <?php if($mode==='error'): ?><p><a href="/">Về trang chủ</a></p><?php endif; ?>
+<?php if($mode==='home'&&$presentation['build-banner-enabled']==='1'): ?>
+<section class="build-banner" aria-label="Tư vấn cấu hình">
+<?php if($presentation['build-banner-eyebrow']): ?><p><?= $e($presentation['build-banner-eyebrow']) ?></p><?php endif; ?>
+<?php if($presentation['build-banner-title']): ?><h2><?= $e($presentation['build-banner-title']) ?></h2><?php endif; ?>
+<?php if($presentation['build-banner-description']): ?><p><?= $e($presentation['build-banner-description']) ?></p><?php endif; ?>
+<?php if($presentation['build-banner-cta-label']&&$presentation['build-banner-cta-url']): ?><a href="<?= $e($presentation['build-banner-cta-url']) ?>"><?= $e($presentation['build-banner-cta-label']) ?></a><?php endif; ?>
+</section><?php endif; ?>
+<?php if($pagePath==='/about'&&$mode!=='error'): foreach([1,2,3]as$slot): $key='about-value-'.$slot.'-';if($presentation[$key.'enabled']!=='1'||(!$presentation[$key.'title']&&!$presentation[$key.'description']))continue; ?>
+<div class="value-card">
+<?php if($presentation[$key.'title']): ?><h2><?= $e($presentation[$key.'title']) ?></h2><?php endif; ?>
+<?php if($presentation[$key.'description']): ?><p><?= $e($presentation[$key.'description']) ?></p><?php endif; ?>
+</div><?php endforeach; endif; ?>
 <?php if($pagePath==='/policies'&&$mode!=='error'): ?>
 <section><h2>Giao hàng &amp; thanh toán</h2><p>Giao hàng toàn quốc, thanh toán COD. Phí giao hàng mặc định <?= $e(number_format((float)$shipping['fee'],0,',','.')) ?> ₫, miễn phí cho giá trị sau giảm giá từ <?= $e(number_format((float)$shipping['freeFrom'],0,',','.')) ?> ₫. Phí chính xác hiển thị tại bước thanh toán.</p></section>
 <section><h2>Bảo hành &amp; đổi trả</h2><p>Sản phẩm được bảo hành theo chính sách của hãng. Hỗ trợ đổi sản phẩm lỗi kỹ thuật trong 7 ngày sau khi kiểm tra. Vui lòng giữ hóa đơn, tem và số serial. Không áp dụng cho sản phẩm hư hỏng do tác động vật lý, vào nước hoặc sửa chữa trái phép.</p></section>

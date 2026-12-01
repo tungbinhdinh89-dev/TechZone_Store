@@ -257,6 +257,11 @@ function News({ id, route }: { id?: string; route: string }) {
 }
 function About() {
   const { db } = useShop()
+  const presentation = db.presentation ?? {}
+  const values = [ShieldCheck, Headphones, Settings].map((Icon,index) => {
+    const prefix = `about-value-${index + 1}-`
+    return { Icon, id: index + 1, enabled: presentation[prefix+'enabled'] === '1', title: presentation[prefix+'title'], text: presentation[prefix+'description'] }
+  }).filter(value => value.enabled && (value.title || value.text))
   const published = db.content.company.filter((c) => c.status === "published")
   return (
     <>
@@ -287,33 +292,15 @@ function About() {
           ))}
         </div>
       </div>
-      <div className="values-grid">
-        {[
-          {
-            icon: ShieldCheck,
-            title: "Chính hãng & minh bạch",
-            text: "Nguồn gốc rõ ràng, giá bán công khai và bảo hành đúng cam kết.",
-          },
-          {
-            icon: Headphones,
-            title: "Tư vấn từ đam mê",
-            text: "Lắng nghe nhu cầu, đề xuất giải pháp phù hợp thay vì bán thứ đắt nhất.",
-          },
-          {
-            icon: Settings,
-            title: "Chăm chút từng chi tiết",
-            text: "Từ chọn linh kiện, lắp ráp, kiểm thử đến hỗ trợ sau bán hàng.",
-          },
-        ].map(({ icon: Icon, title, text }) => (
-          <div className="surface value-card" key={title}>
+      {values.length > 0 && <div className="values-grid">
+        {values.map(({ Icon, id, title, text }) => (
+          <div className="surface value-card" key={id}>
             <Icon size={30} strokeWidth={1.4} />
-            <h2 className="text-heading">
-              {title}
-            </h2>
-            <p className="muted">{text}</p>
+            {title && <h2 className="text-heading">{title}</h2>}
+            {text && <p className="muted">{text}</p>}
           </div>
         ))}
-      </div>
+      </div>}
       <div className="content-cta">
         <h2>
           Cấu hình tiếp theo của bạn bắt đầu tại đây.
