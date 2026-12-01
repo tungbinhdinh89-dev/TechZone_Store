@@ -272,18 +272,35 @@ test('Buy Now quotes and submits only its selection, preserving the existing car
     const buyNow = { productId: '42', quantity: 2 }
     assert.equal(api.quote('', api.snapshot(), [buyNow]).total, 230000)
     assert.equal(api.quote().total, 330000)
-    assert.equal(await api.checkout({ name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '', buyNow }), '99')
+    assert.equal((await api.checkout({ idempotencyKey: 'a'.repeat(32), name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '', buyNow })).id, '99')
     assert.equal(writes.length, 1)
     assert.equal(writes[0].path, '/api/store/checkout-buy-now')
     assert.equal(writes[0].body.quantity, 2)
     assert.equal(writes[0].body.expectedTotal, '230000.00')
     assert.deepEqual(api.cart(), wire.carts.guest)
-    await assert.rejects(api.checkout({ name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '', buyNow: { productId: '42', quantity: 0 } }))
+    await assert.rejects(api.checkout({ idempotencyKey: 'a'.repeat(32), name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '', buyNow: { productId: '42', quantity: 0 } }))
     assert.equal(writes.length, 1, 'Invalid quantity must never reach PHP')
-    await api.checkout({ name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '' })
+    await api.checkout({ idempotencyKey: 'a'.repeat(32), name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '' })
     assert.equal(writes[1].path, '/api/store/checkout')
     assert.equal(writes[1].body.expectedTotal, '330000.00')
   } finally { globalThis.fetch = original }
+})
+
+test('Checkout preserves the committed order ID when snapshot refresh returns 503; retry preserves the supplied key', async () => {
+  const original=globalThis.fetch
+  try {
+    const api=await fresh();globalThis.fetch=async()=>response(state());await api.refresh()
+    const writes=[]
+    globalThis.fetch=async(path,options)=>{
+      if(options?.method==='POST'){writes.push(JSON.parse(options.body));return response({result:'88',csrfToken:'csrf-two'})}
+      return response(null,503,'Snapshot unavailable')
+    }
+    const values={idempotencyKey:'b'.repeat(32),name:'Test Member',phone:'0901234567',address:'123 Test Street',note:'',coupon:'',buyNow:{productId:'42',quantity:2},expectedTotal:'230000.00'}
+    const result=await api.checkout(values)
+    assert.equal(result.id,'88');assert.ok(result.refreshError);assert.equal(writes.length,1)
+    await assert.rejects(api.refresh());assert.equal(writes.length,1,'Reloading data never posts another order')
+    await api.checkout(values);assert.equal(writes[0].idempotencyKey,writes[1].idempotencyKey)
+  } finally {globalThis.fetch=original}
 })
 
 test("quotes use database coupon settings instead of a built-in promotion", async () => {

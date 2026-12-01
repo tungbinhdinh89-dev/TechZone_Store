@@ -1,5 +1,17 @@
 # Backend — Computer Store
 
+## Checkout chống tạo trùng (#88)
+
+Hai API POST `checkout` và `checkout-buy-now` bắt buộc có `idempotencyKey` ngẫu nhiên 32–80 ký tự `[a-zA-Z0-9_-]`, cho **một ý định mua**. Gửi lại cùng user/key/payload chuẩn hóa trả ID cũ, kể cả giỏ đã clear; đổi payload/mode với cùng key trả 409. User khác không thể dùng key để đọc đơn của người trước. Key mới cho phép mua lại hợp lệ. Không đổi key theo từng lần bấm hoặc timeout.
+
+**Nâng cấp:** apply `014_checkout_intents.sql` bằng `scripts/update.ps1`/`update.sh` hoặc `npm run backend:migrate` trước khi dùng backend/frontend mới, trên đúng DB cấu hình `.env`. Không sửa migration đã apply. Client cũ thiếu key nhận 422 và cần tải bundle mới. Migration chỉ được thử trên `_test` trong PR; chưa apply DB thật. Không xóa bản ghi intent theo TTL vì sẽ mất khả năng replay lịch sử.
+
+Khóa unique user/key và transaction lưu đơn/items/inventory/cart/profile/intent nguyên tử; khóa owner và kiểm quyền lại trước FK insert để tránh vòng chờ giữa các phiên checkout đồng thời. Buy Now không đọc/sửa giỏ. Checkout giỏ nhận `cartItems` đã chốt từ FE, kiểm tra với giỏ bị khóa; client có key nhưng không gửi danh sách giữ nghĩa checkout giỏ hiện tại ở lần đầu. Giá/phí vẫn tính ở server. Payload được chuẩn hóa từ các trường được chấp nhận, không dùng giá tùy ý của client.
+
+FE giữ ID POST thành công dù refresh snapshot503; nút thử tải lại chỉ tải dữ liệu. Nếu chưa biết kết quả POST, sessionStorage lưu draft/key theo user và replay nguyên nội dung sau reload; không mở form tạo ý định mới trong lúc chờ. Chọn “Tiếp tục mua sắm — bắt đầu đơn mới” để kết thúc draft và cho lần mua mới. Draft chỉ trong phiên tab, gồm thông tin nhận hàng, không có password/token phiên. Đóng tab/xóa storage có thể mất khả năng khôi phục draft; kiểm tra lịch sử đơn trước khi mua lại. Không dùng localStorage.
+
+Kiểm tra: `npm run backend:test-db`, build rồi `npm run backend:test-checkout` (DB riêng `_test`, Playwright/Chrome; đặt `CHECKOUT_BROWSER_ROOT`/`PHP_BINARY` nếu cần). Xem [đối chiếu AC và hướng dẫn chạy lại](../frontend/tests/evidence/checkout-88/README.md), [report theo SHA](../frontend/tests/evidence/checkout-88/report.json) và ảnh trong cùng thư mục. #89/#90 chưa thuộc bản sửa này.
+
 ## SEO public (#87)
 
 Các trang public được PHP render metadata và nội dung chính trước JavaScript; React tiếp quản giao diện hiện có sau khi tải bundle. URL sạch `/products/{slug}`, `/services`, `/news/{id}`… mở trực tiếp và reload được; điều hướng SPA dùng href thật và History API, vẫn nhận liên kết hash cũ. `/product/{id}` trực tiếp chuyển 301 sang slug. Bài viết giữ metadata CMS riêng. Xem [ma trận URL, AC và evidence](../frontend/tests/evidence/seo-87/README.md), [report theo SHA](../frontend/tests/evidence/seo-87/report.json).

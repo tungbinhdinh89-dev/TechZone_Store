@@ -32,10 +32,10 @@ function rejects(PDO $pdo, string $sql, array $values, int $driverCode): void
     throw new RuntimeException('Database accepted invalid data.');
 }
 
-test('All 21 application/support tables exist; re-running migrations is a no-op', static function () use ($pdo, $migrator): void {
+test('All 22 application/support tables exist; re-running migrations is a no-op', static function () use ($pdo, $migrator): void {
     $count = $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'schema_migrations'")->fetchColumn();
-    check((int) $count === 21, 'Expected 21 application/support tables.');
+    check((int) $count === 22, 'Expected 22 application/support tables.');
     check($migrator->run() === [], 'Migrations are not idempotent.');
 });
 $seed = require dirname(__DIR__) . '/database/seeders/catalog.php';

@@ -76,7 +76,14 @@ if(($argv[1]??'')==='seo-future'){
 }elseif(in_array($argv[1]??'',['avatar-fail-on','avatar-fail-off'],true)){
     $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
     if ($argv[1]==='avatar-fail-on') $pdo->exec("CREATE TRIGGER avatar_fail_$token BEFORE UPDATE ON users FOR EACH ROW BEGIN IF NEW.email = '{$prefix}member@example.invalid' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Avatar test write failure'; END IF; END");
+}elseif(in_array($argv[1]??'',['checkout-fail-on','checkout-fail-off'],true)){
+    $pdo->exec('DROP TRIGGER IF EXISTS checkout_fail_'.$token);
+    if($argv[1]==='checkout-fail-on')$pdo->exec("CREATE TRIGGER checkout_fail_$token BEFORE UPDATE ON checkout_intents FOR EACH ROW BEGIN IF NEW.user_id IN (SELECT id FROM users WHERE email LIKE '{$prefix}%@example.invalid') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Checkout fixture failure'; END IF; END");
+}elseif(($argv[1]??'')==='checkout-state'){
+    $query=$pdo->prepare('SELECT COUNT(*) FROM checkout_intents WHERE user_id IN (SELECT id FROM users WHERE email LIKE ?)');$query->execute([$prefix.'%@example.invalid']);
+    echo json_encode(['intents'=>(int)$query->fetchColumn()]);
 }elseif(($argv[1]??'')==='cleanup'){
+    $pdo->exec('DROP TRIGGER IF EXISTS checkout_fail_'.$token);
     $pdo->exec('DROP TRIGGER IF EXISTS presentation_fail_'.$token);
     $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);
     $q=$pdo->prepare('SELECT id FROM users WHERE email LIKE ?');$q->execute([$prefix.'%@example.invalid']);$ids=$q->fetchAll(PDO::FETCH_COLUMN);
@@ -85,6 +92,7 @@ if(($argv[1]??'')==='seo-future'){
         $avatars=$pdo->prepare('SELECT avatar_path FROM users WHERE id IN ('.$marks.')');$avatars->execute($ids);
         foreach($avatars->fetchAll(PDO::FETCH_COLUMN) as $path) \App\Support\Uploader::deleteAvatar($path ?: null);
         $pdo->prepare('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE user_id IN ('.$marks.'))')->execute($ids);
+        $pdo->prepare('DELETE FROM checkout_intents WHERE user_id IN ('.$marks.')')->execute($ids);
         $pdo->prepare('DELETE FROM orders WHERE user_id IN ('.$marks.')')->execute($ids);
         $pdo->prepare('DELETE FROM cart_items WHERE cart_id IN (SELECT id FROM carts WHERE user_id IN ('.$marks.'))')->execute($ids);
         $pdo->prepare('DELETE FROM carts WHERE user_id IN ('.$marks.')')->execute($ids);

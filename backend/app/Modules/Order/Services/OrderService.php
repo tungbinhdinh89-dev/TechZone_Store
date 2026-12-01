@@ -22,9 +22,36 @@ final readonly class OrderService
         $address=Input::text($data,'address',2000,10);$note=Input::text($data,'note',2000);$coupon=strtoupper(Input::text($data,'coupon',40));
         // Buy Now reserves its own selection without reading or modifying the persisted cart.
         $selection=$buyNow?[['productId'=>(string)Input::id($data['productId']??null),'quantity'=>Input::integer($data['quantity']??null,1,10000)]]:null;
+        $key=Input::text($data,'idempotencyKey',80,32);
+        if(!preg_match('/^[a-zA-Z0-9_-]{32,80}$/D',$key))throw new ApiException('Mã xác nhận đặt hàng không hợp lệ.',422,['idempotencyKey'=>'Mã xác nhận không hợp lệ.']);
+        $expected=isset($data['expectedTotal'])?Money::decimal(Money::minor($data['expectedTotal'])):null;
+        $cartSelection=null;
+        if(!$buyNow&&array_key_exists('cartItems',$data)){
+            if(!is_array($data['cartItems'])||!array_is_list($data['cartItems'])||count($data['cartItems'])>100)throw new ApiException('Danh sách giỏ hàng không hợp lệ.',422);
+            $cartSelection=[];
+            foreach($data['cartItems']as$item){
+                if(!is_array($item))throw new ApiException('Dòng giỏ hàng không hợp lệ.',422);
+                $id=Input::id($item['productId']??null);
+                if(isset($cartSelection[$id]))throw new ApiException('Sản phẩm bị lặp trong giỏ hàng.',422);
+                $cartSelection[$id]=Input::integer($item['quantity']??null,1,10000);
+            }
+            ksort($cartSelection,SORT_NUMERIC);
+        }
+        // Only accepted fields participate; price is always resolved by the catalog.
+        $payload=hash('sha256',json_encode([$buyNow?'buy-now':'cart',$name,$phone,$address,$note,$coupon,$selection,$cartSelection,$expected],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
         $this->pdo->beginTransaction();
         try{
+            // Lock/recheck the owner before FK inserts and profile updates: parallel sessions
+            // must not hold shared FK locks while waiting for the same intent's unique key.
+            $this->users->requireUser(true);
+            $intent=$this->orders->claimIntent((int)$user['id'],$key,$payload);
+            if(!hash_equals($intent['payload_hash'],$payload))throw new ApiException('Mã đặt hàng đã dùng với nội dung khác. Vui lòng kiểm tra đơn hàng trước.',409,['idempotencyKey'=>'Không được đổi nội dung khi gửi lại cùng mã đặt hàng.']);
+            if($intent['order_id']!==null){$this->pdo->commit();return (string)$intent['order_id'];}
             $cart=$selection??$this->cart->lockedItems((int)$user['id']);if($cart===[])throw new ApiException('Giỏ hàng đang trống.',409);
+            if($cartSelection!==null){
+                $actual=[];foreach($cart as$item)$actual[(int)$item['productId']]=(int)$item['quantity'];ksort($actual,SORT_NUMERIC);
+                if($actual!==$cartSelection)throw new ApiException('Giỏ hàng đã thay đổi. Vui lòng kiểm tra lại trước khi đặt hàng.',409);
+            }
             $items=$this->catalog->reserve($cart);$subtotal=0;
             foreach($items as$item){$subtotal+=Money::multiply(Money::minor($item['price']),$item['quantity']);Money::decimal($subtotal);}
             $discount=0;$matched=$coupon==='';
@@ -37,6 +64,7 @@ final readonly class OrderService
             $id=$this->orders->create([(int)$user['id'],$number,$name,$phone,$address,$note,Money::decimal($total),Money::decimal($subtotal),Money::decimal($discount),Money::decimal($shipping),$coupon?:null],$items);
             if(!$buyNow)$this->cart->clear((int)$user['id']);
             $this->users->profile(['name'=>$name,'phone'=>$phone,'address'=>$address]);
+            $this->orders->completeIntent((int)$intent['id'],$id);
             $this->pdo->commit();return(string)$id;
         }catch(\Throwable $e){$this->pdo->rollBack();throw $e;}
     }

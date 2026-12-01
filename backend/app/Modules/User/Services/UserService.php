@@ -16,10 +16,10 @@ final readonly class UserService
 {
     public function __construct(private PDO $pdo, private UserRepository $users) {}
 
-    public function current(): ?array
+    public function current(bool $lock = false): ?array
     {
         $id = $_SESSION['user_id'] ?? null;
-        $row = $id ? $this->users->find((int) $id) : null;
+        $row = $id ? $this->users->find((int) $id, $lock) : null;
         if ($id && (!$row || $row['status'] !== 'active'
             || !hash_equals(hash('sha256', $row['password_hash']), $_SESSION['credential_version'] ?? ''))) {
             Session::signOut();
@@ -28,9 +28,9 @@ final readonly class UserService
         return $row ? $this->present($row) : null;
     }
 
-    public function requireUser(): array
+    public function requireUser(bool $lock = false): array
     {
-        return $this->current() ?? throw new ApiException('Vui lòng đăng nhập để tiếp tục.', 401);
+        return $this->current($lock) ?? throw new ApiException('Vui lòng đăng nhập để tiếp tục.', 401);
     }
 
     public function requireAdmin(): array

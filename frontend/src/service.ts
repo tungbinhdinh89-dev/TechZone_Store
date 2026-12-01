@@ -10,6 +10,7 @@ import {
   type PageResult,
 } from "./data"
 import { validateAction, ValidationError } from "./validation"
+import type { CheckoutValues } from "./checkout-intent"
 
 let memory = createEmptyState()
 
@@ -157,6 +158,7 @@ async function refresh(): Promise<void> {
 async function mutate<T = void>(
   action: string,
   data: unknown = {},
+  onRefreshError?: (message: string) => void,
 ): Promise<T> {
   validateAction(action,data)
   if (!memory.csrfToken) await refresh()
@@ -195,7 +197,8 @@ async function mutate<T = void>(
   try {
     await refresh()
   } catch {
-    throw new Error(
+    if (onRefreshError) onRefreshError("Đơn hàng đã được lưu nhưng chưa tải lại được dữ liệu cửa hàng.")
+    else throw new Error(
       "Đã lưu thay đổi nhưng chưa tải lại dữ liệu. Vui lòng tải lại trang.",
     )
   }
@@ -304,21 +307,15 @@ export const api = {
     }
   },
 
-  checkout(values: {
-    name: string
-    phone: string
-    address: string
-    note: string
-    coupon: string
-    buyNow?: { productId: string; quantity: number }
-    expectedTotal?: string
-  }) {
+  async checkout(values: CheckoutValues) {
     const { buyNow, expectedTotal, ...fields } = values
-    return mutate<string>(buyNow ? "checkout-buy-now" : "checkout", {
+    let refreshError = ""
+    const id = await mutate<string>(buyNow ? "checkout-buy-now" : "checkout", {
       ...fields,
       ...(buyNow ?? {}),
       expectedTotal: expectedTotal ?? api.quote(values.coupon, memory, buyNow ? [buyNow] : api.cart()).total.toFixed(2),
-    })
+    }, message => { refreshError = message })
+    return { id, refreshError }
   },
 
   orderStatus(id: string, status: OrderStatus) {
