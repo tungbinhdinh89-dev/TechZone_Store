@@ -8,6 +8,7 @@ final readonly class ArticleService
 {
     public function __construct(private ArticleRepository $articles){}
     public function sections(): array { return $this->articles->sections(); }
+    public function sitemapPage(int $page):array{return $this->articles->sitemapPage($page);}
     public function listing(array $q=[],bool $admin=false):array{$p=$this->articles->listing($q,$admin);$p['items']=array_map($this->present(...),$p['items']);return $p;}
     public function get(int $id,bool $admin=false):array
     {

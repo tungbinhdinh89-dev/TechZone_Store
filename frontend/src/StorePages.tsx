@@ -1,5 +1,6 @@
 import { Button, SelectField, Modal, Badge, Checkbox } from "./tailadmin/controls"
 import { Form } from "./fields"
+import { withQuery, replaceRoute } from "./routing"
 import { buyNowRoute, readBuyNow } from "./buy-now"
 import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
@@ -51,6 +52,7 @@ import {
   ProductImage,
   Quantity,
   Title,
+  NavigationButton,
   categoryName,
 } from "./ui"
 
@@ -63,14 +65,14 @@ function Catalog({
 }) {
   const { db, act, sync } = useShop()
   const params = new URLSearchParams(route.split("?")[1])
-  const [category, setCategory] = useState(params.get("category") ?? "")
-  const [brand, setBrand] = useState(params.get("brand") ?? "")
-  const [price, setPrice] = useState("all")
-  const [sort, setSort] = useState("featured")
-  const [query, setQuery] = useState(params.get("q") ?? "")
-  const [inStock, setInStock] = useState(false)
+  const category = params.get('category') ?? ''
+  const brand = params.get('brand') ?? ''
+  const price = params.get('maxPrice')==='1999999.99'?'under2':params.get('minPrice')==='2000000'?'2to5':params.get('minPrice')==='5000000.01'?'over5':'all'
+  const sort = params.get('sort') || 'featured'
+  const query = params.get('q') ?? ''
+  const inStock = params.get('stock') === '1'
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [page, setPage] = useState(1)
+  const page = Number(params.get('page')||1)
   const liked = api.favorites(db)
   const categories = db.categories
   const brands = db.brands
@@ -82,25 +84,17 @@ function Catalog({
     perPage: 8,
     sort,
     stock: inStock ? 1 : undefined,
-    sale: params.has("sale") ? 1 : undefined,
+    sale: params.get('sale') === '1' ? 1 : undefined,
     favorites: favorites ? 1 : undefined,
-    minPrice:
-      price === "2to5" ? 2000000 : price === "over5" ? 5000000.01 : undefined,
-    maxPrice:
-      price === "under2" ? 1999999.99 : price === "2to5" ? 5000000 : undefined,
+    minPrice: params.get('minPrice') ?? undefined,
+    maxPrice: params.get('maxPrice') ?? undefined,
   })
   const products = remote.items
   function reset() {
-    setCategory("")
-    setBrand("")
-    setPrice("all")
-    setQuery("")
-    setInStock(false)
-    setPage(1)
+    go(route.split('?')[0])
   }
-  function change(setter: (v: string) => void, value: string) {
-    setter(value)
-    setPage(1)
+  function change(key: string, value: string) {
+    go(withQuery(route,key==='price'?{minPrice:value==='2to5'?'2000000':value==='over5'?'5000000.01':null,maxPrice:value==='under2'?'1999999.99':value==='2to5'?'5000000':null,page:null}:{[key]:value,page:null}))
   }
   const totalPages = remote.pagination.totalPages
   return (
@@ -132,7 +126,7 @@ function Catalog({
             <Button
               variant="subtle"
               className={!category ? "selected" : ""}
-              onClick={() => change(setCategory, "")}
+              onClick={() => change('category', "")}
             >
               Tất cả sản phẩm
             </Button>
@@ -141,7 +135,7 @@ function Catalog({
                 key={c.id}
                 variant="subtle"
                 className={category === c.id ? "selected" : ""}
-                onClick={() => change(setCategory, c.id)}
+                onClick={() => change('category', c.id)}
               >
                 {c.short}
                 <ChevronRight size={13} />
@@ -151,7 +145,7 @@ function Catalog({
           <SelectField
             label="Thương hiệu"
             value={brand}
-            onChange={(v) => change(setBrand, v)}
+            onChange={(v) => change('brand', v)}
             options={[
               { value: "", label: "Tất cả thương hiệu" },
               ...brands.map((b) => ({ value: b, label: b })),
@@ -160,7 +154,7 @@ function Catalog({
           <SelectField
             label="Khoảng giá"
             value={price}
-            onChange={(v) => change(setPrice, v)}
+            onChange={(v) => change('price', v)}
             options={[
               { value: "all", label: "Tất cả mức giá" },
               { value: "under2", label: "Dưới 2 triệu" },
@@ -172,8 +166,7 @@ function Catalog({
             key={String(inStock)}
             defaultChecked={inStock}
             onChange={(v) => {
-              setInStock(v)
-              setPage(1)
+              change('stock',v?'1':'')
             }}
             label="Chỉ hiển thị còn hàng"
           />
@@ -203,14 +196,14 @@ function Catalog({
               <InputField name="q" maxLength={100}
                 aria-label="Tìm trong danh mục"
                 value={query}
-                onChange={(v) => change(setQuery, v)}
+                onChange={(v) => replaceRoute(withQuery(route,{q:v,page:null}))}
                 prefix={<Search size={16} />}
                 placeholder="Tìm sản phẩm..."
               />
             </div>
             <SelectField
               value={sort}
-              onChange={setSort}
+              onChange={v=>change('sort',v)}
               options={[
                 { value: "featured", label: "Nổi bật nhất" },
                 { value: "price-asc", label: "Giá thấp đến cao" },
@@ -225,7 +218,7 @@ function Catalog({
                 <Badge
                   label={categoryName(category)}
                   removable
-                  onRemove={() => change(setCategory, "")}
+                  onRemove={() => change('category', "")}
                   variant="brand"
                 />
               )}
@@ -233,14 +226,14 @@ function Catalog({
                 <Badge
                   label={brand}
                   removable
-                  onRemove={() => change(setBrand, "")}
+                  onRemove={() => change('brand', "")}
                 />
               )}
               {query && (
                 <Badge
                   label={`"${query}"`}
                   removable
-                  onRemove={() => change(setQuery, "")}
+                  onRemove={() => change('q', "")}
                 />
               )}
             </div>
@@ -268,16 +261,14 @@ function Catalog({
               {totalPages > 1 && (
                 <div className="pagination">
                   {Array.from({ length: totalPages }, (_, i) => (
-                    <Button
+                    <NavLink
                       key={i}
-                      variant={page === i + 1 ? "primary" : "neutral"}
-                      onClick={() => {
-                        setPage(i + 1)
-                        window.scrollTo({ top: 300, behavior: "smooth" })
-                      }}
+                      to={withQuery(route,{page:i+1})}
+                      className={`pagination-link ${page===i+1?'selected':''}`}
+                      aria-current={page===i+1?'page':undefined}
                     >
                       {i + 1}
-                    </Button>
+                    </NavLink>
                   ))}
                 </div>
               )}
@@ -396,14 +387,14 @@ function ProductDetail({ id }: { id: string }) {
               icon={<Heart size={20} fill={liked ? "currentColor" : "none"} />}
             />
           </div>
-          <Button
+          <NavigationButton
             variant="neutral"
             className="buy-now"
             disabled={busy || !product.stock}
-            onClick={() => go(buyNowRoute(id, quantity))}
+            to={buyNowRoute(id, quantity)}
           >
             Mua ngay <ArrowRight size={16} />
-          </Button>
+          </NavigationButton>
           <div className="detail-benefits">
             <span>
               <Truck size={20} /> Giao hàng toàn quốc
@@ -498,9 +489,9 @@ function Cart() {
           title="Giỏ hàng đang chờ bạn"
           body="Khám phá những linh kiện phù hợp để bắt đầu cấu hình mơ ước."
           action={
-            <Button onClick={() => go("/products")}>
+            <NavigationButton to={"/products"}>
               Khám phá sản phẩm <ArrowRight size={16} />
-            </Button>
+            </NavigationButton>
           }
         />
       ) : (
@@ -588,13 +579,13 @@ function Cart() {
                 ? `Mua thêm ${money(Math.max(0, db.shipping.freeFrom - quote.subtotal + quote.discount))} để miễn phí giao hàng`
                 : "Đơn hàng được miễn phí vận chuyển!"}
             </p>
-            <Button
+            <NavigationButton
               className="w-full"
-              onClick={() => go(`/checkout?coupon=${applied}`)}
+              to={`/checkout?coupon=${applied}`}
               iconEnd={<ArrowRight size={16} />}
             >
               Tiến hành thanh toán
-            </Button>
+            </NavigationButton>
             <p className="summary-secure">
               <ShieldCheck size={15} /> Giao dịch an toàn · Thanh toán COD
             </p>
@@ -659,9 +650,9 @@ function Checkout({ route }: { route: string }) {
             Chúng tôi sẽ liên hệ xác nhận trước khi giao hàng. Thanh toán khi
             nhận hàng (COD).
           </p>
-          <Button onClick={() => go(`/order/${success}`)}>
+          <NavigationButton to={`/order/${success}`}>
             Xem chi tiết đơn hàng <ArrowRight size={16} />
-          </Button>
+          </NavigationButton>
           <NavLink to="/products">Tiếp tục mua sắm</NavLink>
         </div>
       </main>
@@ -689,7 +680,7 @@ function Checkout({ route }: { route: string }) {
         <Empty
           title="Giỏ hàng đang trống"
           body="Hãy chọn sản phẩm trước khi thanh toán."
-          action={<Button onClick={() => go("/products")}>Mua sắm ngay</Button>}
+          action={<NavigationButton to={"/products"}>Mua sắm ngay</NavigationButton>}
         />
       </main>
     )
@@ -954,7 +945,7 @@ function AccountFavorites() {
   const remote = useRemoteList<Product>("products", { favorites: 1, page, perPage: 8 })
   return <>
     <Title>Sản phẩm yêu thích</Title>
-    {remote.items.length > 0 ? <div className="product-grid account-favorites-grid">{remote.items.map(product => <ProductCard key={product.id} product={product} liked={api.favorites(db).includes(product.id)} add={() => sync(() => api.addToCart(product.id))} favorite={() => sync(() => api.favorite(product.id))} />)}</div> : !remote.loading && !remote.error && <Empty title="Chưa có sản phẩm yêu thích" body="Nhấn biểu tượng trái tim trên sản phẩm để lưu vào danh sách của bạn." action={<Button onClick={() => go("/products")}>Khám phá sản phẩm</Button>} />}
+    {remote.items.length > 0 ? <div className="product-grid account-favorites-grid">{remote.items.map(product => <ProductCard key={product.id} product={product} liked={api.favorites(db).includes(product.id)} add={() => sync(() => api.addToCart(product.id))} favorite={() => sync(() => api.favorite(product.id))} />)}</div> : !remote.loading && !remote.error && <Empty title="Chưa có sản phẩm yêu thích" body="Nhấn biểu tượng trái tim trên sản phẩm để lưu vào danh sách của bạn." action={<NavigationButton to={"/products"}>Khám phá sản phẩm</NavigationButton>} />}
     <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} />
   </>
 }
@@ -1031,9 +1022,9 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
             Sản phẩm yêu thích
           </Button>
           {user.role === "ADMIN" && (
-            <Button variant="subtle" onClick={() => go("/admin")}>
+            <NavigationButton variant="subtle" to={"/admin"}>
               Trang quản trị <ArrowRight size={16} />
-            </Button>
+            </NavigationButton>
           )}
           <Button
             variant="subtle"
@@ -1088,9 +1079,9 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                   title="Chưa có đơn hàng phù hợp"
                   body="Những sản phẩm công nghệ tuyệt vời đang chờ bạn."
                   action={
-                    <Button onClick={() => go("/products")}>
+                    <NavigationButton to={"/products"}>
                       Khám phá sản phẩm
-                    </Button>
+                    </NavigationButton>
                   }
                 />
               )}
@@ -1145,7 +1136,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
 export default function StorePages({ route }: { route: string }) {
   const { user } = useShop()
   const path = route.split("?")[0]
-  if (path === "/products") return <Catalog key={route} route={route} />
+  if (path === "/products") return <Catalog key={path} route={route} />
   if (path.startsWith("/product/"))
     return <ProductDetail key={path} id={path.slice(9)} />
   if (path === "/cart") return <Cart />

@@ -35,6 +35,7 @@
     "backend:test-portal": "node backend/tests/portal-browser.mjs",
     "backend:test-portal-http": "node backend/tests/portal-http.mjs",
     "backend:test-w3c": "node backend/tests/w3c-audit.mjs",
+    "backend:test-seo": "node backend/tests/seo-http.mjs",
     "backend:lint": "node scripts/backend.mjs lint",
     "dev:backend": "node scripts/backend.mjs serve"
   },

@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import seoDev from './seo-dev.ts'
 
 // Figma metadata is local/ignored and is absent in a fresh checkout.
 const siteConfigPath = path.resolve(__dirname, '../.figma/make/site.json')
@@ -25,6 +26,7 @@ export default defineConfig(({ mode }) => {
       minify: !emitSourcemaps,
     },
     plugins: [
+      seoDev(),
       react(),
       {
         name: 'techzone-dev-identity',
@@ -54,7 +56,7 @@ export default defineConfig(({ mode }) => {
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       proxy: Object.fromEntries(
-        ['/api', '/products', '/assets', '/uploads', '/news/'].map((prefix) => [prefix, {
+        ['/api', '/assets', '/uploads', '/admin-assets'].map((prefix) => [prefix, {
           target: process.env.BACKEND_URL || 'http://127.0.0.1:8000',
           changeOrigin: true,
         }]),
@@ -146,6 +148,7 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
+        if (html.includes('data-store-route=')) return html
         let result = html
         result = replaceHtmlCommentSlot(result, 'figma:lang', language)
         result = replaceHtmlCommentSlot(result, 'figma:title', escapeHtmlText(title))

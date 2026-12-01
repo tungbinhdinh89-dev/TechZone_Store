@@ -84,7 +84,7 @@ export default async function verifyBrowser({root,base,admin,data,png,token,libr
    }
    await page.locator('.hero-promos').screenshot({path:join(directory,'after.png')})
    await writeFile(join(directory,'home.html'),clean(await page.content()))
-   await page.locator('.promo-gpu').getByRole('button',{name:'Tư vấn gpu',exact:true}).click()
+   await page.locator('.promo-gpu').getByRole('link',{name:'Tư vấn gpu',exact:true}).click()
    await page.waitForURL('**#/contact')
    checks.push('Cả hai thẻ cập nhật chữ/ảnh/alt/CTA từ DB sau reload; chọn ảnh thư viện và upload riêng thực sự thay ảnh public; CTA đúng đích')
 

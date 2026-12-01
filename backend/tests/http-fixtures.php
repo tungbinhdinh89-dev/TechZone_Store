@@ -13,7 +13,9 @@ $token=$argv[2]??'';
 if(!preg_match('/^[a-f0-9]{16}$/D',$token))throw new RuntimeException('Invalid fixture token.');
 $pdo=Database::connect($config);$app=new Application($pdo);
 $prefix='it-'.$token.'-';
-if(($argv[1]??'')==='validation-digest'){
+if(($argv[1]??'')==='seo-future'){
+    $query=$pdo->prepare('UPDATE articles SET published_at=? WHERE title=? AND author_id IN (SELECT id FROM users WHERE email=?)');$query->execute(['2099-01-01 00:00:00',$prefix.'future',$prefix.'admin@example.invalid']);echo 'Future fixture ready.';
+}elseif(($argv[1]??'')==='validation-digest'){
     $rows=[];
     foreach(['users','products','product_images','categories','articles','comments','contacts','newsletter_subscribers','faqs','services','pages','site_settings','site_media','orders','order_items','carts','cart_items'] as $table) {
         $data=$pdo->query('SELECT * FROM '.$table)->fetchAll();

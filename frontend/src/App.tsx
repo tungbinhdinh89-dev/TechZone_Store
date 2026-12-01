@@ -30,33 +30,35 @@ import UserAvatar from "./UserAvatar"
 import { useShop } from "./shop-context"
 import { api } from "./service"
 import { money } from "./data"
-import { go, NavLink, Title, ProductCard, categoryIcons } from "./ui"
+import { go, NavLink, NavigationButton, Title, ProductCard, categoryIcons } from "./ui"
+import { currentRoute } from "./routing"
+import SeoMetadata from "./SeoMetadata"
 const StorePages = lazy(() => import("./StorePages"))
 const ContentPages = lazy(() => import("./ContentPages"))
 const Admin = lazy(() => import("./Admin"))
 
 function useRoute() {
-  const currentRoute=()=>window.location.hash.slice(1)||(window.location.pathname.startsWith('/admin')?window.location.pathname+window.location.search:'/')
   const [route, setRoute] = useState(currentRoute)
   useEffect(() => {
     const change = () => setRoute(currentRoute())
     window.addEventListener("hashchange", change)
-    return () => window.removeEventListener("hashchange", change)
+    window.addEventListener("popstate", change)
+    return () => { window.removeEventListener("hashchange", change); window.removeEventListener("popstate", change) }
   }, [])
   return route
 }
 function Brand({ light = false }: { light?: boolean }) {
   const p=useShop().db.presentation ?? {}
   return (
-    <Button
+    <NavigationButton
       variant="subtle"
       className={`brand ${light ? "brand-light" : ""}`}
-      onClick={() => go("/")}
+      to={"/"}
       aria-label={`${p['brand-name'] || 'Thương hiệu'} - Trang chủ`}
     >
       {p['brand-logo'] && <img className="cms-brand-logo" src={p['brand-logo']} alt="" />}
       <span>{p['brand-name'] || 'Thương hiệu'}</span>
-    </Button>
+    </NavigationButton>
   )
 }
 function Header({ route }: { route: string }) {
@@ -144,17 +146,17 @@ function Header({ route }: { route: string }) {
             </div>
           )}
           <span className="header-divider" />
-          <Button
+          <NavigationButton
             variant="subtle"
             className="header-cart"
-            onClick={() => go("/cart")}
+            to={"/cart"}
           >
             <span className="cart-symbol">
               <ShoppingCart size={26} strokeWidth={1.5} />
               <span className="cart-count">{count}</span>
             </span>
             <span>Giỏ hàng</span>
-          </Button>
+          </NavigationButton>
           <IconButton
             className="mobile-menu"
             variant="subtle"
@@ -234,15 +236,15 @@ function CategoryList() {
         const Icon =
           categoryIcons[(category.id as keyof typeof categoryIcons)] ?? Cpu
         return (
-          <Button
+          <NavigationButton
             key={category.id}
             variant="subtle"
-            onClick={() => go(`/products?category=${category.id}`)}
+            to={`/products?category=${category.id}`}
             iconStart={<Icon size={18} strokeWidth={1.5} />}
             iconEnd={<ChevronRight size={13} />}
           >
             {category.name}
-          </Button>
+          </NavigationButton>
         )
       })}
     </div>
@@ -361,12 +363,12 @@ function Home() {
                 )}
               </strong>
             </div>
-            {presentation['hero-cta-url'] && presentation['hero-cta-label'] && <Button
-              onClick={() => go(presentation['hero-cta-url'])}
+            {presentation['hero-cta-url'] && presentation['hero-cta-label'] && <NavigationButton
+              to={presentation['hero-cta-url']}
               iconEnd={<ArrowRight size={16} />}
             >
               {presentation['hero-cta-label']}
-            </Button>}
+            </NavigationButton>}
             <div className="hero-logos">
               <span>
                 intel<span className="logo-reg">®</span>
@@ -412,18 +414,18 @@ function Home() {
                 categoryIcons[(category.id as keyof typeof categoryIcons)] ??
                 Cpu
               return (
-                <Button
+                <NavigationButton
                   variant="subtle"
                   key={category.id}
                   className="category-tile"
-                  onClick={() => go(`/products?category=${category.id}`)}
+                  to={`/products?category=${category.id}`}
                 >
                   <span className={`category-tile-icon icon-${category.id}`}>
                     <Icon size={31} strokeWidth={1.3} />
                   </span>
                   <strong>{category.short}</strong>
                   <span>{category.detail}</span>
-                </Button>
+                </NavigationButton>
               )
             })}
         </div>
@@ -506,12 +508,12 @@ function Home() {
             Để TechZone giúp bạn chọn cấu hình phù hợp với đam mê và ngân sách.
           </p>
         </div>
-        <Button
-          onClick={() => go("/contact")}
+        <NavigationButton
+          to={"/contact"}
           iconEnd={<ArrowUpRight size={16} />}
         >
           Tư vấn cấu hình miễn phí
-        </Button>
+        </NavigationButton>
       </section>
       <section className="featured-section">
         <Title level={2}
@@ -545,12 +547,10 @@ function Home() {
         <span>ĐỒNG HÀNH CÙNG CÁC THƯƠNG HIỆU HÀNG ĐẦU</span>
         <div>
           {db.brands.map((brand) => (
-            <Button
+            <NavigationButton
               key={brand}
               variant="subtle"
-              onClick={() =>
-                go(
-                  `/products?brand=${
+              to={`/products?brand=${
                     brand.toLowerCase() === "msi"
                       ? "MSI"
                       : brand === "intel"
@@ -560,12 +560,10 @@ function Home() {
                           : brand === "SAMSUNG"
                             ? "Samsung"
                             : brand
-                  }`,
-                )
-              }
+                  }`}
             >
               {brand}
-            </Button>
+            </NavigationButton>
           ))}
         </div>
       </section>
@@ -586,13 +584,13 @@ function Home() {
             .slice(0, 3)
             .map((article) => (
               <article className="news-card" key={article.id}>
-                <Button
+                <NavigationButton
                   variant="subtle"
                   className="news-image-button"
-                  onClick={() => go(`/news/${article.id}`)}
+                  to={`/news/${article.id}`}
                 >
                   {article.image && <img src={article.image} alt={article.title} loading="lazy" />}
-                </Button>
+                </NavigationButton>
                 <div className="news-meta">
                   <span>{article.extra}</span>
                   <span>
@@ -604,13 +602,13 @@ function Home() {
                     phút đọc
                   </span>
                 </div>
-                <h2><Button
+                <h2><NavigationButton
                   variant="subtle"
                   className="news-title"
-                  onClick={() => go(`/news/${article.id}`)}
+                  to={`/news/${article.id}`}
                 >
                   {article.title}
-                </Button></h2>
+                </NavigationButton></h2>
                 <NavLink to={`/news/${article.id}`}>
                   Đọc bài viết <ArrowUpRight size={14} />
                 </NavLink>
@@ -726,6 +724,9 @@ function Shell() {
   useEffect(() => {
     setTheme("light")
   }, [setTheme])
+  return <><SeoMetadata route={route} /><ShellContent route={route} /></>
+}
+function ShellContent({route}:{route:string}) {
   if (route.startsWith("/admin"))
     return (
       <Suspense
@@ -762,15 +763,15 @@ function Shell() {
         )}
       </Suspense>
       <Footer />
-      <Button
+      <NavigationButton
         variant="primary"
         className="help-float"
         aria-label="Liên hệ tư vấn"
-        onClick={() => go("/contact")}
+        to={"/contact"}
       >
         <Headphones size={22} />
         <span>Tư vấn ngay</span>
-      </Button>
+      </NavigationButton>
     </>
   )
 }

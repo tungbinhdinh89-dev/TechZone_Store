@@ -1,5 +1,19 @@
 # Backend — Computer Store
 
+## SEO public (#87)
+
+Các trang public được PHP render metadata và nội dung chính trước JavaScript; React tiếp quản giao diện hiện có sau khi tải bundle. URL sạch `/products/{slug}`, `/services`, `/news/{id}`… mở trực tiếp và reload được; điều hướng SPA dùng href thật và History API, vẫn nhận liên kết hash cũ. `/product/{id}` trực tiếp chuyển 301 sang slug. Bài viết giữ metadata CMS riêng. Xem [ma trận URL, AC và evidence](../frontend/tests/evidence/seo-87/README.md), [report theo SHA](../frontend/tests/evidence/seo-87/report.json).
+
+**Cấu hình và triển khai:** đặt `APP_URL` trong `backend/.env` thành origin public tin cậy, ví dụ `http://localhost:8443` cho Vite hoặc `https://shop.example.com` khi triển khai. Không thêm path/query/fragment/user/password; không lấy canonical từ Host header. Khởi động PHP (`npm run dev:backend`) và frontend (`npm run dev`), hoặc dùng `scripts/run.ps1`/`run.sh` cho cả hai. Vite chuyển tiếp HTML public sang PHP, giữ status/meta và thêm entry React/HMR; PHP chưa chạy thì trả 503 có hướng dẫn khởi động, không fallback dữ liệu giả. Nếu backend khác cổng, đặt `BACKEND_URL` cho Vite.
+
+Production chạy `npm run build`, phục vụ qua webroot `backend/public` với rewrite về front controller (`.htaccess` có sẵn cho Apache; Nginx cần cấu hình tương đương). PHP đọc manifest `frontend/dist/.vite/manifest.json` và phục vụ bundle qua `/admin-assets`. Chỉ host tĩnh `frontend/dist` hoặc chạy `npm run preview` không cung cấp HTML SEO từ PHP. Không có migration mới cho #87.
+
+`/sitemap.xml` là sitemap index; `/sitemap/pages.xml` gồm trang public và danh mục active, các chunk `/sitemap/products/{page}.xml` và `/sitemap/news/{page}.xml` tối đa 100 URL/chunk, truy vấn sản phẩm active thuộc danh mục active và bài đã xuất bản đến thời điểm hiện tại. Không đưa filter/search/private/hash hoặc lastmod giả vào sitemap. Trang ẩn/mất trả 404 và bị loại; query sai kiểu trả 422. Phân trang hợp lệ có canonical/title riêng; tìm kiếm và các bộ lọc ngoài category/page dùng noindex,follow và canonical tự tham chiếu.
+
+Robots cho phép asset JS/CSS, ảnh public và API cần để render; chặn crawl admin/private API/avatar. JSON trả `X-Robots-Tag: noindex`. Login/register/cart/checkout/account/favorites/order trả shell public noindex, không có dữ liệu cá nhân kể cả có cookie; API tiếp tục kiểm quyền/CSRF. Không chặn crawl các shell này để crawler đọc được noindex. Robots không thay bảo mật truy cập.
+
+Kiểm tra tập trung bằng `npm run backend:test-seo` sau khi build; cần DB riêng `_test`, Playwright/Chrome (có thể đặt `SEO_BROWSER_ROOT`, `PHP_BINARY`). Runner kiểm 34 HTML cases, sitemap XML, no-JS, SPA/reload/Back/hash, link Mua ngay giữ lựa chọn và Vite frontend origin; tự dọn fixture. Nu HTML Checker trên 34 artifact: **0 lỗi, 12 thông báo info** về dấu `/` ở `<br />`. Đây không phải nghiệm thu W3C toàn site; lỗi CSS #85 vẫn còn. Chưa cấu hình domain thật/Search Console và chưa có bằng chứng Google index/thứ hạng.
+
 PHP 8.3 thuần/OOP, MVC và PDO MySQL theo [rules](../rules.md) và [spec](../spec.md). Không framework/ORM. Backend phục vụ React qua JSON theo quyết định chuyển tiếp DB-03; catalog PHP server-rendered tiếp tục hoạt động. Xem [schema và ownership](database/README.md).
 
 ## Evidence W3C (#85)

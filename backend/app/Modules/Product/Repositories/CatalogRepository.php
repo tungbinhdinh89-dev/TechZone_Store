@@ -18,6 +18,15 @@ final readonly class CatalogRepository
     {
         return $this->pdo->query("SELECT * FROM categories WHERE status = 'active' ORDER BY sort_order, id")->fetchAll();
     }
+    public function idBySlug(string $slug):?int
+    {
+        $q=$this->pdo->prepare('SELECT id FROM products WHERE slug=?');$q->execute([$slug]);$id=$q->fetchColumn();return $id===false?null:(int)$id;
+    }
+    public function sitemapPage(int $page):array
+    {
+        $from=" FROM products p JOIN categories c ON c.id=p.category_id WHERE p.status='active' AND c.status='active'";
+        return Page::query($this->pdo,'SELECT p.id,p.slug'.$from.' ORDER BY p.id','SELECT COUNT(*)'.$from,[],['page'=>$page,'perPage'=>100]);
+    }
     public function category(string $slug): ?int
     {
         $statement = $this->pdo->prepare('SELECT id FROM categories WHERE slug = ?');

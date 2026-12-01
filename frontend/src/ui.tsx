@@ -1,6 +1,6 @@
-import type { ReactNode } from "react"
+import type { ReactNode, ComponentProps } from "react"
 
-import { Button, IconButton } from "@figma/astraui"
+import { IconButton } from "@figma/astraui"
 
 import {
   Cpu,
@@ -25,6 +25,7 @@ import { money, type Product } from "./data"
 
 import { api } from "./service"
 import { usePortal } from "./tailadmin/PortalContext"
+import { publicHref } from "./routing"
 
 export const categoryIcons = {
   cpu: Cpu,
@@ -50,8 +51,13 @@ export const categoryIcons = {
   pc: Gamepad2,
 }
 
-export function go(path: string) {
-  window.location.hash = path
+function hrefFor(path: string) {
+  const id = /^\/product\/([1-9][0-9]*)$/.exec(path)?.[1]
+  return publicHref(path, api.snapshot().products.find(p => p.id === id)?.slug)
+}
+export function go(path: string, href = hrefFor(path)) {
+  if (window.location.hash.startsWith('#/')) window.location.hash = path
+  else { window.history.pushState({ techzoneRoute: path }, '', href); window.dispatchEvent(new PopStateEvent('popstate')) }
 
   window.scrollTo({ top: 0, behavior: "smooth" })
 }
@@ -93,22 +99,37 @@ export function NavLink({
   children,
 
   className = "",
-}: {
+  href,
+  ...props
+}: Omit<ComponentProps<'a'>, 'href'> & {
   to: string
 
   children: ReactNode
 
   className?: string
+  href?: string
 }) {
+  const targetHref = href ? publicHref(href) : hrefFor(to)
   return (
-    <Button
-      variant="subtle"
+    <a
+      {...props}
+      href={targetHref}
       className={`text-link ${className}`}
-      onClick={() => go(to)}
+      onClick={event => {
+        props.onClick?.(event)
+        if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && (!props.target || props.target === '_self')) { event.preventDefault(); go(to, targetHref) }
+      }}
     >
       {children}
-    </Button>
+    </a>
   )
+}
+
+// Navigation keeps the visual button API while exposing a real crawlable href.
+export function NavigationButton({variant='primary',size,iconStart,iconEnd,disabled,children,className='',...props}: Omit<ComponentProps<typeof NavLink>,'onClick'> & {variant?:string;size?:string;iconStart?:ReactNode;iconEnd?:ReactNode;disabled?:boolean}) {
+  return <NavLink {...props} aria-disabled={disabled || undefined} tabIndex={disabled?-1:props.tabIndex} onClick={event=>{if(disabled)event.preventDefault()}} className={`navigation-button navigation-button-${variant} ${size==='small'?'navigation-button-small':''} ${className}`}>
+    {iconStart}{children}{iconEnd}
+  </NavLink>
 }
 
 export function ProductImage({
@@ -177,21 +198,17 @@ export function ProductCard({
           onClick={favorite}
         />
       </div>
-      <Button
-        variant="subtle"
+      <NavLink to={`/product/${product.id}`} href={publicHref(`/product/${product.id}`,product.slug)}
         className="product-image-button"
-        onClick={() => go(`/product/${product.id}`)}
       >
         <ProductImage product={product} />
-      </Button>
+      </NavLink>
       <div className="product-brand">{product.brand}</div>
-      <h2 className="product-name-heading"><Button
-        variant="subtle"
+      <h2 className="product-name-heading"><NavLink to={`/product/${product.id}`} href={publicHref(`/product/${product.id}`,product.slug)}
         className="product-name"
-        onClick={() => go(`/product/${product.id}`)}
       >
         {product.name}
-      </Button></h2>
+      </NavLink></h2>
       <div className="product-specs">
         {product.specs.slice(0, 2).map((spec) => (
           <span key={spec}>{spec}</span>

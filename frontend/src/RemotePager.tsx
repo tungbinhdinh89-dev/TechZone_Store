@@ -1,6 +1,8 @@
 import { Button } from "./tailadmin/controls"
 import type { Pagination } from "./data"
 import { usePortal } from "./tailadmin/PortalContext"
+import { currentRoute, withQuery } from "./routing"
+import { NavLink } from "./ui"
 
 export default function RemotePager({
   pagination,
@@ -24,31 +26,32 @@ export default function RemotePager({
       <div className="flex gap-md"><Button variant="neutral" disabled={loading||pagination.page<=1} onClick={()=>onPage(pagination.page-1)}>Trước</Button><div className="ta-pagination-pages">{pages.map(page=><Button key={page} variant="subtle" aria-label={`Trang ${page}`} aria-current={page===pagination.page?'page':undefined} disabled={loading} onClick={()=>onPage(page)}>{page}</Button>)}</div><Button variant="neutral" disabled={loading||pagination.page>=last} onClick={()=>onPage(pagination.page+1)}>Sau</Button></div>
     </nav>
   }
+  const route=currentRoute(),publicList=['/products','/news','/services','/pricing','/faq'].includes(route.split('?')[0])
   return (
     <div className="pagination" aria-live="polite">
       {error ? (
         <p role="alert">{error}</p>
       ) : (
         <>
-          <Button
+          {publicList && !loading && pagination.page>1 ? <NavLink to={withQuery(route,{page:pagination.page-1})} onClick={event=>{event.preventDefault();onPage(pagination.page-1)}}>Trang trước</NavLink> : <Button
             variant="neutral"
             disabled={loading || pagination.page <= 1}
             onClick={() => onPage(pagination.page - 1)}
           >
             Trang trước
-          </Button>
+          </Button>}
           <span>
             {loading
               ? "Đang tải…"
               : `${pagination.total} kết quả · Trang ${pagination.page}/${pagination.totalPages}`}
           </span>
-          <Button
+          {publicList && !loading && pagination.page<pagination.totalPages ? <NavLink to={withQuery(route,{page:pagination.page+1})} onClick={event=>{event.preventDefault();onPage(pagination.page+1)}}>Trang sau</NavLink> : <Button
             variant="neutral"
             disabled={loading || pagination.page >= pagination.totalPages}
             onClick={() => onPage(pagination.page + 1)}
           >
             Trang sau
-          </Button>
+          </Button>}
         </>
       )}
     </div>
