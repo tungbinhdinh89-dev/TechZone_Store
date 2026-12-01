@@ -79,10 +79,17 @@ if(($argv[1]??'')==='seo-future'){
 }elseif(in_array($argv[1]??'',['checkout-fail-on','checkout-fail-off'],true)){
     $pdo->exec('DROP TRIGGER IF EXISTS checkout_fail_'.$token);
     if($argv[1]==='checkout-fail-on')$pdo->exec("CREATE TRIGGER checkout_fail_$token BEFORE UPDATE ON checkout_intents FOR EACH ROW BEGIN IF NEW.user_id IN (SELECT id FROM users WHERE email LIKE '{$prefix}%@example.invalid') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Checkout fixture failure'; END IF; END");
+}elseif(in_array($argv[1]??'',['quote-coupon-on','quote-coupon-change','quote-coupon-off'],true)){
+    $code='Q'.strtoupper($token);
+    $pdo->prepare('INSERT INTO coupons(code,basis_points,max_discount,active) VALUES(?,1000,50000,1) ON DUPLICATE KEY UPDATE active=1,basis_points=1000')->execute([$code]);
+    if($argv[1]==='quote-coupon-change')$pdo->prepare('UPDATE coupons SET basis_points=2000 WHERE code=?')->execute([$code]);
+    if($argv[1]==='quote-coupon-off')$pdo->prepare('UPDATE coupons SET active=0 WHERE code=?')->execute([$code]);
+    echo $code;
 }elseif(($argv[1]??'')==='checkout-state'){
     $query=$pdo->prepare('SELECT COUNT(*) FROM checkout_intents WHERE user_id IN (SELECT id FROM users WHERE email LIKE ?)');$query->execute([$prefix.'%@example.invalid']);
     echo json_encode(['intents'=>(int)$query->fetchColumn()]);
 }elseif(($argv[1]??'')==='cleanup'){
+    $pdo->prepare('DELETE FROM coupons WHERE code=?')->execute(['Q'.strtoupper($token)]);
     $pdo->exec('DROP TRIGGER IF EXISTS checkout_fail_'.$token);
     $pdo->exec('DROP TRIGGER IF EXISTS presentation_fail_'.$token);
     $pdo->exec('DROP TRIGGER IF EXISTS avatar_fail_'.$token);

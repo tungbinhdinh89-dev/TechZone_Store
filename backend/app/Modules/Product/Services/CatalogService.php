@@ -92,13 +92,22 @@ final readonly class CatalogService
     }
     public function reserve(array $items): array
     {
+        return $this->checkoutItems($items,true);
+    }
+    public function quoteItems(array $items): array
+    {
+        return $this->checkoutItems($items,false);
+    }
+    private function checkoutItems(array $items,bool $reserve): array
+    {
         $rows = $this->lock(array_map(static fn($i)=>(int)$i['productId'],$items));
         $result = [];
         foreach ($items as $item) {
             $row = $rows[(int)$item['productId']] ?? null;
             $quantity = Input::integer($item['quantity'],1,10000);
-            if (!$row || $row['status'] !== 'active' || $row['category_status'] !== 'active' || (int)$row['stock'] < $quantity) throw new ApiException('Sản phẩm không còn đủ tồn kho.',409);
-            $this->products->decrement((int)$row['id'],$quantity);
+            if (!$row || $row['status'] !== 'active' || $row['category_status'] !== 'active') throw new ApiException('Sản phẩm đã ngừng bán hoặc không còn hiển thị. Vui lòng chọn sản phẩm khác.',409,[],'CHECKOUT_PRODUCT_UNAVAILABLE');
+            if ((int)$row['stock'] < $quantity) throw new ApiException('Sản phẩm không còn đủ tồn kho. Vui lòng giảm số lượng.',409,[],'CHECKOUT_STOCK_CHANGED');
+            if($reserve)$this->products->decrement((int)$row['id'],$quantity);
             $result[] = ['productId'=>(int)$row['id'],'name'=>$row['name'],'sku'=>$row['sku'],'price'=>(string)$row['price'],'image'=>$row['image'],'quantity'=>$quantity];
         }
         return $result;

@@ -11,6 +11,7 @@ import {
 } from "./data"
 import { validateAction, ValidationError } from "./validation"
 import type { CheckoutValues } from "./checkout-intent"
+import type { CheckoutQuote } from "./checkout-quote"
 
 let memory = createEmptyState()
 
@@ -58,6 +59,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     data: T
     message?: string
     errors?: Record<string,string>
+    code?: string
   }
 
   try {
@@ -72,7 +74,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       publish({...createEmptyState(),ready:true,error:null,revision:memory.revision+1})
     }
     const action=path.startsWith('/api/store/')?path.slice('/api/store/'.length):''
-    if(action && [409,422].includes(response.status))throw new ValidationError(action,payload.errors && !Array.isArray(payload.errors)?payload.errors:{_form:payload.message||'Dữ liệu không hợp lệ.'},payload.message)
+    if(action && [409,422].includes(response.status))throw new ValidationError(action,payload.errors && !Array.isArray(payload.errors)?payload.errors:{_form:payload.message||'Dữ liệu không hợp lệ.'},payload.message,payload.code)
     throw new Error(payload.message || "Không thể thực hiện thao tác.")
   }
 
@@ -320,6 +322,15 @@ export const api = {
 
   orderStatus(id: string, status: OrderStatus) {
     return mutate("admin-order-status", { id, status })
+  },
+
+  async checkoutQuote(selection: { productId: string; quantity: number } | null, coupon: string, signal?: AbortSignal) {
+    if(!memory.csrfToken)await refresh()
+    const response=await request<{result: CheckoutQuote}>('/api/store/checkout-quote',{
+      method:'POST',signal,headers:{'Content-Type':'application/json','X-CSRF-Token':memory.csrfToken},
+      body:JSON.stringify({mode:selection?'buy-now':'cart',...selection,coupon}),
+    })
+    return response.result
   },
 
   saveProduct(values: Product) {

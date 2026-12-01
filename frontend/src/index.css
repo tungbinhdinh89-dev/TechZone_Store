@@ -444,6 +444,9 @@ footer { background: var(--tz-white); }
 .checkout-items strong { font-size: var(--tz-text-fine); white-space: nowrap; }
 .checkout-success { display: flex; align-items: center; flex-direction: column; text-align: center; gap: var(--space-2xl); padding: calc(var(--space-2xl) * 3) var(--space-2xl); background: var(--tz-white); border-radius: var(--corner-lg); max-width: calc(var(--space-xl) * 50); margin: var(--space-2xl) auto; }
 .checkout-success > svg { color: var(--tz-green); }
+.quote-review .quote-table { overflow-x: auto; }
+.quote-review table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.quote-review th, .quote-review td { padding: 10px 8px; border-bottom: 1px solid var(--tz-border, #e2e8f0); }
 
 /* Account and orders */
 .account-layout { display: grid; grid-template-columns: calc(var(--space-xl) * 17) minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
