@@ -254,6 +254,38 @@ test("a rejected write does not mutate cached products", async () => {
   }
 })
 
+test('Buy Now quotes and submits only its selection, preserving the existing cart', async () => {
+  const original = globalThis.fetch
+  try {
+    const wire = state()
+    wire.carts.guest = [{ productId: '42', quantity: 3 }]
+    const writes = []
+    globalThis.fetch = async (path, options) => {
+      if (options.method === 'POST') {
+        writes.push({ path, body: JSON.parse(options.body) })
+        return response({ result: '99', csrfToken: wire.csrfToken })
+      }
+      return response(structuredClone(wire))
+    }
+    const api = await fresh()
+    await api.refresh()
+    const buyNow = { productId: '42', quantity: 2 }
+    assert.equal(api.quote('', api.snapshot(), [buyNow]).total, 230000)
+    assert.equal(api.quote().total, 330000)
+    assert.equal(await api.checkout({ name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '', buyNow }), '99')
+    assert.equal(writes.length, 1)
+    assert.equal(writes[0].path, '/api/store/checkout-buy-now')
+    assert.equal(writes[0].body.quantity, 2)
+    assert.equal(writes[0].body.expectedTotal, '230000.00')
+    assert.deepEqual(api.cart(), wire.carts.guest)
+    await assert.rejects(api.checkout({ name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '', buyNow: { productId: '42', quantity: 0 } }))
+    assert.equal(writes.length, 1, 'Invalid quantity must never reach PHP')
+    await api.checkout({ name: 'Test Member', phone: '0901234567', address: '123 Test Street', note: '', coupon: '' })
+    assert.equal(writes[1].path, '/api/store/checkout')
+    assert.equal(writes[1].body.expectedTotal, '330000.00')
+  } finally { globalThis.fetch = original }
+})
+
 test("quotes use database coupon settings instead of a built-in promotion", async () => {
   const original = globalThis.fetch
 

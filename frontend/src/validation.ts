@@ -41,7 +41,7 @@ export function validateAction(action: string, data: unknown): void {
     case 'contact':text('name',2,150);email();text('body',10,20000);break
     case 'newsletter':email();break
     case 'comment':id('articleId');text('body',1,10000);break
-    case 'checkout':text('name',2,150);phone(true);text('address',10,2000);text('note',0,2000);text('coupon',0,40);if(d.expectedTotal!==undefined)money('expectedTotal');break
+    case 'checkout-buy-now':case 'checkout':if(action==='checkout-buy-now'){id('productId');integer('quantity',1,10000)}text('name',2,150);phone(true);text('address',10,2000);text('note',0,2000);text('coupon',0,40);if(d.expectedTotal!==undefined)money('expectedTotal');break
     case 'cart-add':id('productId');integer('quantity',1,10000);break
     case 'cart-quantity':id('productId');integer('quantity',0,10000);break
     case 'favorite':id('productId');break

@@ -15,14 +15,16 @@ final readonly class OrderService
 {
     public function __construct(private PDO $pdo,private OrderRepository $orders,private CartService $cart,private CatalogService $catalog,private SiteService $site,private UserService $users){}
     public function coupons():array{return array_map(static fn($c)=>['code'=>$c['code'],'basisPoints'=>(int)$c['basis_points'],'maxDiscount'=>$c['max_discount']],$this->orders->coupons());}
-    public function checkout(array $data):string
+    public function checkout(array $data,bool $buyNow=false):string
     {
         $user=$this->users->requireUser();$name=Input::text($data,'name',150,2);$phone=preg_replace('/\s+/','',Input::text($data,'phone',30,10));
         if(!preg_match('/^(0|\+84)[0-9]{9,10}$/D',$phone))throw new ApiException('Số điện thoại không hợp lệ.',422,['phone'=>'Số điện thoại không hợp lệ.']);
         $address=Input::text($data,'address',2000,10);$note=Input::text($data,'note',2000);$coupon=strtoupper(Input::text($data,'coupon',40));
+        // Buy Now reserves its own selection without reading or modifying the persisted cart.
+        $selection=$buyNow?[['productId'=>(string)Input::id($data['productId']??null),'quantity'=>Input::integer($data['quantity']??null,1,10000)]]:null;
         $this->pdo->beginTransaction();
         try{
-            $cart=$this->cart->lockedItems((int)$user['id']);if($cart===[])throw new ApiException('Giỏ hàng đang trống.',409);
+            $cart=$selection??$this->cart->lockedItems((int)$user['id']);if($cart===[])throw new ApiException('Giỏ hàng đang trống.',409);
             $items=$this->catalog->reserve($cart);$subtotal=0;
             foreach($items as$item){$subtotal+=Money::multiply(Money::minor($item['price']),$item['quantity']);Money::decimal($subtotal);}
             $discount=0;$matched=$coupon==='';
@@ -33,7 +35,8 @@ final readonly class OrderService
             if(isset($data['expectedTotal'])&&Money::minor($data['expectedTotal'])!==$total)throw new ApiException('Giá hoặc phí giao hàng đã thay đổi. Vui lòng kiểm tra lại giỏ hàng.',409);
             $number='TZ-'.gmdate('Ymd').'-'.strtoupper(bin2hex(random_bytes(5)));
             $id=$this->orders->create([(int)$user['id'],$number,$name,$phone,$address,$note,Money::decimal($total),Money::decimal($subtotal),Money::decimal($discount),Money::decimal($shipping),$coupon?:null],$items);
-            $this->cart->clear((int)$user['id']);$this->users->profile(['name'=>$name,'phone'=>$phone,'address'=>$address]);
+            if(!$buyNow)$this->cart->clear((int)$user['id']);
+            $this->users->profile(['name'=>$name,'phone'=>$phone,'address'=>$address]);
             $this->pdo->commit();return(string)$id;
         }catch(\Throwable $e){$this->pdo->rollBack();throw $e;}
     }
