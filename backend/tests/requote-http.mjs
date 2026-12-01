@@ -97,7 +97,7 @@ try{
  }
  const submit=()=>page.getByRole('button',{name:'Xác nhận đặt hàng COD',exact:true})
  const retained=async()=>{assert.equal(await page.locator('input[name=name]').inputValue(),details.name);assert.equal(await page.locator('input[name=phone]').inputValue(),details.phone);assert.equal(await page.locator('textarea[name=address]').inputValue(),details.address);assert.equal(await page.locator('textarea[name=note]').inputValue(),details.note)}
- const finish=async()=>{await page.getByRole('button',{name:'Tôi xác nhận báo giá mới',exact:true}).click();await submit().click();await page.locator('.checkout-success').waitFor();await page.getByRole('button',{name:'Tiếp tục mua sắm — bắt đầu đơn mới',exact:true}).click()}
+ const finish=async()=>{await page.getByRole('button',{name:'Tôi xác nhận báo giá mới',exact:true}).click();assert.equal(await submit().isDisabled(),true);await page.getByRole('checkbox').check();await submit().click();await page.locator('.checkout-success').waitFor();await page.getByRole('button',{name:'Tiếp tục mua sắm — bắt đầu đơn mới',exact:true}).click()}
  for(const mode of ['buy-now','cart']){
    await save();if(mode==='cart')await member.post('cart-quantity',{productId:data.product.id,quantity:1})
    await checkout(mode);await page.evaluate(()=>window.__quotePage='preserved');const before=await orders(),start=writes.length
