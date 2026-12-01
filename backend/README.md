@@ -1,5 +1,11 @@
 # Backend — Computer Store
 
+## Điều khoản checkout (#90)
+
+Checkbox checkout dùng controlled state gắn với user/lựa chọn/coupon/fingerprint quote. Snapshot focus200/503 giữ consent và form khớp với quote đang hiển thị; quote mới/loading/error hoặc xác nhận lại giá cần tích điều khoản lại. Đổi lựa chọn trong checkout giữ thông tin nhận hàng cùng user nhưng reset consent; đổi user/remount không mang consent cũ sang. Submit handler kiểm cả consent, busy và quote hợp lệ, ngoài disabled button. Khôi phục #88 vẫn replay nguyên ý định đã được xác nhận, không tạo ý định mới.
+
+Không migration/backend nghiệp vụ mới. Build rồi chạy `npm run backend:test-consent` trên DB `_test`, PHP và Playwright/Chrome như #88/#89 (`PHP_BINARY`, `CHECKOUT_BROWSER_ROOT`). Xem [AC và hướng dẫn kiểm tra](../frontend/tests/evidence/consent-90/README.md), [29 trạng thái theo SHA](../frontend/tests/evidence/consent-90/report.json) và ảnh trước/sau focus trong cùng thư mục. Chưa triển khai production hoặc merge.
+
 ## Báo giá checkout và xác nhận lại (#89)
 
 `POST /api/store/checkout-quote` cần auth/CSRF, nhận `mode` (`cart` hoặc `buy-now`), `coupon`, và `productId/quantity` cho Mua ngay. Trả line items/decimal totals, config shipping/promotion áp dụng và fingerprint từ PHP; dùng chung calculator với checkout, không reserve kho hoặc sửa profile/số lượng giỏ. FE lấy quote lúc vào thanh toán và sau conflict, giữ form và lựa chọn.
