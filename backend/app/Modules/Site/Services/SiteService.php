@@ -11,7 +11,9 @@ final readonly class SiteService
     public function __construct(private SiteRepository $site) {}
     public function presentation():array
     {
-        return array_replace(array_fill_keys(array_keys(PresentationFields::LIMITS),''),array_intersect_key($this->site->values(),PresentationFields::LIMITS));
+        $defaults=array_fill_keys(array_keys(PresentationFields::LIMITS),'');
+        $defaults['promo-gpu-enabled']=$defaults['promo-monitor-enabled']='0';
+        return array_replace($defaults,array_intersect_key($this->site->values(),PresentationFields::LIMITS));
     }
     public function savePresentation(array $data):void
     {

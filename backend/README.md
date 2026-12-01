@@ -4,7 +4,19 @@ PHP 8.3 thuần/OOP, MVC và PDO MySQL theo [rules](../rules.md) và [spec](../s
 
 ## Evidence W3C (#85)
 
+PR #91 đã merge theo xác nhận của người dùng; #85 vẫn mở để theo dõi 48 lỗi CSS do validator báo. Việc merge phần HTML/evidence không đồng nghĩa nghiệm thu CSS hoặc đóng #85.
+
 Đã thêm `npm run backend:test-w3c` và [báo cáo HTML/CSS có input/log trước–sau](../frontend/tests/evidence/w3c-85/README.md). HTML trong bộ template/trạng thái đã kiểm trả 0 error; vẫn có warning. CSS Tailwind còn 48 error do Nu báo; chưa đủ điều kiện nghiệm thu W3C toàn site hoặc đóng #85. Không lọc lỗi hay tự miễn trừ. Xem report để biết công cụ/checksum, coverage guest/member/admin, cách chạy lại và quyết định CSS còn cần người dùng xác nhận.
+
+## Quảng bá trang chủ qua CMS (#86)
+
+Admin → **Trang chủ, logo & banner** có thêm hai nhóm **Thẻ quảng bá GPU** và **Thẻ quảng bá màn hình**. Mỗi nhóm quản lý bật/tắt, chữ phụ, tiêu đề nhiều dòng, ảnh, alt, nhãn và đích CTA. Chọn ảnh thư viện hoặc upload rồi **Lưu nội dung public** để đổi ảnh đang dùng trên trang chủ; Hủy không upload/lưu. Gỡ ảnh không tạo `src` rỗng; CTA thiếu nhãn/đích không hiện; thẻ đã tắt hoặc hoàn toàn trống không render. Desktop thu gọn grid khi tắt cả hai; giữ cách ẩn quảng bá trên viewport ≤1000px của thiết kế hiện tại.
+
+API cũ `POST /api/store/admin-presentation-save` và `GET /api/store` được mở rộng thêm 14 key `promo-{gpu|monitor}-{enabled|title|description|image|image-alt|cta-label|cta-url}`. `enabled` là chuỗi `0`/`1`; giới hạn tương ứng 1/200/200/255/200/100/500 ký tự. Text không nhận HTML; CTA chỉ nhận đường dẫn nội bộ theo allowlist; ảnh phải là đường dẫn an toàn và file thật trên server. Giữ admin/CSRF, transaction toàn bộ cấu hình và ngăn bypass qua CMS settings. Ảnh còn được bất kỳ thẻ nào tham chiếu, kể cả thẻ đang ẩn, không được xóa khỏi thư viện.
+
+Migration mới **`013_home_promotions.sql`** dùng bảng `site_settings` hiện có, khởi tạo nội dung/ảnh/CTA tương đương hai thẻ cũ, không ghi đè cấu hình đã có. Không sửa migration cũ. Trước khi chạy app sau cập nhật, kiểm tra bằng `scripts/check.ps1`/`.sh`, rồi áp dụng bằng `scripts/update.ps1`/`.sh` hoặc `npm run backend:migrate`. Nếu chưa có cấu hình, API trả trạng thái tắt an toàn; frontend không tự tạo nội dung mẫu.
+
+[Bảng mapping, phạm vi và evidence #86](../frontend/tests/evidence/promotions-86/README.md) ghi rõ nội dung đã nối và phần kinh doanh còn cố định ngoài hai thẻ này. Không tuyên bố CMS toàn site đã hoàn thiện. Các bảng validation/evidence #70/#72 bên dưới là mốc lịch sử; allowlist hiện tại đã tăng từ 16 lên 30 key.
 
 ## Mua ngay độc lập với giỏ hàng (#83)
 

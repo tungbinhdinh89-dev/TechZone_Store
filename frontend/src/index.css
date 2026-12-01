@@ -196,13 +196,15 @@ strong { font-weight: 600; }
 .hero-pagination > button { width: var(--space-sm); height: var(--space-sm); min-height: 0; padding: 0; border-radius: var(--corner-full); background: var(--tz-muted); }
 .hero-pagination > .selected { width: var(--space-2xl); background: var(--tz-white); }
 .hero-promos { display: grid; grid-template-rows: 1fr 1fr; gap: var(--space-xl); min-width: 0; }
+.hero-promos:has(> :only-child) { grid-template-rows: 1fr; }
+@media (min-width: 1001px) { .hero-layout.hero-layout-no-promos { grid-template-columns: calc(var(--space-xl) * 14) minmax(0, 1fr); } }
 .promo { position: relative; border-radius: var(--corner-md); overflow: hidden; padding: var(--space-xl); }
 .promo-gpu { color: var(--tz-white); background: linear-gradient(120deg, var(--tz-hero), var(--tz-navy)); }
 .promo-monitor { background: linear-gradient(115deg, var(--tz-blue-soft), var(--tz-white)); }
 .promo-text { position: relative; z-index: 2; }
 .promo-text > span { font-size: var(--tz-text-tiny); letter-spacing: 1px; color: var(--tz-on-dark-muted); }
 .promo-monitor .promo-text > span { color: var(--tz-blue); }
-.promo-text > div { margin-top: var(--space-md); font-size: var(--tz-text-large); font-weight: 600; line-height: 1.35; letter-spacing: -.4px; }
+.promo-title { margin-top: var(--space-md); font-size: var(--tz-text-large); font-weight: 600; line-height: 1.35; letter-spacing: -.4px; white-space: pre-line; overflow-wrap: anywhere; }
 .promo-text .text-link { margin-top: var(--space-lg); font-size: var(--tz-text-fine); }
 .promo-gpu .text-link { color: var(--tz-purple); }
 .promo-monitor .text-link { color: var(--tz-blue); }
@@ -634,7 +636,7 @@ footer { background: var(--tz-white); }
   .category-nav { width: calc(var(--space-xl) * 13); }
   .hero-title { font-size: var(--tz-text-brand); }
   .hero-guarantee { display: none; }
-  .promo-text > div { font-size: var(--tz-text-emphasis); }
+  .promo-title { font-size: var(--tz-text-emphasis); }
   .hero-pc { right: -9%; width: 57%; }
   .product-card { padding: var(--space-lg); }
   .deal-label { display: none; }

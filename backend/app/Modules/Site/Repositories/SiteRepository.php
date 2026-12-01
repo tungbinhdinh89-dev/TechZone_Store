@@ -18,7 +18,7 @@ final readonly class SiteRepository
     }
     public function imageInUse(string $path):bool
     {
-        $query=$this->pdo->prepare("SELECT id FROM site_settings WHERE setting_key IN ('brand-logo','hero-image','about-image') AND setting_value=? UNION ALL SELECT id FROM pages WHERE image_path=? LIMIT 1");
+        $query=$this->pdo->prepare("SELECT id FROM site_settings WHERE setting_key IN ('brand-logo','hero-image','about-image','promo-gpu-image','promo-monitor-image') AND setting_value=? UNION ALL SELECT id FROM pages WHERE image_path=? LIMIT 1");
         $query->execute([$path,$path]);return $query->fetchColumn()!==false;
     }
     public function listing(string $group, array $query, bool $admin): array

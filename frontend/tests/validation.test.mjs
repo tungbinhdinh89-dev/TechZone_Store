@@ -40,3 +40,13 @@ test('Unicode byte boundaries, integer coercion and decimal limits stay explicit
  assert.throws(()=>validateAction('admin-content-save',{group:'services',record:{...content,body:'😀'.repeat(16384)}}),ValidationError)
  assert.doesNotThrow(()=>validateAction('admin-content-save',{group:'articles',record:{...content,body:'😀'.repeat(20000)}}))
 })
+
+test('Promotion fields validate independently, including visibility, image/alt and internal CTA',()=>{
+ for(const kind of ['gpu','monitor']){
+   const prefix=`promo-${kind}-`
+   const valid={[prefix+'enabled']:'1',[prefix+'title']:'Tiêu đề\nDòng thứ hai',[prefix+'description']:'Ưu đãi',[prefix+'image']:'/uploads/site/test.png',[prefix+'image-alt']:'Ảnh GPU',[prefix+'cta-label']:'Xem ngay',[prefix+'cta-url']:'/products?category=gpu'}
+   assert.doesNotThrow(()=>validateAction('admin-presentation-save',valid))
+   for(const invalid of [{[prefix+'enabled']:true},{[prefix+'enabled']:'2'},{[prefix+'title']:'x'.repeat(201)},{[prefix+'image-alt']:'<script>bad</script>'},{[prefix+'cta-url']:'javascript:alert(1)'},{[prefix+'cta-url']:'//evil.invalid'},{[prefix+'image']:'/uploads/../secret.png'}])assert.throws(()=>validateAction('admin-presentation-save',{...valid,...invalid}),ValidationError)
+   assert.doesNotThrow(()=>validateAction('admin-presentation-save',{...valid,[prefix+'enabled']:'0',[prefix+'image']:'',[prefix+'cta-url']:''}))
+ }
+})

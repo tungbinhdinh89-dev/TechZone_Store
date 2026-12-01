@@ -310,6 +310,10 @@ function Home() {
     const timer = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(timer)
   }, [])
+  const promotions = ['gpu','monitor'].filter(kind => {
+    const prefix = `promo-${kind}-`
+    return presentation[prefix+'enabled'] === '1' && Boolean(presentation[prefix+'title'] || presentation[prefix+'description'] || presentation[prefix+'image'] || (presentation[prefix+'cta-label'] && presentation[prefix+'cta-url']))
+  })
   const products = db.products
     .filter(
       (p) =>
@@ -328,7 +332,7 @@ function Home() {
           {presentation['home-intro'] || 'Nội dung giới thiệu đang cập nhật'} <ArrowUpRight size={14} />
         </span>
       </div>
-      <section className="hero-layout" aria-label="Ưu đãi nổi bật">
+      <section className={`hero-layout ${promotions.length ? '' : 'hero-layout-no-promos'}`} aria-label="Ưu đãi nổi bật">
         <aside className="hero-categories">
           <CategoryList />
         </aside>
@@ -383,39 +387,19 @@ function Home() {
           <div className="hero-orbit" />
           <span className="hero-corner-label">POWERED BY PASSION.</span>
         </div>
-        <div className="hero-promos">
-          <div className="promo promo-gpu">
-            <div className="promo-text">
-              <span>NVIDIA GEFORCE RTX 40 SERIES</span>
-              <h2>
-                Đồ họa vượt trội.
-                <br />
-                Trải nghiệm khác biệt.
-              </h2>
-              <NavLink to="/products?category=gpu">
-                Khám phá ngay <ArrowRight size={14} />
-              </NavLink>
+        {promotions.length > 0 && <div className="hero-promos">
+          {promotions.map(kind => {
+            const prefix = `promo-${kind}-`, value = (field:string) => presentation[prefix+field] ?? ''
+            return <div className={`promo promo-${kind}`} key={kind}>
+              <div className="promo-text">
+                {value('description') && <span>{value('description')}</span>}
+                {value('title') && <h2 className="promo-title">{value('title')}</h2>}
+                {value('cta-url') && value('cta-label') && <NavLink to={value('cta-url')}>{value('cta-label')} <ArrowRight size={14} /></NavLink>}
+              </div>
+              {value('image') && <img src={value('image')} alt={value('image-alt')} />}
             </div>
-            <img src="/images/gpu-asus.webp" alt="Card đồ họa GeForce RTX" />
-          </div>
-          <div className="promo promo-monitor">
-            <div className="promo-text">
-              <span>MÀN HÌNH GAMING</span>
-              <h2>
-                Mượt từng chuyển động.
-                <br />
-                Sắc từng chi tiết.
-              </h2>
-              <NavLink to="/products?category=monitor">
-                Nâng cấp ngay <ArrowRight size={14} />
-              </NavLink>
-            </div>
-            <img
-              src="/images/monitor-asus.webp"
-              alt="Màn hình gaming ASUS TUF"
-            />
-          </div>
-        </div>
+          })}
+        </div>}
       </section>
       <Benefits />
       <section className="category-section">

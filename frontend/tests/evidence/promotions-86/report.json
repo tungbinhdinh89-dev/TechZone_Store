@@ -1,0 +1,18 @@
+{
+  "browser": "158.0.8127.38",
+  "database": "isolated _test",
+  "checks": [
+    "Hủy chữ/ảnh preview không upload, không đổi DB/public; form trở lại dữ liệu đã lưu",
+    "CTA ngoài và file sai bị chặn ở client trước transport",
+    "Cả hai thẻ cập nhật chữ/ảnh/alt/CTA từ DB sau reload; chọn ảnh thư viện và upload riêng thực sự thay ảnh public; CTA đúng đích",
+    "Tắt độc lập, gỡ ảnh không render src rỗng; tắt cả hai thu gọn grid; desktop/mobile không overflow"
+  ],
+  "pageErrors": [],
+  "postActions": [
+    "/api/store/admin-upload",
+    "/api/store/admin-presentation-save",
+    "/api/store/admin-presentation-save",
+    "/api/store/admin-presentation-save",
+    "/api/store/admin-presentation-save"
+  ]
+}
