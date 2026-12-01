@@ -51,6 +51,8 @@ try{
  assert.deepEqual((await guest.state()).presentation,before)
  console.log('[PASS] Admin/CSRF/allowlist, text, CTA, email/phone and image-path validation preserve configuration on failure')
  const png=JSON.parse(fixture('avatar-images')).png
+ const invalidUpload=new FormData();invalidUpload.append('image',new Blob(['not an image'],{type:'text/plain'}),'invalid.png')
+ await admin.request('/api/store/admin-upload',invalidUpload,422)
  const form=new FormData();form.append('image',new Blob([Buffer.from(png,'base64')],{type:'image/png'}),prefix+'cms.png')
  const uploaded=await admin.request('/api/store/admin-upload',form)
  uploadedPath=uploaded.path
@@ -82,6 +84,40 @@ try{
  assert.equal((await guest.state()).presentation['brand-name'],values['brand-name'])
  assert.equal((await guest.state()).presentation['hero-title'],values['hero-title'])
  console.log('[PASS] Forced DB failure rolls back all fields atomically')
+ const unchanged=(await guest.state()).presentation
+ const promos={}
+ for(const kind of ['gpu','monitor'])Object.assign(promos,{[`promo-${kind}-enabled`]:'1',[`promo-${kind}-title`]:`Ưu đãi ${kind}\nNội dung CMS`,[`promo-${kind}-description`]:`Chữ phụ ${kind}`,[`promo-${kind}-image`]:uploadedPath,[`promo-${kind}-image-alt`]:`Ảnh ${kind}`,[`promo-${kind}-cta-label`]:'Tư vấn ngay',[`promo-${kind}-cta-url`]:'/contact'})
+ for(const kind of ['gpu','monitor']){
+   const key=`promo-${kind}-`
+   for(const invalid of [{[key+'enabled']:true},{[key+'enabled']:'2'},{[key+'enabled']:''},{[key+'title']:'x'.repeat(201)},{[key+'description']:'<script>bad</script>'},{[key+'image-alt']:'<img>'},{[key+'cta-url']:'javascript:alert(1)'},{[key+'cta-url']:'https://evil.invalid'},{[key+'image']:'/uploads/site/missing.png'}])await save({[key+'title']:'Must not persist',...invalid},422)
+ }
+ assert.deepEqual((await guest.state()).presentation,unchanged)
+ await save(promos,401,guest);await save(promos,403,member);await save(promos,403,admin,false)
+ await save(promos)
+ const persisted=(await new Client().state()).presentation
+ for(const [key,value]of Object.entries(promos))assert.equal(persisted[key],value)
+ for(const [key,value]of Object.entries(unchanged))if(!key.startsWith('promo-'))assert.equal(persisted[key],value)
+ const rows=JSON.parse(fixture('presentation-backup'))
+ for(const [key,value]of Object.entries(promos))assert.equal(rows.find(row=>row.setting_key===key).setting_value,value)
+ execFileSync(php,[join(root,'backend/console.php'),'migrate'],{env,encoding:'utf8'})
+ assert.deepEqual((await guest.state()).presentation,persisted)
+ await admin.post('admin-content-save',{group:'settings',record:{id:'promo-gpu-cta-url',title:'CTA',body:'javascript:alert(1)',extra:'',image:'',status:'published'}},422)
+ await admin.post('admin-content-delete',{group:'settings',id:'promo-gpu-enabled'},409)
+ await admin.post('admin-content-save',{group:'media',record:{id:'',title:prefix+'promotion',body:'Ảnh thư viện quảng bá',extra:'',image:uploadedPath,status:'published'}})
+ const promotionMedia=(await admin.request('/api/store/list/media?admin=1&q='+encodeURIComponent(prefix))).items.find(row=>row.image===uploadedPath)
+ if(process.env.PROMOTIONS_BROWSER_ROOT){
+   const {default:verifyBrowser}=await import('./promotions-browser.mjs')
+   await verifyBrowser({root,base,admin,data,png,token,libraryPath:uploadedPath})
+   await save(promos)
+ }
+ await save({'promo-gpu-enabled':'0','promo-monitor-enabled':'0'})
+ await admin.post('admin-content-delete',{group:'media',id:promotionMedia.id},409)
+ await save({'promo-gpu-image':''})
+ await admin.post('admin-content-delete',{group:'media',id:promotionMedia.id},409)
+ await save({'promo-monitor-image':''})
+ await admin.post('admin-content-delete',{group:'media',id:promotionMedia.id})
+ assert.equal((await guest.state()).presentation['promo-monitor-image'],'')
+ console.log('[PASS] 14 promotion fields persist in DB/public API; validation/auth/CSRF/legacy bypass blocked; migration preserves edits; shared image protected until both cards unlink')
 }finally{
  fixture('presentation-restore',backup);server.kill();await once(server,'exit').catch(()=>{});fixture('cleanup')
  if(uploadedPath && /^\/uploads\/site\/[a-f0-9]{32}\.png$/.test(uploadedPath))await unlink(join(root,'backend/public',uploadedPath.slice(1))).catch(error=>{if(error.code!=='ENOENT')throw error})
