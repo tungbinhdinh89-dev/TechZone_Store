@@ -32,7 +32,7 @@ class Client{
     return payload.data
   }
   state(){return this.request('/api/store')}
-  post(action,body={},expected=200,csrf=true){return this.request('/api/store/'+action,body,expected,csrf)}
+  post(action,body={},expected=200,csrf=true){if(action==='checkout'||action==='checkout-buy-now')body={idempotencyKey:randomBytes(24).toString('hex'),...body};return this.request('/api/store/'+action,body,expected,csrf)}
 }
 async function worker(actor,target){
   const child=spawn(php,[join(root,'backend/tests/user-access-worker.php'),String(actor),String(target)],{env,stdio:['ignore','pipe','pipe']})

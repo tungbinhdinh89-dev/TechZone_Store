@@ -2,6 +2,8 @@ import { Button, SelectField, Modal, Badge, Checkbox } from "./tailadmin/control
 import { Form } from "./fields"
 import { withQuery, replaceRoute } from "./routing"
 import { buyNowRoute, readBuyNow } from "./buy-now"
+import { readCheckoutIntent, saveCheckoutIntent, clearCheckoutIntent, type CheckoutIntent } from "./checkout-intent"
+import { ValidationError } from "./validation"
 import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
@@ -630,7 +632,28 @@ function Checkout({ route }: { route: string }) {
   const [address, setAddress] = useState(user?.address ?? "")
   const [note, setNote] = useState("")
   const [terms, setTerms] = useState(false)
-  const [success, setSuccess] = useState("")
+  const [recovery] = useState(() => {
+    try { return { intent: user ? readCheckoutIntent(user.id) : null, error: "" } }
+    catch { return { intent: null, error: "Không đọc được thông tin đặt hàng đang chờ. Vui lòng liên hệ cửa hàng kiểm tra trước khi mua lại." } }
+  })
+  const [intent, setIntent] = useState<CheckoutIntent | null>(recovery.intent)
+  const [success, setSuccess] = useState(recovery.intent?.orderId ?? "")
+  const [refreshError, setRefreshError] = useState(recovery.intent?.refreshError ?? "")
+  const submitIntent = async (pendingIntent: CheckoutIntent) => {
+    try {
+      const result = await api.checkout(pendingIntent.values)
+      setSuccess(result.id)
+      setRefreshError(result.refreshError)
+      try { saveCheckoutIntent({ ...pendingIntent, orderId: result.id, refreshError: result.refreshError }) }
+      catch { /* The pending key remains safe to replay after reload. */ }
+    } catch (error) {
+      // Validation/price/stock rejection rolled back. Unknown transport/server results keep the exact intent.
+      if (error instanceof ValidationError && !error.errors.idempotencyKey) {
+        clearCheckoutIntent(pendingIntent.userId); setIntent(null)
+      }
+      throw error
+    }
+  }
   const coupon = new URLSearchParams(route.split("?")[1]).get("coupon") ?? ""
   const items = selection ? [selection] : api.cart(db)
   const checkoutDb = selection && direct.item ? { ...db, products: [...db.products.filter(p => p.id !== direct.item!.id), direct.item] } : db
@@ -650,13 +673,16 @@ function Checkout({ route }: { route: string }) {
             Chúng tôi sẽ liên hệ xác nhận trước khi giao hàng. Thanh toán khi
             nhận hàng (COD).
           </p>
+          {refreshError && <div role="alert"><p>{refreshError} Mã đơn đã được xác nhận; không cần đặt lại.</p><Button disabled={busy} onClick={() => void act(async () => { await api.refresh(); setRefreshError(""); if(intent)saveCheckoutIntent({...intent,orderId:success,refreshError:""}) })}>Thử tải lại dữ liệu</Button></div>}
           <NavigationButton to={`/order/${success}`}>
             Xem chi tiết đơn hàng <ArrowRight size={16} />
           </NavigationButton>
-          <NavLink to="/products">Tiếp tục mua sắm</NavLink>
+          <Button onClick={() => { if(user)clearCheckoutIntent(user.id); go('/products') }}>Tiếp tục mua sắm — bắt đầu đơn mới</Button>
         </div>
       </main>
     )
+  if (recovery.error) return <main className="container page"><p role="alert">{recovery.error}</p><NavLink to="/account?tab=orders">Kiểm tra đơn hàng của tôi</NavLink></main>
+  if (intent && user) return <main className="container page"><section className="surface form-stack"><h1>Kiểm tra kết quả đặt hàng</h1><p role="alert">Chưa xác nhận được phản hồi đặt hàng trước. Thử lại bên dưới sẽ dùng cùng mã và nội dung; hệ thống chỉ lưu một đơn.</p><p>Người nhận: {intent.values.name}. {intent.values.buyNow ? `Mua ngay — số lượng ${intent.values.buyNow.quantity}` : 'Thanh toán giỏ hàng đã gửi.'}</p><Button disabled={busy} onClick={() => void act(() => submitIntent(intent))}>{busy ? 'Đang kiểm tra...' : 'Thử lại cùng đơn hàng'}</Button><NavLink to="/account?tab=orders">Đơn hàng của tôi</NavLink></section></main>
   if (selectionError || (selection && (direct.error || !direct.item || selection.quantity > direct.item.stock)))
     return <main className="container page"><Empty title={selectionError || direct.error || (!direct.item ? "Đang tải sản phẩm…" : "Số lượng Mua ngay vượt quá tồn kho.")} body="Giỏ hàng hiện tại của bạn được giữ nguyên." action={<NavLink to={selection ? `/product/${selection.productId}` : '/products'}>Chọn lại sản phẩm</NavLink>} /></main>
   if (!user)
@@ -695,16 +721,19 @@ function Checkout({ route }: { route: string }) {
         onSubmit={(e) => {
           e.preventDefault()
           void act(async () => {
-            const id = await api.checkout({
+            const pendingIntent: CheckoutIntent = { userId: user.id, values: {
               name,
               phone,
               address,
               note,
               coupon,
-              ...(selection ? { buyNow: selection } : {}),
+              ...(selection ? { buyNow: selection } : { cartItems: items }),
               expectedTotal: quote.total.toFixed(2),
-            })
-            setSuccess(id)
+              idempotencyKey: crypto.randomUUID(),
+            } }
+            saveCheckoutIntent(pendingIntent)
+            setIntent(pendingIntent)
+            await submitIntent(pendingIntent)
           })
         }}
       >
