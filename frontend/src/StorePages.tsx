@@ -1,4 +1,4 @@
-import { Button, SelectField, Modal, Badge } from "./tailadmin/controls"
+import { Button, SelectField, Modal, Badge, Checkbox } from "./tailadmin/controls"
 import { Form } from "./fields"
 import { buyNowRoute, readBuyNow } from "./buy-now"
 import { useState } from "react"
@@ -11,7 +11,6 @@ import {
 
   IconButton,
 
-  Checkbox,
 
 
 } from "@figma/astraui"
@@ -109,13 +108,13 @@ function Catalog({
       <Breadcrumb name={favorites ? "Sản phẩm yêu thích" : "Sản phẩm"} />
       <div className="catalog-banner">
         <span className="eyebrow">CHÍNH HÃNG · GIÁ TỐT · TƯ VẤN TẬN TÂM</span>
-        <div role="heading" aria-level={1}>
+        <h1>
           {favorites
             ? "Những lựa chọn bạn yêu thích."
             : category
               ? categories.find((c) => c.id === category)?.name
               : "Nâng cấp từng linh kiện. Bứt phá mọi trải nghiệm."}
-        </div>
+        </h1>
         <p>Khám phá những lựa chọn xứng đáng cho cấu hình của bạn.</p>
       </div>
       <div className="catalog-layout">
@@ -331,9 +330,9 @@ function ProductDetail({ id }: { id: string }) {
           <NavLink to={`/products?category=${product.category}`}>
             {categoryName(product.category)} <ChevronRight size={13} />
           </NavLink>
-          <div role="heading" aria-level={1} className="text-title">
+          <h1 className="text-title">
             {product.name}
-          </div>
+          </h1>
           <div className="detail-meta">
             <span>
               Thương hiệu: <strong>{product.brand}</strong>
@@ -542,9 +541,9 @@ function Cart() {
             </NavLink>
           </section>
           <aside className="surface order-summary">
-            <div role="heading" aria-level={2} className="text-heading">
+            <h2 className="text-heading">
               Thông tin đơn hàng
-            </div>
+            </h2>
             <div className="coupon-form">
               <InputField name="coupon" maxLength={40}
                 aria-label="Mã ưu đãi"
@@ -650,9 +649,9 @@ function Checkout({ route }: { route: string }) {
       <main className="container page">
         <div className="checkout-success">
           <CheckCircle size={64} strokeWidth={1.2} />
-          <div role="heading" aria-level={1} className="text-title">
+          <h1 className="text-title">
             Cảm ơn bạn đã chọn TechZone!
-          </div>
+          </h1>
           <p>
             Đơn hàng <strong>{success}</strong> đã được tiếp nhận.
           </p>
@@ -720,9 +719,9 @@ function Checkout({ route }: { route: string }) {
       >
         <div className="form-stack">
           <section className="surface form-stack">
-            <div role="heading" aria-level={2} className="text-heading">
+            <h2 className="text-heading">
               01. Thông tin nhận hàng
-            </div>
+            </h2>
             <InputField name="name"
               label="Họ và tên người nhận"
               required
@@ -758,9 +757,9 @@ function Checkout({ route }: { route: string }) {
             />
           </section>
           <section className="surface form-stack">
-            <div role="heading" aria-level={2} className="text-heading">
+            <h2 className="text-heading">
               02. Phương thức thanh toán
-            </div>
+            </h2>
             <div className="cod-option">
               <CheckCircle size={22} />
               <CreditCard size={26} />
@@ -778,9 +777,9 @@ function Checkout({ route }: { route: string }) {
           </section>
         </div>
         <aside className="surface order-summary">
-          <div role="heading" aria-level={2} className="text-heading">
+          <h2 className="text-heading">
             Đơn hàng của bạn
-          </div>
+          </h2>
           <div className="checkout-items">
             {items.map((item) => {
               const p = checkoutDb.products.find((p) => p.id === item.productId)!

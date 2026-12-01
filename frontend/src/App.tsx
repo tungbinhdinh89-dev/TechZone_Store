@@ -339,9 +339,9 @@ function Home() {
               <span />{" "}
               {presentation['hero-eyebrow']}
             </span>
-            <div role="heading" aria-level={1} className="hero-title">
+            <h1 className="hero-title">
               {presentation['hero-title'] || 'Banner đang cập nhật'}
-            </div>
+            </h1>
             <p>
               {presentation['hero-description']}
             </p>
@@ -387,11 +387,11 @@ function Home() {
           <div className="promo promo-gpu">
             <div className="promo-text">
               <span>NVIDIA GEFORCE RTX 40 SERIES</span>
-              <div role="heading" aria-level={2}>
+              <h2>
                 Đồ họa vượt trội.
                 <br />
                 Trải nghiệm khác biệt.
-              </div>
+              </h2>
               <NavLink to="/products?category=gpu">
                 Khám phá ngay <ArrowRight size={14} />
               </NavLink>
@@ -401,11 +401,11 @@ function Home() {
           <div className="promo promo-monitor">
             <div className="promo-text">
               <span>MÀN HÌNH GAMING</span>
-              <div role="heading" aria-level={2}>
+              <h2>
                 Mượt từng chuyển động.
                 <br />
                 Sắc từng chi tiết.
-              </div>
+              </h2>
               <NavLink to="/products?category=monitor">
                 Nâng cấp ngay <ArrowRight size={14} />
               </NavLink>
@@ -419,7 +419,7 @@ function Home() {
       </section>
       <Benefits />
       <section className="category-section">
-        <Title sub="Linh kiện phù hợp cho mọi cấu hình">Bạn đang tìm gì?</Title>
+        <Title level={2} sub="Linh kiện phù hợp cho mọi cấu hình">Bạn đang tìm gì?</Title>
         <div className="category-tiles">
           {categories
             .filter((c) => !["psu", "case", "cooling"].includes(c.id))
@@ -450,9 +450,9 @@ function Home() {
             <span className="deal-zap">
               <Zap size={25} fill="currentColor" />
             </span>
-            <div role="heading" aria-level={2}>
+            <h2>
               Deal ngon mỗi ngày
-            </div>
+            </h2>
             <span className="deal-label">GIÁ TỐT · SỐ LƯỢNG CÓ HẠN</span>
           </div>
           <div className="deal-clock">
@@ -515,9 +515,9 @@ function Home() {
         </span>
         <div>
           <span className="eyebrow">CẤU HÌNH CỦA BẠN. DẤU ẤN CỦA BẠN.</span>
-          <div role="heading" aria-level={2}>
+          <h2>
             Một chiếc PC. Vô vàn khả năng.
-          </div>
+          </h2>
           <p>
             Để TechZone giúp bạn chọn cấu hình phù hợp với đam mê và ngân sách.
           </p>
@@ -530,7 +530,7 @@ function Home() {
         </Button>
       </section>
       <section className="featured-section">
-        <Title
+        <Title level={2}
           sub="Được yêu thích bởi cộng đồng TechZone"
           action={
             <NavLink to="/products">
@@ -586,7 +586,7 @@ function Home() {
         </div>
       </section>
       <section className="news-section">
-        <Title
+        <Title level={2}
           sub="Cập nhật xu hướng. Hiểu hơn về công nghệ."
           action={
             <NavLink to="/news">
@@ -607,7 +607,7 @@ function Home() {
                   className="news-image-button"
                   onClick={() => go(`/news/${article.id}`)}
                 >
-                  <img src={article.image} alt={article.title} loading="lazy" />
+                  {article.image && <img src={article.image} alt={article.title} loading="lazy" />}
                 </Button>
                 <div className="news-meta">
                   <span>{article.extra}</span>
@@ -620,13 +620,13 @@ function Home() {
                     phút đọc
                   </span>
                 </div>
-                <Button
+                <h2><Button
                   variant="subtle"
                   className="news-title"
                   onClick={() => go(`/news/${article.id}`)}
                 >
                   {article.title}
-                </Button>
+                </Button></h2>
                 <NavLink to={`/news/${article.id}`}>
                   Đọc bài viết <ArrowUpRight size={14} />
                 </NavLink>
@@ -651,9 +651,9 @@ function Footer() {
             <Mail size={29} strokeWidth={1.5} />
           </span>
           <div>
-            <div role="heading" aria-level={2}>
+            <h2>
               Công nghệ mới. Ưu đãi mới. Dành cho bạn.
-            </div>
+            </h2>
             <p>
               Đăng ký để không bỏ lỡ deal tốt và những cập nhật từ TechZone.
             </p>
@@ -764,9 +764,9 @@ function Shell() {
       <Header route={route} />
       <Suspense
         fallback={
-          <main className="container page">
+          <div className="container page" role="status">
             <div className="empty">Đang tải nội dung...</div>
-          </main>
+          </div>
         }
       >
         {path === "/" ? (

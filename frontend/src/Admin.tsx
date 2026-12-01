@@ -156,9 +156,9 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
       <div className="admin-welcome">
         <div>
           <span className="eyebrow">TỔNG QUAN HOẠT ĐỘNG</span>
-          <div role="heading" aria-level={1}>
+          <h1>
             Chào ngày mới, TechZone.
-          </div>
+          </h1>
           <p className="muted">
             Mọi điều bạn cần để vận hành cửa hàng, ở ngay đây.
           </p>
@@ -1197,9 +1197,9 @@ export default function Admin({ route }: { route: string }) {
     return (
       <div className="admin-locked">
         <ShieldCheck size={56} strokeWidth={1.2} />
-        <div role="heading" aria-level={1} className="text-title">
+        <h1 className="text-title">
           Khu vực quản trị TechZone
-        </div>
+        </h1>
         <p className="muted">
           {user
             ? "Tài khoản của bạn không có quyền truy cập khu vực này."

@@ -62,7 +62,12 @@ export function Badge(props: ComponentProps<typeof Astra.Badge>) {
       {props.label}
     </TailBadge>
   ) : (
-    <Astra.Badge {...props} />
+    <span className={`badge inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-label-sm font-medium ${
+      ({default:'bg-brand-tertiary text-text-primary',success:'bg-success text-surface-darkest',warning:'bg-warning text-surface-darkest',danger:'bg-danger text-surface-darkest',brand:'bg-brand-primary text-white',secondary:'bg-brand-secondary text-text-primary'})[props.variant ?? 'default']
+    } ${props.className ?? ''}`}>
+      {props.label}
+      {props.removable && <button type="button" onClick={props.onRemove} aria-label={`Bỏ bộ lọc ${props.label ?? ''}`}><X size={12} /></button>}
+    </span>
   )
 }
 export function SelectField(
@@ -92,22 +97,20 @@ export function SelectField(
     </div>
   )
 }
-export function Checkbox(props: ComponentProps<typeof Astra.Checkbox>) {
+export function Checkbox({label,description,className,id:providedId,onChange,...props}: ComponentProps<typeof Astra.Checkbox>) {
   const portal = usePortal(),
     id = useId()
-  return portal ? (
-    <label className="ta-checkbox" htmlFor={id}>
+  const inputId = providedId ?? id
+  return (
+    <label className={`${portal ? 'ta-checkbox' : 'tz-checkbox'} ${className ?? ''}`} htmlFor={inputId}>
       <input
-        id={id}
+        {...props}
+        id={inputId}
         type="checkbox"
-        defaultChecked={props.defaultChecked}
-        disabled={props.disabled}
-        onChange={(event) => props.onChange?.(event.target.checked)}
+        onChange={(event) => onChange?.(event.target.checked)}
       />
-      {props.label}
+      <span>{label}{description && <span className="block muted">{description}</span>}</span>
     </label>
-  ) : (
-    <Astra.Checkbox {...props} />
   )
 }
 

@@ -59,7 +59,7 @@ export default function SitePresentationForm() {
         await api.savePresentation(next);setValues(next);setFiles({});setPreviews({});urls.current.forEach(url=>URL.revokeObjectURL(url));urls.current.clear();setInputVersion(value=>value+1)
       }catch(failure){setError(failure instanceof Error?failure.message:"Không thể lưu cấu hình.");throw failure}
     },"Đã cập nhật nội dung public.")}}>
-      {groups.map(group=><section className="surface form-stack" key={group.title}><h3>{group.title}</h3>{group.fields.map(([key,label,max])=>images.includes(key)?<div className="form-stack" key={key}>
+      {groups.map(group=><section className="surface form-stack" key={group.title}><h2>{group.title}</h2>{group.fields.map(([key,label,max])=>images.includes(key)?<div className="form-stack" key={key}>
         <strong>{label}</strong>{(previews[key]||values[key])&&<img className="cms-image-preview" src={previews[key]||values[key]} alt={`Xem trước ${label}`} />}
         <label htmlFor={`site-${key}`}>Tải {label.toLowerCase()} mới</label><input key={`${key}-${inputVersion}`} id={`site-${key}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event=>void choose(key,event.target.files?.[0])} />
         <SelectField label={`Chọn ${label.toLowerCase()} từ thư viện (trang ${page})`} value="" disabled={busy} onChange={value=>{if(!value)return;selections.current[key]=(selections.current[key]??0)+1;field(key,value);setFiles(current=>{const next={...current};delete next[key];return next});setPreviews(current=>{const next={...current};delete next[key];return next})}} options={[{value:"",label:"Chọn ảnh…"},...media.items.filter(item=>item.image).map(item=>({value:item.image,label:item.title}))]} />

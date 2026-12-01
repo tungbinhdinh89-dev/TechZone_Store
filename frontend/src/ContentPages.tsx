@@ -40,10 +40,10 @@ function PageIntro({
   return (
     <div className="content-intro">
       <span className="eyebrow">{eyebrow}</span>
-      <div role="heading" aria-level={1}>
+      <h1>
         {title}
         <span className="heading-dot">.</span>
-      </div>
+      </h1>
       <p>{text}</p>
     </div>
   )
@@ -83,9 +83,9 @@ function News({ id }: { id?: string }) {
         <article className="article-detail">
           <ArticleMetadata article={article} />
           <Badge label={article.extra || "Tin công nghệ"} variant="brand" />
-          <div role="heading" aria-level={1}>
+          <h1>
             {article.title}
-          </div>
+          </h1>
           <p className="muted">
             TechZone Editorial ·{" "}
             {new Date(article.createdAt).toLocaleDateString("vi-VN")} ·{" "}
@@ -217,19 +217,19 @@ function News({ id }: { id?: string }) {
               className="news-image-button"
               onClick={() => go(`/news/${a.id}`)}
             >
-              <img src={a.image} alt={a.title} loading="lazy" />
+              {a.image && <img src={a.image} alt={a.title} loading="lazy" />}
             </Button>
             <div className="news-meta">
               <span>{a.extra}</span>
               <span>{new Date(a.createdAt).toLocaleDateString("vi-VN")}</span>
             </div>
-            <Button
+            <h2><Button
               variant="subtle"
               className="news-title"
               onClick={() => go(`/news/${a.id}`)}
             >
               {a.title}
-            </Button>
+            </Button></h2>
             <p className="news-excerpt">{a.summary || `${a.body.slice(0,130)}…`}</p>
             <NavLink to={`/news/${a.id}`}>
               Đọc bài viết <ArrowUpRight size={14} />
@@ -272,9 +272,9 @@ function About() {
           {published.map((c) => (
             <section className="surface prose" key={c.id}>
               {c.image && <img src={c.image} alt={c.title} style={{maxWidth:'100%',height:'auto'}} />}
-              <div role="heading" aria-level={2} className="text-title">
+              <h2 className="text-title">
                 {c.title}
-              </div>
+              </h2>
               <p>{c.body}</p>
               <p className="muted flex items-center gap-md">
                 <MapPin size={18} />
@@ -304,17 +304,17 @@ function About() {
         ].map(({ icon: Icon, title, text }) => (
           <div className="surface value-card" key={title}>
             <Icon size={30} strokeWidth={1.4} />
-            <div role="heading" aria-level={2} className="text-heading">
+            <h2 className="text-heading">
               {title}
-            </div>
+            </h2>
             <p className="muted">{text}</p>
           </div>
         ))}
       </div>
       <div className="content-cta">
-        <div role="heading" aria-level={2}>
+        <h2>
           Cấu hình tiếp theo của bạn bắt đầu tại đây.
-        </div>
+        </h2>
         <Button
           onClick={() => go("/products")}
           iconEnd={<ArrowRight size={16} />}
@@ -393,9 +393,9 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
               <article className="surface service-card" key={s.id}>
                 <span className="service-number">{String((search.page-1)*6+i+1).padStart(2,"0")}</span>
                 <Settings size={34} strokeWidth={1.2} />
-                <div role="heading" aria-level={2} className="text-title">
+                <h2 className="text-title">
                   {s.title}
-                </div>
+                </h2>
                 <p className="muted">{s.body}</p>
                 <strong>{s.extra}</strong>
                 <NavLink to="/contact">
@@ -408,9 +408,9 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
       {loaded&&remote.pagination.total>0&&<RemotePager pagination={remote.pagination} onPage={page=>go(serviceSearchRoute(pricing,search.query,page))} />}
       <div className="content-cta">
         <div>
-          <div role="heading" aria-level={2}>
+          <h2>
             Máy của bạn cần được chăm sóc?
-          </div>
+          </h2>
           <p className="muted">
             Gửi yêu cầu, chúng tôi sẽ liên hệ để tư vấn và hẹn lịch phù hợp.
           </p>
@@ -508,9 +508,9 @@ function Contact() {
       />
       <div className="contact-layout">
         <section className="contact-info">
-          <div role="heading" aria-level={2} className="text-title">
+          <h2 className="text-title">
             Kết nối với TechZone
-          </div>
+          </h2>
           {[
             {
               icon: MapPin,
@@ -556,9 +556,9 @@ function Contact() {
           {sent ? (
             <div className="empty">
               <CheckCircle size={48} />
-              <div role="heading" aria-level={2} className="text-title">
+              <h2 className="text-title">
                 Đã tiếp nhận lời nhắn của bạn
-              </div>
+              </h2>
               <p className="muted">
                 Yêu cầu đã có trong mục Liên hệ của trang quản trị.
               </p>
@@ -583,9 +583,9 @@ function Contact() {
                 }, "Đã gửi yêu cầu liên hệ.")
               }}
             >
-              <div role="heading" aria-level={2} className="text-heading">
+              <h2 className="text-heading">
                 Gửi lời nhắn cho chúng tôi
-              </div>
+              </h2>
               <InputField name="name"
                 label="Họ và tên"
                 required
@@ -635,35 +635,35 @@ function Policies() {
         text="Các thông tin cần biết khi trải nghiệm TechZone."
       />
       <div className="surface prose policy-content">
-        <div role="heading" aria-level={2} className="text-title">
+        <h2 className="text-title">
           Giao hàng & thanh toán
-        </div>
+        </h2>
         <p>
           TechZone hỗ trợ giao hàng toàn quốc và thanh toán COD. Phí giao hàng
           mặc định {money(db.shipping.fee)}, miễn phí cho giá trị sau giảm giá
           từ {money(db.shipping.freeFrom)}. Phí chính xác hiển thị tại bước
           thanh toán.
         </p>
-        <div role="heading" aria-level={2} className="text-title">
+        <h2 className="text-title">
           Bảo hành & đổi trả
-        </div>
+        </h2>
         <p>
           Sản phẩm được bảo hành theo chính sách của hãng. Hỗ trợ đổi sản phẩm
           lỗi kỹ thuật trong 7 ngày sau khi kiểm tra. Vui lòng giữ hóa đơn, tem
           và số serial. Không áp dụng cho sản phẩm hư hỏng do tác động vật lý,
           vào nước hoặc sửa chữa trái phép.
         </p>
-        <div role="heading" aria-level={2} className="text-title">
+        <h2 className="text-title">
           Hủy đơn hàng
-        </div>
+        </h2>
         <p>
           Vui lòng liên hệ cửa hàng khi cần hủy đơn. Quản trị viên xác nhận hủy
           trước khi giao hàng. Đơn đã giao cho vận chuyển cần liên hệ hỗ trợ.
           Hủy đơn hợp lệ hoàn lại tồn kho đúng một lần.
         </p>
-        <div role="heading" aria-level={2} className="text-title">
+        <h2 className="text-title">
           Quyền riêng tư
-        </div>
+        </h2>
         <p>
           Thông tin tài khoản, đơn hàng và liên hệ được lưu để cung cấp dịch vụ.
           Mật khẩu được băm; phiên đăng nhập được bảo vệ bằng cookie. Liên hệ
