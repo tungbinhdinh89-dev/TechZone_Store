@@ -1,0 +1,137 @@
+{
+    "version":  "26.11.28 (a0cdb41)",
+    "messages":  [
+                     {
+                         "type":  "info",
+                         "url":  "about.html",
+                         "lastLine":  19,
+                         "lastColumn":  163,
+                         "firstColumn":  158,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "ụ tận tâm.\u003cbr /\u003e\n\u003cbr /",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "about.html",
+                         "lastLine":  20,
+                         "lastColumn":  6,
+                         "firstColumn":  1,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "âm.\u003cbr /\u003e\n\u003cbr /\u003e\nTừ gó",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  25,
+                         "lastColumn":  321,
+                         "firstColumn":  316,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  " máy tính.\u003cbr /\u003e\n\u003cbr /",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  26,
+                         "lastColumn":  6,
+                         "firstColumn":  1,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "nh.\u003cbr /\u003e\n\u003cbr /\u003e\nĐi dâ",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  30,
+                         "lastColumn":  325,
+                         "firstColumn":  320,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "n phù hợp.\u003cbr /\u003e\n\u003cbr /",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  31,
+                         "lastColumn":  6,
+                         "firstColumn":  1,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "ợp.\u003cbr /\u003e\n\u003cbr /\u003e\nKiểm ",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  35,
+                         "lastColumn":  220,
+                         "firstColumn":  215,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "g tầm mắt.\u003cbr /\u003e\n\u003cbr /",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  36,
+                         "lastColumn":  6,
+                         "firstColumn":  1,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "ắt.\u003cbr /\u003e\n\u003cbr /\u003e\nMột c",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  40,
+                         "lastColumn":  265,
+                         "firstColumn":  260,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "e Full HD.\u003cbr /\u003e\n\u003cbr /",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  41,
+                         "lastColumn":  6,
+                         "firstColumn":  1,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "HD.\u003cbr /\u003e\n\u003cbr /\u003e\nHãy k",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  45,
+                         "lastColumn":  245,
+                         "firstColumn":  240,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "g thực tế.\u003cbr /\u003e\n\u003cbr /",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "news.html",
+                         "lastLine":  46,
+                         "lastColumn":  6,
+                         "firstColumn":  1,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "tế.\u003cbr /\u003e\n\u003cbr /\u003e\nVới n",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     }
+                 ]
+}
