@@ -28,6 +28,7 @@
     "backend:test-members": "node backend/tests/member-http.mjs",
     "backend:test-articles": "node backend/tests/article-http.mjs",
     "backend:test-carts": "node backend/tests/cart-http.mjs",
+    "backend:test-buy-now": "node backend/tests/buy-now-http.mjs",
     "backend:test-presentation": "node backend/tests/presentation-http.mjs",
     "backend:test-service-search": "node backend/tests/service-search-http.mjs",
     "backend:test-validation": "node backend/tests/validation-http.mjs",

@@ -2,6 +2,16 @@
 
 PHP 8.3 thuần/OOP, MVC và PDO MySQL theo [rules](../rules.md) và [spec](../spec.md). Không framework/ORM. Backend phục vụ React qua JSON theo quyết định chuyển tiếp DB-03; catalog PHP server-rendered tiếp tục hoạt động. Xem [schema và ownership](database/README.md).
 
+## Mua ngay độc lập với giỏ hàng (#83)
+
+Nút **Mua ngay** mở `#/checkout?buyNow=<productId>&quantity=<quantity>`, không gọi `cart-add`. Lựa chọn được giữ trong URL khi tải lại hoặc đăng nhập; URL không hợp lệ hiển thị lỗi, không chuyển sang thanh toán giỏ cũ. Sản phẩm được tải trực tiếp theo ID, kể cả khi nằm ngoài trang danh sách hiện tại.
+
+`POST /api/store/checkout-buy-now` nhận `productId`, `quantity` (số nguyên 1–10000), cùng `name`, `phone`, `address`, `note`, `coupon`, `expectedTotal` như checkout. API yêu cầu đăng nhập/CSRF, chỉ đặt một sản phẩm theo lựa chọn; PHP kiểm tra tồn kho và tính lại giá/khuyến mãi/phí giao hàng trong transaction. Hoàn tất hoặc thất bại đều giữ nguyên các dòng hàng, revision và trạng thái xử lý của giỏ cũ. `POST /api/store/checkout` tiếp tục thanh toán và xóa giỏ như trước. Không có migration mới.
+
+Kiểm tra tập trung: `npm run backend:test-buy-now` dùng database riêng có hậu tố `_test`, tạo/dọn fixture. Kiểm tra thêm thao tác Chrome bằng cách đặt `BUY_NOW_BROWSER` trỏ đến thư mục `.tools/portal-browser` đã cài Playwright rồi chạy cùng lệnh sau `npm run build`. Có thể đặt `PHP_BINARY` để chọn PHP 8.3.
+
+Evidence ngày 01/12/2026: build, typecheck, 24 test frontend, PHP lint/unit, `backend:test-buy-now` (API và Chrome), `backend:test-carts` đều pass. Ca chính: giỏ A × 3 + B × 1, Mua ngay A × 2 tạo đơn chỉ A × 2, trừ kho 2 và giữ nguyên giỏ/trạng thái xử lý; Chrome kiểm tra bấm nút → reload → xác nhận COD thành công, không phát sinh `cart-add`. Kiểm tra đầu vào sai/quyền/CSRF/tồn kho/giá/mã ưu đãi giữ nguyên dữ liệu; checkout giỏ và Mua ngay khi giỏ trống vẫn hoạt động.
+
 ## Kết nối NAS
 
 Container `mysql_nas` tại **192.168.1.200:32771**, map vào 3306 trong container. Server hiện tại là MySQL **26.7.0** theo DB-02; cấu trúc SQL giữ baseline MySQL/InnoDB/utf8mb4/PDO.

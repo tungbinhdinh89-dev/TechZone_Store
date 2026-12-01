@@ -134,6 +134,7 @@ final readonly class StoreController
                 else{$ids=$_SESSION['favorites']??[];$id=(string)$id;$_SESSION['favorites']=in_array($id,$ids,true)?array_values(array_diff($ids,[$id])):array_slice([...$ids,$id],-200);}
                 break;
             case 'checkout':$result=$this->app->orders->checkout($data);break;
+            case 'checkout-buy-now':$result=$this->app->orders->checkout($data,true);break;
             case 'comment':$this->app->comments->create($data);break;
             case 'contact':$this->app->contacts->create($data);break;
             case 'newsletter':$this->app->contacts->subscribe($data);break;

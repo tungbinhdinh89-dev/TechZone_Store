@@ -266,11 +266,10 @@ export const api = {
     return mutate("favorite", { productId })
   },
 
-  quote(coupon = "", db = memory) {
+  quote(coupon = "", db = memory, items: { productId: string; quantity: number }[] = api.cart(db)): { subtotal: number; discount: number; shipping: number; total: number } {
     const cents = (value: number) => BigInt(Math.round(value * 100))
 
-    const subtotal = api
-      .cart(db)
+    const subtotal = items
       .reduce(
         (sum, item) =>
           sum +
@@ -311,10 +310,14 @@ export const api = {
     address: string
     note: string
     coupon: string
+    buyNow?: { productId: string; quantity: number }
+    expectedTotal?: string
   }) {
-    return mutate<string>("checkout", {
-      ...values,
-      expectedTotal: api.quote(values.coupon).total.toFixed(2),
+    const { buyNow, expectedTotal, ...fields } = values
+    return mutate<string>(buyNow ? "checkout-buy-now" : "checkout", {
+      ...fields,
+      ...(buyNow ?? {}),
+      expectedTotal: expectedTotal ?? api.quote(values.coupon, memory, buyNow ? [buyNow] : api.cart()).total.toFixed(2),
     })
   },
 

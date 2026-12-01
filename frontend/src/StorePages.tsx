@@ -1,5 +1,6 @@
 import { Button, SelectField, Modal, Badge } from "./tailadmin/controls"
 import { Form } from "./fields"
+import { buyNowRoute, readBuyNow } from "./buy-now"
 import { useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
@@ -400,12 +401,7 @@ function ProductDetail({ id }: { id: string }) {
             variant="neutral"
             className="buy-now"
             disabled={busy || !product.stock}
-            onClick={() =>
-              void act(async () => {
-                await api.addToCart(id, quantity)
-                go("/checkout")
-              })
-            }
+            onClick={() => go(buyNowRoute(id, quantity))}
           >
             Mua ngay <ArrowRight size={16} />
           </Button>
@@ -637,6 +633,8 @@ function Summary({ quote }: { quote: ReturnType<typeof api.quote> }) {
 }
 function Checkout({ route }: { route: string }) {
   const { db, user, act, busy, setAuth } = useShop()
+  const { selection, error: selectionError } = readBuyNow(route)
+  const direct = useRemoteItem<Product>("products", selection?.productId)
   const [name, setName] = useState(user?.name ?? "")
   const [phone, setPhone] = useState(user?.phone ?? "")
   const [address, setAddress] = useState(user?.address ?? "")
@@ -644,7 +642,9 @@ function Checkout({ route }: { route: string }) {
   const [terms, setTerms] = useState(false)
   const [success, setSuccess] = useState("")
   const coupon = new URLSearchParams(route.split("?")[1]).get("coupon") ?? ""
-  const quote = api.quote(coupon, db)
+  const items = selection ? [selection] : api.cart(db)
+  const checkoutDb = selection && direct.item ? { ...db, products: [...db.products.filter(p => p.id !== direct.item!.id), direct.item] } : db
+  const quote = api.quote(coupon, checkoutDb, items)
   if (success)
     return (
       <main className="container page">
@@ -667,13 +667,15 @@ function Checkout({ route }: { route: string }) {
         </div>
       </main>
     )
+  if (selectionError || (selection && (direct.error || !direct.item || selection.quantity > direct.item.stock)))
+    return <main className="container page"><Empty title={selectionError || direct.error || (!direct.item ? "Đang tải sản phẩm…" : "Số lượng Mua ngay vượt quá tồn kho.")} body="Giỏ hàng hiện tại của bạn được giữ nguyên." action={<NavLink to={selection ? `/product/${selection.productId}` : '/products'}>Chọn lại sản phẩm</NavLink>} /></main>
   if (!user)
     return (
       <main className="container page">
         <Breadcrumb name="Thanh toán" />
         <Empty
           title="Đăng nhập để đặt hàng"
-          body="Giỏ hàng của bạn sẽ được giữ lại và chuyển vào tài khoản sau khi đăng nhập."
+          body={selection ? "Đăng nhập để mua đúng sản phẩm và số lượng đã chọn. Giỏ hàng cũ không bị cộng thêm bởi Mua ngay." : "Giỏ hàng của bạn sẽ được giữ lại và chuyển vào tài khoản sau khi đăng nhập."}
           action={
             <Button onClick={() => setAuth(true)}>
               Đăng nhập / Đăng ký <ArrowRight size={16} />
@@ -682,7 +684,7 @@ function Checkout({ route }: { route: string }) {
         />
       </main>
     )
-  if (!api.cart(db).length)
+  if (!items.length)
     return (
       <main className="container page">
         <Empty
@@ -695,10 +697,10 @@ function Checkout({ route }: { route: string }) {
   return (
     <main className="container page">
       <Breadcrumb name="Thanh toán" />
-      <Title sub="Chỉ một bước nữa để nâng cấp trải nghiệm công nghệ của bạn.">
+      <Title sub={selection ? "Mua ngay chỉ thanh toán sản phẩm đã chọn. Giỏ hàng cũ được giữ nguyên." : "Chỉ một bước nữa để nâng cấp trải nghiệm công nghệ của bạn."}>
         Hoàn tất đơn hàng
       </Title>
-      <Form validationAction={"checkout"}
+      <Form validationAction={selection ? "checkout-buy-now" : "checkout"}
         className="checkout-layout"
         onSubmit={(e) => {
           e.preventDefault()
@@ -709,6 +711,8 @@ function Checkout({ route }: { route: string }) {
               address,
               note,
               coupon,
+              ...(selection ? { buyNow: selection } : {}),
+              expectedTotal: quote.total.toFixed(2),
             })
             setSuccess(id)
           })
@@ -778,8 +782,8 @@ function Checkout({ route }: { route: string }) {
             Đơn hàng của bạn
           </div>
           <div className="checkout-items">
-            {api.cart(db).map((item) => {
-              const p = db.products.find((p) => p.id === item.productId)!
+            {items.map((item) => {
+              const p = checkoutDb.products.find((p) => p.id === item.productId)!
               return (
                 <div key={p.id}>
                   <ProductImage product={p} />
@@ -1147,6 +1151,6 @@ export default function StorePages({ route }: { route: string }) {
     return <ProductDetail key={path} id={path.slice(9)} />
   if (path === "/cart") return <Cart />
   if (path === "/checkout")
-    return <Checkout key={user?.id ?? "guest"} route={route} />
+    return <Checkout key={`${user?.id ?? "guest"}:${route}`} route={route} />
   return <Account key={user?.id ?? "guest"} route={route} orderId={path.startsWith("/order/") ? path.slice(7) : undefined} />
 }
