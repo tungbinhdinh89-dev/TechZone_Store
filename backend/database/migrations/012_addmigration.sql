@@ -1,0 +1,2 @@
+-- 012_addmigration.sql
+-- Add forward-only SQL here. Never edit an applied migration.

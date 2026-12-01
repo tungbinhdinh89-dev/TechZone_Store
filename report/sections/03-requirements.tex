@@ -1,55 +1,50 @@
-\section{Phân tích yêu cầu hệ thống}
+\section{Phân tích yêu cầu}
 \label{sec:requirements}
-\subsection{Ràng buộc và mức độ ưu tiên}
-SRS v2.0 mô tả website doanh nghiệp kết hợp mua hàng cơ bản, với ba actor và bốn nhóm việc học phần. Các ràng buộc được dẫn lại gồm HTML/CSS/JavaScript, PHP phía server, MySQL, không framework PHP, TailAdmin Free, upload ảnh, validation hai phía, responsive, SEO, kiểm tra W3C và trình duyệt.\cite{srs}
+\subsection{Căn cứ và phạm vi yêu cầu}
+Nhóm xây dựng đặc tả yêu cầu dựa trực tiếp trên đề bài học phần: yêu cầu công nghệ PHP/MySQL thuần, bảo mật, responsive và SEO; chức năng theo ba nhóm người dùng, cơ sở dữ liệu và kiểm tra dữ liệu hai phía; phân chia bốn phần công việc, tích hợp TailAdmin Free, phân trang và tải ảnh nội bộ. Tài liệu đặc tả của nhóm được dùng để chi tiết hóa quy tắc giỏ hàng và đặt hàng COD.
 
-Các FR dưới đây đều thuộc P0 của SRS; không đồng nghĩa tất cả đã được triển khai. Nguồn BT/TK được giữ để phân biệt yêu cầu học phần với chi tiết do dự án chọn. Khác biệt giữa SRS và mã nguồn được tập hợp tại phần đánh giá, đặc biệt PHP Views, TailAdmin, danh mục, mật khẩu và avatar.
-
-\subsection{Actors và ma trận quyền}
+\subsection{Phân quyền người dùng}
 \begin{table}[H]\centering
-\caption{Ma trận quyền theo actor}\label{tab:permissions}
-\begin{tabularx}{\linewidth}{@{}YP{2.0cm}P{2.5cm}P{2.5cm}@{}}\toprule
-Chức năng & Guest & Member & Admin\\ \midrule
-Xem trang công khai, tìm sản phẩm/tin & Có & Có & Có\\
-Đăng ký, đăng nhập & Có & Đã có phiên & Đã có phiên\\
-Quản lý giỏ & PHP Session & Giỏ MySQL & Giỏ cá nhân\\
-Checkout COD và đơn cá nhân & Không & Đơn của mình & Đơn của mình\\
-Hồ sơ, đổi mật khẩu, avatar & Không & Của mình & Của mình\\
-Gửi bình luận & Không & Có & Có\\
-Quản trị tài nguyên và trạng thái đơn & Không & Không & Có\\
-\bottomrule\end{tabularx}
-\end{table}
+\caption{Quyền của ba nhóm người dùng}
+\begin{tabularx}{\linewidth}{@{}Yccc@{}}\toprule
+Thao tác & Guest & Member & Admin\\\midrule
+Xem, tìm tài nguyên công khai & Có & Có & Có\\
+Giỏ tạm trong PHP Session & Có & -- & --\\
+Giỏ persistent và checkout COD & Không & Có & Có\\
+Hồ sơ, mật khẩu và avatar cá nhân & Không & Có & Có\\
+Đọc lịch sử đơn của chính mình & Không & Có & Có\\
+Gửi bình luận cho bài viết & Không & Có & Có\\
+CRUD tài nguyên và xử lý trạng thái & Không & Không & Có\\\bottomrule
+\end{tabularx}\end{table}
+Quyền trên giao diện chỉ giúp người dùng nhìn thấy chức năng phù hợp. PHP vẫn xác thực session và role khi nhận request; đối với đơn cá nhân, server kiểm thêm chủ sở hữu. Tham số \code{admin=1} không tự cấp quyền Admin.
 
-Ẩn menu trên giao diện không phải kiểm soát truy cập. Server phải kiểm role của session cho mọi thao tác quản trị và kiểm chủ sở hữu khi đọc đơn hàng. Mọi tham số như \code{admin=1}, \code{userId} hoặc ID trên URL phải được xem là đầu vào chưa tin cậy.
+\subsection{Nhóm chức năng đã hiện thực}
+\begin{longtable}{@{}P{3.1cm}P{12cm}@{}}
+\caption{Đối chiếu chức năng với đề bài}\\\toprule Nhóm & Nội dung hiện thực\\\midrule\endfirsthead
+\toprule Nhóm & Nội dung hiện thực (tiếp)\\\midrule\endhead
+Trang công khai & Home, About, sản phẩm, dịch vụ, bảng giá, FAQ, tin tức và liên hệ; tìm kiếm sản phẩm, bài viết và dịch vụ.\\
+Tài khoản & Đăng ký, đăng nhập, đăng xuất; popup xác thực; chặn trang login/register khi đã đăng nhập.\\
+Thành viên & Hồ sơ, đổi mật khẩu, upload avatar, yêu thích, giỏ hàng persistent, đặt COD và xem đơn cá nhân.\\
+Sản phẩm & CRUD danh mục, SKU/slug, giá, tồn kho, mô tả, nhiều ảnh, ảnh chính và trạng thái hiển thị.\\
+Giỏ và đơn hàng & Xem giỏ thành viên, xử lý trạng thái giỏ theo phiên bản; xác nhận, giao, hoàn thành hoặc hủy đơn theo quy tắc.\\
+Thành viên quản trị & Xem/sửa thông tin, reset mật khẩu, khóa/mở khóa và xóa mềm; giữ lịch sử đơn hàng.\\
+Nội dung & CRUD bài viết, từ khóa, mô tả/tiêu đề SEO; kiểm duyệt bình luận; CRUD FAQ và nội dung công ty/dịch vụ.\\
+Liên hệ & Tiếp nhận thông tin; xem/sửa, đánh dấu trạng thái và xóa tại quản trị.\\
+Cấu hình website & Logo, hotline, địa chỉ, giờ làm việc, banner chính, nội dung Home/About, CTA và thư viện ảnh.\\
+Yêu cầu chung & PHP/MySQL, upload nội bộ, validation client/server, phân trang SQL và portal TailAdmin Free.\\\bottomrule
+\end{longtable}
 
-\subsection{Bảng yêu cầu chức năng}
-\input{sections/requirements-table}
+\subsection{Quy tắc nghiệp vụ chính}
+\begin{enumerate}
+\item Email là duy nhất; mật khẩu lưu bằng hash. Tài khoản bị khóa hoặc xóa mềm không được đăng nhập.
+\item Chỉ Member có phiên hợp lệ mới được checkout. Giá, khuyến mãi, phí giao hàng và tồn kho được đọc lại từ server.
+\item Tạo đơn, lưu chi tiết, trừ kho và xóa giỏ phải cùng thành công hoặc cùng rollback.
+\item Chi tiết đơn giữ snapshot tên, SKU, giá và ảnh; sửa sản phẩm không được làm thay đổi lịch sử mua hàng.
+\item Chỉ Admin chuyển trạng thái đơn. Hủy từ pending hoặc confirmed sẽ hoàn kho đúng một lần; completed và cancelled là trạng thái cuối.
+\item Sửa giỏ của thành viên đưa trạng thái xử lý về unprocessed. Revision giúp phát hiện thao tác quản trị dựa trên phiên bản cũ.
+\item Bình luận mới chờ duyệt; tài nguyên ẩn không xuất hiện trên danh sách public.
+\end{enumerate}
 
-\subsection{Bảng yêu cầu phi chức năng}
-Các mốc 360/768/1280 px và mục tiêu phản hồi nhỏ hơn 3 giây là tiêu chí kỹ thuật được SRS lựa chọn để kiểm tra, không được trình bày là benchmark đã đo hoặc toàn bộ ngưỡng chấm điểm do giảng viên công bố.
-\input{sections/nfr-table}
-
-\subsection{Quy tắc nghiệp vụ}
-\begin{longtable}{@{}P{1.5cm}P{13.6cm}@{}}
-\caption{Quy tắc nghiệp vụ theo SRS}\label{tab:business-rules}\\
-\toprule Mã & Quy tắc và tác động thiết kế\\\midrule\endfirsthead
-\toprule Mã & Quy tắc và tác động thiết kế (tiếp)\\\midrule\endhead
-BR-01 & Email duy nhất; lưu hash mật khẩu. UQ trong database xử lý cả trường hợp đăng ký đồng thời.\\
-BR-02 & Tài khoản khóa không đăng nhập; PHP kiểm quyền Admin thay vì dựa vào route frontend.\\
-BR-03 & Giá/tồn kho không âm; số lượng mua là số nguyên dương và không vượt khả dụng.\\
-BR-04 & Không checkout giỏ rỗng; chỉ thành viên đã xác thực đặt được đơn.\\
-BR-05 & Đọc lại giá, coupon, phí và tồn kho từ server tại thời điểm chốt đơn.\\
-BR-06 & Đơn, chi tiết, trừ kho và xóa giỏ nằm trong cùng transaction; lỗi không được để dữ liệu dở dang.\\
-BR-07 & pending → confirmed → shipping → completed; chỉ hủy từ pending/confirmed.\\
-BR-08 & Khi hủy hợp lệ, hoàn kho đúng một lần; completed/cancelled là trạng thái cuối.\\
-BR-09 & order\_items giữ snapshot tên, SKU và giá; sửa catalog không sửa lịch sử đơn.\\
-BR-10 & Sản phẩm đã được tham chiếu trong đơn ưu tiên ẩn/ngừng bán, không xóa phá lịch sử.\\
-BR-11 & Chỉ bài published và bình luận approved được hiển thị công khai.\\
-BR-12 & Liên hệ có unread/read/replied; dịch vụ/bảng giá là dữ liệu CRUD, chưa có thanh toán dịch vụ.\\
-\bottomrule\end{longtable}
-
-\subsection{Điều kiện nghiệm thu}
-Một chức năng được chấp nhận khi có luồng chính hoạt động, xử lý đầu vào sai và quyền truy cập, dữ liệu giữ sau tải lại, cùng chứng cứ kiểm thử trên cấu hình đã chốt. Hoàn thành CRUD phải bao gồm phản hồi thành công/thất bại và phân trang theo yêu cầu, không chỉ có form trên màn hình. Với upload phải tồn tại file hợp lệ ở server; với đơn hàng phải đối chiếu database, tổng tiền và thay đổi tồn kho.
-
-Ngoài nghiệm thu chức năng, bản nộp cần schema/migration, dữ liệu công khai để demo, hướng dẫn chạy và báo cáo. Việc đủ số trang báo cáo không thay điều kiện hoàn thiện P0. Các kết quả W3C, responsive và nhiều trình duyệt chỉ được đánh dấu đạt sau khi chạy và lưu bằng chứng.
+\subsection{Tiêu chí chất lượng và phạm vi đánh giá}
+Nhóm kiểm tra tính bền vững dữ liệu trên MySQL, xử lý dữ liệu đầu vào sai, phân quyền truy cập và khả năng phục hồi khi xảy ra lỗi trên các luồng nghiệp vụ chính. Cổng quản trị đã được kiểm thử responsive tại các mức 360/768/1280 px trên ba trình duyệt Chrome, Edge và Firefox. Một số hạng mục phi chức năng như kiểm định W3C toàn bộ trang, SEO cho toàn bộ trang public trên SPA và mở rộng ma trận kiểm thử đa trình duyệt cho phía cửa hàng vẫn đang được nhóm ghi nhận để tiếp tục hoàn thiện và trình bày cụ thể trong chương kiểm thử.
 \clearpage

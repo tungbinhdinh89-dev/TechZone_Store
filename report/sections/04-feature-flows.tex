@@ -1,0 +1,115 @@
+\clearpage
+\subsection{Flow tài khoản: đăng ký, đăng nhập và hồ sơ}
+Các sơ đồ sau bổ sung cho user flow mua hàng ở Hình~\ref{fig:user-flow}. Mỗi sơ đồ thể hiện thao tác của người dùng, kiểm tra tại PHP và phản hồi giao diện; đường nét đứt biểu diễn nhánh lỗi hoặc thao tác quay lại.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=.65cm]
+\node[flow,text width=5cm] (a) {Guest mở form tài khoản\\Chọn đăng ký hoặc đăng nhập};
+\node[flow,below=of a,text width=5cm] (b) {Nhập thông tin\\Client kiểm tra trường bắt buộc};
+\node[decision,below=of b] (c) {PHP xác thực / dữ liệu hợp lệ?};
+\node[flow,right=1.3cm of c,text width=3.5cm,fill=red!4] (err) {Báo lỗi field / thông tin đăng nhập\\Giữ form để sửa};
+\node[flow,below=1cm of c,text width=5cm] (d) {Đăng ký xong → chuyển sang đăng nhập\\Đăng nhập đúng → tạo phiên, gộp giỏ};
+\node[flow,below=of d,text width=5cm] (e) {Mở tài khoản / tiếp tục mua hàng};
+\node[flow,below=of e,text width=5cm] (f) {Sửa hồ sơ / mật khẩu / avatar\\PHP kiểm session và dữ liệu};
+\node[flow,below=of f,text width=5cm,fill=green!5] (g) {Lưu thành công → tải lại hồ sơ\\Nếu lỗi: giữ form và thông báo};
+\draw[arrow] (a)--(b);\draw[arrow] (b)--(c);
+\draw[arrow] (c)--node[above,font=\small]{Không}(err);
+\draw[arrow,dashed] (err.north)|-(b.east);
+\draw[arrow] (c)--node[left,font=\small]{Có}(d);
+\draw[arrow] (d)--(e);\draw[arrow] (e)--(f);\draw[arrow] (f)--(g);
+\end{tikzpicture}
+\caption{Flow xác thực và quản lý hồ sơ cá nhân}\label{fig:flow-identity}
+\end{figure}
+Đăng ký thành công chưa tự tạo phiên: form chuyển sang đăng nhập; sau khi đăng nhập đúng, PHP mới gộp giỏ Guest vào giỏ Member. Role không do form đăng ký quyết định. Khi phiên hết hạn, giao diện yêu cầu đăng nhập lại; dữ liệu riêng tư trong cache được xóa. Đổi mật khẩu và avatar có validation riêng.
+\sourcepath{frontend/src/App.tsx; frontend/src/StorePages.tsx; backend/app/Modules/User/Services/UserService.php}
+
+\clearpage
+\subsection{Flow quản trị sản phẩm và danh mục}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=.65cm]
+\node[flow,text width=5.2cm] (a) {Admin mở danh sách\\Tìm kiếm / lọc / chuyển trang};
+\node[flow,below=of a,text width=5.2cm] (b) {Thêm mới hoặc mở form chỉnh sửa\\Nhập thông tin, chọn ảnh nội bộ};
+\node[decision,below=of b] (c) {Quyền, CSRF, dữ liệu và ảnh hợp lệ?};
+\node[flow,right=1.3cm of c,text width=3.5cm,fill=red!4] (err) {Từ chối request\\Hiển thị lỗi, sửa form};
+\node[flow,below=1cm of c,text width=5.2cm] (d) {Lưu dữ liệu qua service\\Tải lại danh sách từ PHP};
+\node[flow,below=of d,text width=5.2cm,fill=green!5] (e) {Public hiển thị dữ liệu active\\Admin tiếp tục quản lý};
+\draw[arrow] (a)--(b);\draw[arrow] (b)--(c);
+\draw[arrow] (c)--node[above,font=\small]{Không}(err);
+\draw[arrow,dashed] (err.north)|-(b.east);
+\draw[arrow] (c)--node[left,font=\small]{Có}(d);\draw[arrow] (d)--(e);
+\end{tikzpicture}
+\caption{Flow tạo/sửa sản phẩm, dùng cùng mẫu tương tác cho danh mục}\label{fig:flow-catalog-admin}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Các nhánh xử lý cần phản ánh trong giao diện quản trị catalog}
+\begin{tabularx}{\linewidth}{@{}P{4.2cm}Y@{}}\toprule
+Tình huống & Phản hồi\\\midrule
+SKU/slug trùng, số không hợp lệ & Báo lỗi tại trường, giữ nội dung để sửa.\\
+Ảnh sai định dạng/giới hạn & Từ chối upload, thông báo lý do.\\
+Sản phẩm có lịch sử đơn & Ngừng bán theo quy tắc backend để giữ dữ liệu lịch sử.\\
+Danh mục đang được tham chiếu & Từ chối xóa và yêu cầu xử lý quan hệ trước.\\
+Xóa phần tử cuối trang & Tải trang còn tồn tại để danh sách không bị kẹt ở trang rỗng.\\\bottomrule
+\end{tabularx}
+\end{table}
+\sourcepath{frontend/src/Admin.tsx; frontend/src/CategoryAdmin.tsx}
+
+\clearpage
+\subsection{Flow quản lý đơn và xử lý giỏ}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=.7cm]
+\node[flow,text width=5cm] (a) {Admin tìm đơn và mở chi tiết};
+\node[flow,below=of a,text width=5cm] (b) {Chọn trạng thái tiếp theo};
+\node[decision,below=of b] (c) {Chuyển trạng thái hợp lệ?};
+\node[flow,right=1.3cm of c,text width=3.5cm,fill=red!4] (err) {Từ chối thay đổi\\Tải lại trạng thái hiện tại};
+\node[decision,below=1cm of c] (d) {Hủy pending / confirmed?};
+\node[flow,right=1.3cm of d,text width=3.5cm] (restock) {Khóa đơn, hoàn kho\\Ghi cancelled cùng transaction};
+\node[flow,below=1cm of d,text width=5cm] (save) {Ghi trạng thái hợp lệ\\Commit và tải lại chi tiết};
+\node[flow,below=of save,text width=5cm,fill=green!5] (done) {Member thấy trạng thái mới\\trong lịch sử đơn};
+\draw[arrow] (a)--(b);\draw[arrow] (b)--(c);
+\draw[arrow] (c)--node[above,font=\small]{Không}(err);
+\draw[arrow] (c)--node[left,font=\small]{Có}(d);
+\draw[arrow] (d)--node[above,font=\small]{Có}(restock);
+\draw[arrow] (d)--node[left,font=\small]{Không}(save);
+\draw[arrow] (restock)|-(save);\draw[arrow] (save)--(done);
+\end{tikzpicture}
+\caption{Flow xử lý đơn của Admin; trạng thái cho phép theo Hình~\ref{fig:order-state}}\label{fig:flow-order-admin}
+\end{figure}
+Xử lý giỏ có quy trình riêng: mở giỏ → chọn trạng thái → gửi revision → PHP đối chiếu revision → lưu và tải lại. Nếu revision cũ, server trả conflict để Admin đọc lại giỏ trước khi thao tác. Trạng thái giỏ unprocessed/processing/processed không tự tạo đơn hay trừ kho.
+\sourcepath{frontend/src/CartAdmin.tsx; backend/app/Modules/Order/Services/OrderService.php}
+
+\clearpage
+\subsection{Flow bài viết, bình luận, liên hệ và CMS}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small]
+\node[flow,text width=3.6cm,fill=blue!8] (m) at (0,0) {\textbf{Member}\\Mở bài published\\Gửi bình luận};
+\node[flow,text width=3.6cm] (p) at (5,0) {\textbf{PHP}\\Kiểm session/nội dung\\Lưu pending};
+\node[flow,text width=3.6cm] (a) at (10,0) {\textbf{Admin}\\Đọc bình luận\\Duyệt hoặc ẩn};
+\node[flow,text width=3.6cm,fill=green!5] (yes) at (10,-2.4) {approved\\Hiển thị nếu bài published};
+\node[flow,text width=3.6cm,fill=red!4] (no) at (5,-2.4) {hidden / pending\\Không hiển thị public};
+\draw[arrow] (m)--(p);\draw[arrow] (p)--(a);
+\draw[arrow] (a)--node[right]{Duyệt}(yes);
+\draw[arrow] (a.south west)--node[above,sloped]{Ẩn}(no.north east);
+\end{tikzpicture}
+\caption{Flow bình luận và kiểm duyệt với ba vai trò rõ ràng}\label{fig:flow-comments}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=.6cm]
+\node[flow,text width=12cm] (a) {\textbf{Liên hệ} — Guest/Member nhập tên, email, nội dung};
+\node[flow,text width=12cm,below=of a] (b) {Client và PHP kiểm dữ liệu → lưu yêu cầu → thông báo đã nhận};
+\node[flow,text width=12cm,below=of b] (c) {Admin đọc yêu cầu → đánh dấu đã đọc / đã xử lý};
+\draw[arrow] (a)--(b);\draw[arrow] (b)--(c);
+\end{tikzpicture}
+\caption{Flow tiếp nhận liên hệ; cờ đã xử lý không đồng nghĩa gửi email trả lời}\label{fig:flow-contact}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=.6cm]
+\node[flow,text width=12cm] (a) {\textbf{CMS} — Admin upload ảnh vào thư viện};
+\node[flow,text width=12cm,below=of a] (b) {Chọn vị trí banner/logo, gắn ảnh và nhập CTA → lưu cấu hình};
+\node[flow,text width=12cm,below=of b] (c) {PHP kiểm file nội bộ / CTA → lưu → public tải lại nội dung};
+\draw[arrow] (a)--(b);\draw[arrow] (b)--(c);
+\end{tikzpicture}
+\caption{Flow cập nhật nội dung và tài nguyên trình bày qua CMS}\label{fig:flow-cms}
+\end{figure}
+Các form bài viết, FAQ và dịch vụ dùng mẫu danh sách → tạo/sửa → kiểm dữ liệu → lưu → tải lại như Hình~\ref{fig:flow-catalog-admin}. Nếu validation thất bại, giao diện giữ form và hiện lỗi; PHP không công khai nội dung chỉ vì client đã bấm lưu.
+\sourcepath{frontend/src/ContentPages.tsx; frontend/src/Admin.tsx; frontend/src/SitePresentationForm.tsx}

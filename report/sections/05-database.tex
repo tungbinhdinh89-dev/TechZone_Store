@@ -1,7 +1,7 @@
 \section{Thiết kế cơ sở dữ liệu}
 \label{sec:database}
 \subsection{Nguyên tắc và nguồn schema}
-Bảy migration SQL là nguồn schema chuẩn của bản làm việc. Các file tạo 21 bảng dữ liệu/hỗ trợ; ngoài ra Migrator quản lý bảng kỹ thuật \code{schema_migrations}. Báo cáo không tạo thêm bảng payment, shipment hoặc warehouse vì không có nghiệp vụ tương ứng trong MVP. Thông số kỹ thuật sản phẩm dùng text; brand là một cột trong products, không phải bảng brands riêng.\cite{repository}
+Các migration 001--011 trong phiên bản chốt là nguồn schema chuẩn của bản làm việc. Các file tạo 21 bảng dữ liệu/hỗ trợ; ngoài ra Migrator quản lý bảng kỹ thuật \code{schema_migrations}. Báo cáo không tạo thêm bảng payment, shipment hoặc warehouse vì không có nghiệp vụ tương ứng trong MVP. Thông số kỹ thuật sản phẩm dùng text; brand là một cột trong products, không phải bảng brands riêng.
 
 Khóa chính phần lớn là BIGINT UNSIGNED; favorites dùng khóa ghép, auth\_attempts và data\_seeds dùng khóa tự nhiên. Các giá trị giá/tổng tiền sử dụng DECIMAL. Các trường thời gian được ứng dụng quy ước UTC; khi trình bày cần phân biệt thời điểm lưu và múi giờ giao diện. FK giữ toàn vẹn tham chiếu, còn quyền và các bất biến đa bảng được thực thi tại Service.
 
@@ -9,7 +9,7 @@ Khóa chính phần lớn là BIGINT UNSIGNED; favorites dùng khóa ghép, auth
 \begin{figure}[H]\centering
 \begin{tikzpicture}[every node/.style={font=\small}]
 \node[entity,text width=3.4cm] (u) at (0,9) {\textbf{users}\\PK id\\UQ email\\role, status};
-\node[entity,text width=3.4cm] (c) at (5,9) {\textbf{carts}\\PK id\\FK/UQ user\_id};
+\node[entity,text width=3.4cm] (c) at (5,9) {\textbf{carts}\\PK id\\FK/UQ user\_id\\processing\_status, revision};
 \node[entity,text width=3.4cm] (ci) at (10,9) {\textbf{cart\_items}\\PK id\\FK cart\_id\\FK product\_id\\quantity};
 \node[entity,text width=3.4cm] (o) at (0,4.5) {\textbf{orders}\\PK id\\UQ order\_number\\FK user\_id\\total, status};
 \node[entity,text width=3.4cm] (oi) at (5,4.5) {\textbf{order\_items}\\PK id\\FK order\_id, product\_id\\name/SKU/price snapshot};
@@ -59,7 +59,7 @@ users & User & Tài khoản, profile, hash, role/status. & PK id; UQ email.\\
 categories & Product & Tên/slug, cây danh mục, thứ tự. & FK parent\_id tự tham chiếu.\\
 products & Product & SKU/slug, brand, giá, stock, mô tả. & FK category\_id; UQ SKU/slug.\\
 product\_images & Product & Đường dẫn, alt, ảnh chính. & FK product; UQ ảnh primary qua generated column.\\
-carts & Cart & Giỏ persistent của Member. & FK/UQ user\_id; chưa có trạng thái xử lý giỏ.\\
+carts & Cart & Giỏ persistent của Member. & FK/UQ user\_id; processing\_status, revision và người xử lý.\\
 cart\_items & Cart & Sản phẩm và số lượng trong giỏ. & FK cart/product; UQ cặp cart/product.\\
 orders & Order & Người nhận, tổng tiền, COD, status, snapshot coupon/phí. & FK user; UQ order\_number; CHECK cancellation.\\
 order\_items & Order & Tên/SKU/giá/ảnh chốt lúc mua. & FK order/product; UQ cặp order/product.\\
@@ -108,6 +108,11 @@ articles.status & draft, published, hidden & Public kiểm published và ngày �
 comments.status & pending, approved, hidden & Bình luận mới chờ duyệt.\\
 contacts.status & unread, read, replied & Cờ xử lý nội bộ, không chứng minh đã gửi email.\\
 \bottomrule\end{longtable}
+
+\subsection{Các bổ sung phục vụ chức năng mới}
+Migration 010 bổ sung processing\_status, processing\_by, processing\_updated\_at và revision vào carts. Trạng thái gồm unprocessed, processing, processed; processing\_by tham chiếu users. Revision giúp server phát hiện cập nhật trên phiên bản giỏ cũ.
+
+Migration 011 khởi tạo các key trình bày trong site\_settings. Những thay đổi này tận dụng bảng hiện có, không tạo thêm bảng cấu hình riêng. Các trường avatar, metadata bài viết và ảnh sản phẩm được Service sử dụng theo schema của dự án.
 
 \subsection{Ràng buộc, chỉ mục và xóa dữ liệu}
 UQ email/SKU/slug/order\_number tránh dữ liệu trùng. Index kết hợp trạng thái, ngày và ID hỗ trợ danh sách có thứ tự ổn định. Search dùng prepared LIKE; chưa có FULLTEXT. Ảnh primary dùng cột generated và UNIQUE để giới hạn tối đa một ảnh chính cho mỗi sản phẩm.

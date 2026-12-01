@@ -1,113 +1,152 @@
-\section{Hiện thực các thành phần của dự án}
+\section{Hiện thực ứng dụng}
 \label{sec:implementation}
-\subsection{Cấu trúc mã nguồn}
-\begin{lstlisting}[caption={Cấu trúc thư mục rút gọn đã đối chiếu},label={lst:structure}]
-frontend/
-  src/                  React UI, Fetch adapter, context
-  resources/views/      PHP catalog views
-  public/               Local static assets
-  tests/                Frontend regression tests
-backend/
-  app/Core/             Router, Session, Database, View
-  app/Http/             StoreController
-  app/Modules/          User, Product, Cart, Order,
-                        Site, Contact, Faq, Article, Comment
-  app/Support/          Input, Money, Uploader, Page
-  routes/web.php        HTTP route declarations
-  database/migrations/  SQL schema versions
-  database/seeders/     Public store content
-  public/               PHP webroot and uploads
-  tests/                Unit, database and HTTP tests
-scripts/                Workspace/dev/backend commands
-doc/                    Project design documents
-report/                 Editable LaTeX report
+
+\subsection{Tổ chức mã nguồn}
+Nhóm tổ chức repository thành bốn thư mục chính gồm \code{frontend}, \code{backend}, \code{scripts} và \code{report}. Thư mục \code{frontend} chứa các component giao diện, bộ adapter gọi API (\code{service.ts}), các hook tải dữ liệu từ xa và bộ component TailAdmin Free. Thư mục \code{backend} chứa tầng lõi (\code{Core}), lớp điều phối HTTP (\code{Http}), các module nghiệp vụ (\code{Modules}) và lớp tiện ích (\code{Support}). Các tệp migration SQL và dữ liệu mẫu được tách riêng trong \code{backend/database/} để dễ dàng khởi tạo lại trên máy khác.
+\begin{lstlisting}[caption={Cấu trúc thư mục chính của dự án TechZone}]
+frontend/src/               React, TypeScript, Tailwind CSS, TailAdmin Free
+frontend/resources/views/   Các template PHP cho catalog, bài viết và admin entry
+backend/app/Core/           Router, Session, Database, View, Response
+backend/app/Http/           StoreController, AdminController
+backend/app/Modules/        User, Product, Cart, Order, Site,
+                            Contact, Faq, Article, Comment
+backend/app/Support/        Input, Money, Uploader, Page
+backend/database/           SQL migrations (001--011) và public seed
+backend/tests/              Unit test PHP và kiểm thử tích hợp HTTP/browser
+scripts/                    Script khởi chạy, migration và kiểm tra kết nối
+report/                     Mã nguồn LaTeX, hình ảnh và báo cáo PDF
 \end{lstlisting}
-Frontend không chứa password hash, dữ liệu nguồn hoặc mock fallback khi PHP lỗi. \code{service.ts} là adapter Fetch với cache RAM, \code{data.ts} chứa kiểu/nhãn/trạng thái rỗng, \code{useRemoteData.ts} tải các danh sách phân trang. Khi ghi thành công, giao diện tải lại trạng thái server; không coi thay đổi tạm trong browser là persistence.
 
-\subsection{Bản đồ chức năng và file hiện thực}
-\begin{longtable}{@{}P{3cm}P{6.6cm}P{4.9cm}@{}}
-\caption{Ánh xạ chức năng với mã nguồn}\label{tab:source-map}\\
-\toprule Thành phần & File / lớp chính & Trách nhiệm\\\midrule\endfirsthead
-\toprule Thành phần & File / lớp chính & Trách nhiệm\\\midrule\endhead
-HTTP & \path{backend/routes/web.php}; \path{Http/StoreController.php} & Route, parse request, JSON envelope, chuyển tới service.\\
-Identity & \path{Modules/User/Services/UserService.php}; \path{Core/Session.php} & Login/register/profile, quyền và session.\\
-Catalog & \path{Modules/Product/Services/CatalogService.php} & Giá, tồn kho, CRUD sản phẩm và thao tác reserve/restore.\\
-Sales & \path{Modules/Cart/Services/CartService.php}; \path{Modules/Order/Services/OrderService.php} & Giỏ, checkout, ownership và chuyển trạng thái.\\
-Editorial & \path{Modules/Article}; \path{Modules/Comment} & Tin tức, bài published, bình luận và moderation.\\
-Site / Communication & \path{Modules/Site}; \path{Modules/Contact}; \path{Modules/Faq} & Nội dung công ty, cấu hình, dịch vụ, liên hệ và FAQ.\\
-Kỹ thuật dùng chung & \path{Support/Money.php}; \path{Input.php}; \path{Uploader.php} & Tính tiền, validation và kiểm tra file.\\
-Giao diện & \path{App.tsx}; \path{StorePages.tsx}; \path{ContentPages.tsx}; \path{Admin.tsx} & Điều hướng, màn hình public/member/admin.\\
-\bottomrule\end{longtable}
+\subsection{Luồng trao đổi dữ liệu}
+Lớp \code{service.ts} giao tiếp với PHP API cùng origin thông qua Fetch API và chỉ lưu cache ngắn hạn trong bộ nhớ RAM; ứng dụng không lưu mật khẩu hay dữ liệu nghiệp vụ nguồn trong \code{localStorage}. Sau mỗi thao tác ghi thành công, giao diện tải lại trạng thái tin cậy từ máy chủ. Hook \code{useRemoteList} hỗ trợ tải danh sách có phân trang SQL và dùng \code{AbortController} để hủy yêu cầu cũ khi người dùng gõ từ khóa liên tục.
 
-\subsection{Các entry API hiện có}
-Tên endpoint dưới đây phản ánh \textbf{route đang có trong mã nguồn}, không phải bản thiết kế REST được tạo mới. \code{/api/store/{action}} gom thao tác theo action; nếu đổi thành tài nguyên REST sau này cần kế hoạch tương thích và cập nhật adapter, không tự ghi các URL chưa tồn tại như đã hiện thực.
-\begin{longtable}{@{}P{1.5cm}P{7cm}P{6cm}@{}}
-\caption{Danh mục route PHP đã đối chiếu}\label{tab:api}\\
-\toprule Method & Entry / endpoint & Chức năng và quyền\\\midrule\endfirsthead
-\toprule Method & Entry / endpoint & Chức năng và quyền (tiếp)\\\midrule\endhead
-GET & \path{/api/health} & Database/schema readiness; không trả credentials.\\
-GET & \path{/api/store} & Snapshot công khai và phần dữ liệu đúng quyền session.\\
-GET & \path{/api/store/list/{resource}} & Search/filter/pagination; users/contacts yêu cầu Admin; đơn theo chủ sở hữu.\\
-GET & \path{/api/store/item/{resource}/{id}} & Chi tiết; kiểm visibility và ownership.\\
-POST & \path{/api/store/{action}} & CSRF, validation, quyền tại PHP; thao tác login/cart/checkout/admin.\\
-POST & \path{/api/store/admin-upload} & Nhánh action upload trong route chung; multipart image, Admin và CSRF.\\
-GET & \path{/products}, \path{/products/{slug}} & Catalog PHP Views, không cần React.\\
-GET & \path{/api/products} & Kết quả catalog dạng JSON cho progressive search.\\
-\bottomrule\end{longtable}
-Các action tiêu biểu là login, register, logout, profile, cart-add, cart-quantity, favorite, checkout, comment, contact, newsletter, admin-product-save, admin-order-status và admin-content-save. Giá trả qua API dạng decimal string; envelope gồm success/data/message/errors theo phản hồi hiện tại. Không mở CORS chỉ để bỏ qua cấu hình same-origin.
+Các nhóm endpoint chính của PHP API gồm:
+\begin{lstlisting}[caption={Các nhóm endpoint của PHP API}]
+POST /api/store/{action}
+GET  /api/store/list/{resource}
+GET  /api/store/item/{resource}/{id}
+\end{lstlisting}
+Phản hồi JSON thống nhất cấu trúc gồm \code{success}, \code{data}, \code{message} và \code{errors}. Phía frontend xử lý rõ từng mã trạng thái HTTP: \code{422} cho lỗi kiểm tra dữ liệu đầu vào, \code{409} cho xung đột phiên bản/dữ liệu, \code{401} khi chưa đăng nhập và \code{403} khi không đủ quyền hoặc sai CSRF token.
 
-\subsection{Hiện thực xác thực và phân quyền}
-Đăng ký chỉ tạo Member; không cho client chọn role Admin. Bootstrap admin dùng CLI. Login kiểm tài khoản, mật khẩu hash và trạng thái, cập nhật session; các yêu cầu tiếp theo dùng user đã xác thực. Tài khoản khóa phải bị chặn ở server. Các danh sách users/contacts yêu cầu Admin và truy cập đơn phải kiểm chủ sở hữu.
+\subsection{Đăng nhập, hồ sơ và quản lý thành viên}
+Chức năng đăng ký luôn tạo tài khoản với vai trò \code{member}; dữ liệu vai trò gửi từ trình duyệt bị máy chủ bỏ qua để tránh leo thang đặc quyền. PHP kiểm tra email duy nhất, băm mật khẩu bằng \code{password_hash()} và đối chiếu qua \code{password_verify()} khi đăng nhập. Session ID và CSRF token được xoay vòng khi đăng nhập hoặc đăng xuất; cookie phiên đặt cờ \code{HttpOnly}, \code{SameSite=Lax} và \code{Secure} khi chạy HTTPS. Số lần đăng nhập sai liên tiếp được giới hạn qua bảng \code{auth_attempts}.
 
-Client gửi CSRF token từ snapshot và đổi token theo vòng đời đăng nhập/đăng xuất. Adapter phải tránh response cũ sau logout đưa dữ liệu cá nhân trở lại cache. Các bài test frontend đã có tình huống này; báo cáo chưa coi việc có test trong repo là kết quả chạy của bản báo cáo.
+Thành viên có thể cập nhật họ tên, số điện thoại, địa chỉ, đổi mật khẩu và thay ảnh đại diện. Endpoint tải ảnh đại diện lấy \code{user_id} trực tiếp từ phiên đang đăng nhập; lớp \code{Uploader} kiểm tra định dạng MIME bằng \code{Fileinfo}, giới hạn 5 MB và độ phân giải tối đa $2048 \times 2048$ pixel, giải mã rồi mã hóa lại bằng GD. Nếu cập nhật database gặp lỗi, tệp ảnh mới sẽ được tự động xóa để giữ nguyên ảnh cũ.
 
-\subsection{Giỏ hàng, báo giá và checkout}
-Guest dùng session, Member dùng carts/cart\_items của MySQL. Sau đăng nhập, CartService gộp giỏ Guest; số lượng, sản phẩm ẩn và giới hạn tồn kho cần được kiểm tra khi gộp. Tổng trên màn hình chỉ là báo giá; PHP tính lại khi đặt.
+Tại cổng quản trị, quản trị viên có thể xem/tìm kiếm thành viên, chỉnh sửa các trường hồ sơ cho phép, đặt lại mật khẩu, khóa/mở khóa hoặc xóa mềm (\code{disabled}) nhằm bảo toàn lịch sử đơn hàng. Hệ thống đồng thời chặn thao tác tự khóa chính mình hoặc vô hiệu hóa tài khoản Admin cuối cùng.
 
-Với đơn có các mặt hàng $i$, tổng tiền được mô tả bằng:
-\begin{align}
-S &= \sum_i p_iq_i,\\
-D &= \min\left(\operatorname{discount}(S,b),D_{\max}\right),\\
-T &= S-D+F(S-D).
-\end{align}
-$p_i$ và $q_i$ lấy từ dữ liệu được kiểm tra tại server; $b$ là basis points của coupon hợp lệ; $D_{\max}$ là trần giảm; $F$ là phí giao hàng theo cấu hình và ngưỡng miễn phí. Không có coupon thì $D=0$. Cách làm tròn thực tế thuộc Money, phải kiểm thử theo giá trị nguyên; công thức không thay code kiểm overflow.
+\subsection{Sản phẩm, danh mục và hình ảnh}
+Quản trị sản phẩm hỗ trợ tìm kiếm theo tên, SKU hoặc thương hiệu và lọc theo danh mục, trạng thái hiển thị. Biểu mẫu sản phẩm quản lý đầy đủ SKU, slug, giá bán, tồn kho, thông số kỹ thuật, mô tả và danh sách nhiều ảnh (có chọn ảnh chính). Toàn bộ ảnh được tải lên thư mục nội bộ của server với tên tệp ngẫu nhiên thay vì dùng URL bên ngoài.
 
-OrderService mở transaction, khóa giỏ, gọi Catalog reserve, lưu order/items và xóa giỏ. Nếu expectedTotal không khớp, server trả lỗi yêu cầu kiểm tra lại; nó không chấp nhận giá browser. Code mẫu sau là \textbf{giả mã giải thích}, không phải file có thể thay trực tiếp cho service:
-\begin{lstlisting}[caption={Giả mã mô tả ranh giới transaction}]
-requireAuthenticatedMember();
-validateRecipientInput();
-beginTransaction();
-try {
-    cart = lockMemberCart();
-    items = catalog.reserveUsingLockedPrices(cart);
-    totals = calculateOnServer(items, coupon, shipping);
-    order = saveOrderAndSnapshots(items, totals);
-    clearMemberCart();
-    commit();
-    return order.id;
-} catch (error) {
-    rollback();
-    throw error;
+Quản trị danh mục hỗ trợ tạo, sửa, xóa, sắp xếp thứ tự và ẩn/hiện; máy chủ ngăn xóa danh mục đang có sản phẩm tham chiếu. Đối với sản phẩm đã xuất hiện trong lịch sử đơn hàng, thao tác xóa chuyển trạng thái sang \code{discontinued} để ẩn khỏi cửa hàng nhưng không làm hỏng dữ liệu hóa đơn cũ.
+
+\subsection{Giỏ hàng, thanh toán COD và xử lý đơn hàng}
+Giỏ hàng của khách chưa đăng nhập được lưu trong PHP Session; khi đăng nhập, hệ thống tự động gộp giỏ tạm vào giỏ lưu trên MySQL của thành viên. Tại bước thanh toán COD, trình duyệt gửi thông tin người nhận và mã giảm giá (nếu có); máy chủ không tin tổng tiền từ giao diện mà tự tính lại toàn bộ từ giá gốc trong CSDL.
+
+Lớp \code{OrderService} mở transaction MySQL, khóa giỏ hàng và các dòng sản phẩm theo thứ tự ID tăng dần, kiểm tra và trừ tồn kho, tính tổng bằng lớp \code{Money}, lưu bảng \code{orders} cùng snapshot chi tiết vào \code{order_items}, sau đó xóa giỏ và commit. Nếu hết hàng hoặc phát sinh lỗi, toàn bộ transaction được rollback. Khi quản trị viên hủy đơn ở trạng thái \code{pending} hoặc \code{confirmed}, hệ thống khóa dòng đơn hàng và hoàn tồn kho đúng một lần trong cùng transaction.
+
+Màn hình quản lý giỏ hàng của quản trị viên hỗ trợ ba trạng thái (\code{unprocessed}, \code{processing}, \code{processed}) kèm cơ chế kiểm tra \code{revision} để tránh ghi đè khi thành viên vừa chỉnh sửa giỏ.
+
+\subsection{Tin tức, bình luận, FAQ và liên hệ}
+Phân hệ tin tức quản lý tiêu đề, nội dung, tóm tắt, ảnh đại diện và bộ trường SEO (\code{slug}, \code{seoTitle}, \code{metaDescription}, \code{keywords}). Nội dung bài viết công khai vừa hiển thị trên giao diện React vừa có trang PHP render HTML tại \code{/news/\{id\}} kèm thẻ meta SEO.
+
+Thành viên có thể gửi bình luận trên bài viết đã xuất bản; bình luận mới ở trạng thái \code{pending} và chỉ xuất hiện công khai sau khi quản trị viên duyệt (\code{approved}). Phân hệ FAQ cung cấp đầy đủ thao tác xem, thêm, sửa, xóa và sắp xếp thứ tự. Trang Dịch vụ và Bảng giá dùng chung nguồn bảng \code{services} có hỗ trợ tìm kiếm theo tên và mô tả tại backend.
+
+Biểu mẫu liên hệ lưu thông tin khách gửi vào bảng \code{contacts}. Quản trị viên có thể xem chi tiết, chuyển trạng thái xử lý (\code{unread}, \code{read}, \code{replied}) hoặc xóa các yêu cầu không cần thiết.
+
+\subsection{Cấu hình CMS và cổng quản trị TailAdmin Free}
+Phân hệ CMS cung cấp 16 vị trí cấu hình nội dung trang công khai gồm tên thương hiệu, logo, hotline, email, địa chỉ, giờ làm việc, banner chính, nội dung Giới thiệu, nút CTA và thư viện hình ảnh nội bộ. Máy chủ kiểm tra đường dẫn tệp nội bộ hợp lệ và danh sách tuyến CTA được phép trước khi lưu.
+
+Cổng quản trị sử dụng bộ giao diện TailAdmin Free với thanh điều hướng sidebar cố định, header tài khoản và 4 thẻ thống kê số liệu thật từ MySQL. Các danh sách dài đều phân trang từ SQL và đồng bộ từ khóa/bộ lọc/số trang lên URL. Ngoài tuyến hash của frontend, PHP còn cung cấp tuyến \code{/admin} và \code{/admin/\{section\}} do \code{AdminController} kiểm tra quyền Admin trước khi trả HTML và tài nguyên build.
+
+\subsection{Kiểm tra dữ liệu đầu vào và cơ chế bảo vệ}
+Mọi biểu mẫu đều áp dụng kiểm tra dữ liệu hai lớp: phía trình duyệt kiểm tra trước khi gửi, hiển thị thông báo lỗi ngay cạnh trường nhập, giữ nguyên dữ liệu người dùng đã gõ và đưa con trỏ focus vào trường sai; phía PHP kiểm tra độc lập toàn bộ kiểu dữ liệu, độ dài ký tự Unicode và giới hạn byte của cột MySQL (như giới hạn 72 byte của mật khẩu bcrypt hoặc giới hạn byte cột \code{TEXT}).
+
+Các biện pháp bảo mật đã nêu ở Chương~\ref{sec:technology} (prepared statements, thoát ký tự đầu ra chống XSS, kiểm tra CSRF token, xác thực vai trò/quyền sở hữu ở server, che giấu chi tiết lỗi SQL khi gặp sự cố cơ sở dữ liệu và xóa cache riêng tư khi hết phiên) được áp dụng thống nhất trên toàn bộ các module.
+
+\subsection{Hình ảnh giao diện khu vực khách hàng}
+Các hình dưới đây được chụp trực tiếp từ ứng dụng TechZone đang vận hành với backend PHP 8.3 và cơ sở dữ liệu MySQL, minh họa các trang công khai và luồng mua sắm chính phía khách hàng.
+
+{\setlength{\fboxsep}{0pt}
+\begin{figure}[H]\centering
+\fbox{\includegraphics[width=.94\linewidth]{figures/store-home.png}}
+\caption{Giao diện Trang chủ TechZone với thanh danh mục, banner chính và cam kết dịch vụ}\label{fig:store-home}
+\end{figure}
+
+\begin{figure}[H]\centering
+\fbox{\includegraphics[width=.94\linewidth]{figures/store-products.png}}
+\caption{Trang danh sách sản phẩm với bộ lọc danh mục, tìm kiếm và sắp xếp}\label{fig:store-products}
+\end{figure}
+
+\begin{figure}[H]\centering
+\fbox{\includegraphics[width=.94\linewidth]{figures/store-product-detail.png}}
+\caption{Trang chi tiết sản phẩm hiển thị giá bán, tình trạng tồn kho và thao tác thêm giỏ}\label{fig:store-product-detail}
+\end{figure}
+
+\begin{figure}[H]\centering
+\fbox{\includegraphics[width=.94\linewidth]{figures/store-cart.png}}
+\caption{Trang giỏ hàng với điều chỉnh số lượng, ô mã giảm giá và tóm tắt đơn hàng}\label{fig:store-cart}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{minipage}[t]{.485\linewidth}\centering
+\fbox{\includegraphics[width=.98\linewidth]{figures/store-news.png}}
+\par\small (a) Danh sách bài viết và tìm kiếm tin tức
+\end{minipage}\hfill
+\begin{minipage}[t]{.485\linewidth}\centering
+\fbox{\includegraphics[width=.98\linewidth]{figures/store-article-detail.png}}
+\par\small (b) Giao diện đọc chi tiết bài viết
+\end{minipage}
+\caption{Giao diện phân hệ Tin tức công nghệ phía khách hàng}\label{fig:store-news}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{minipage}[t]{.485\linewidth}\centering
+\fbox{\includegraphics[width=.98\linewidth]{figures/store-about.png}}
+\par\small (a) Trang Giới thiệu doanh nghiệp TechZone
+\end{minipage}\hfill
+\begin{minipage}[t]{.485\linewidth}\centering
+\fbox{\includegraphics[width=.98\linewidth]{figures/store-pricing.png}}
+\par\small (b) Trang Bảng giá dịch vụ kèm tìm kiếm
+\end{minipage}
+\caption{Giao diện Trang Giới thiệu và Bảng giá dịch vụ}\label{fig:store-about-pricing}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{minipage}[t]{.485\linewidth}\centering
+\fbox{\includegraphics[width=.98\linewidth]{figures/store-faq.png}}
+\par\small (a) Trang Câu hỏi thường gặp (FAQ)
+\end{minipage}\hfill
+\begin{minipage}[t]{.485\linewidth}\centering
+\fbox{\includegraphics[width=.98\linewidth]{figures/store-contact.png}}
+\par\small (b) Trang Liên hệ và gửi lời nhắn
+\end{minipage}
+\caption{Giao diện Trang Hỏi/đáp (FAQ) và Trang Liên hệ khách hàng}\label{fig:store-faq-contact}
+\end{figure}
+
+\subsection{Hình ảnh giao diện cổng quản trị TailAdmin Free}
+Các hình dưới đây minh họa giao diện cổng quản trị tích hợp TailAdmin Free kết nối dữ liệu thật từ PHP/MySQL trên nhiều kích thước màn hình.
+
+\begin{figure}[H]\centering
+\fbox{\includegraphics[width=.94\linewidth]{figures/portal-dashboard.png}}
+\caption{Trang tổng quan (Dashboard) TailAdmin Free với số liệu thống kê từ PHP/MySQL}\label{fig:portal-dashboard}
+\end{figure}
+
+\begin{figure}[H]\centering
+\fbox{\includegraphics[width=.88\linewidth]{figures/portal-table-tablet.png}}
+\caption{Quản lý danh sách sản phẩm, tìm kiếm, lọc và phân trang ở màn hình 768 px}\label{fig:portal-table}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{minipage}[t]{.36\linewidth}\centering
+\fbox{\includegraphics[width=.96\linewidth,height=.42\textheight,keepaspectratio]{figures/portal-form-mobile.png}}
+\par\small (a) Form sản phẩm ở màn hình 360 px
+\end{minipage}\hfill
+\begin{minipage}[t]{.60\linewidth}\centering
+\fbox{\includegraphics[width=.98\linewidth,height=.42\textheight,keepaspectratio]{figures/portal-cart.png}}
+\par\small (b) Quản lý chi tiết và trạng thái giỏ hàng
+\end{minipage}
+\caption{Minh họa bố cục responsive mobile và chức năng xử lý giỏ hàng trong cổng quản trị}\label{fig:portal-mobile-cart}
+\end{figure}
 }
-\end{lstlisting}
-
-\subsection{Upload, nội dung và quyền riêng tư}
-Uploader kiểm Fileinfo, kích thước và dữ liệu ảnh; chỉ chấp nhận JPG/PNG/WebP tối đa 5 MB, đặt tên file ngẫu nhiên. File được lưu dưới public/uploads; metadata media ở database. Dev router và cấu hình web server phải chặn thực thi script trong uploads. Chức năng avatar riêng vẫn chưa được coi là hoàn tất chỉ vì uploader chung đã có.
-
-Tin public lọc theo trạng thái; bình luận mặc định pending. Liên hệ và danh sách user không được đưa vào snapshot Guest. Newsletter chỉ lưu email; trạng thái replied của contact là thao tác đánh dấu nội bộ, chưa chứng minh có email trả lời thực tế. Các nội dung nhiều dòng/HTML phải được escape hoặc kiểm soát theo cách render hiện tại.
-
-\subsection{Hiện trạng và phần chưa hoàn thiện}
-\begin{table}[H]\centering
-\caption{Đánh giá hiện trạng theo mã nguồn và README}\label{tab:implementation-status}
-\begin{tabularx}{\linewidth}{@{}P{4.2cm}YP{3cm}@{}}\toprule
-Hạng mục & Quan sát & Mức chứng cứ\\\midrule
-PHP/PDO/MySQL, persistence UI & Có routes/services/repositories/migrations. & Có code; chưa chạy lại.\\
-Checkout/cancel transaction & Có lock, snapshot và state machine. & Có code/tests; chờ thực thi.\\
-PHP catalog SSR & Có route và PHP Views. & Có code; chờ smoke test.\\
-PHP Views toàn site/TailAdmin & README ghi chưa hoàn tất, UI còn React/Astra. & Khoảng trống P0.\\
-Mật khẩu/avatar/danh mục & Chức năng chuyên biệt còn cần hoàn thiện. & Khoảng trống P0.\\
-Trạng thái xử lý giỏ FR-P10 & carts chưa có status; route cập nhật tương ứng chưa đầy đủ. & Khoảng trống SRS.\\
-SEO, W3C, browser, responsive & Chưa có bằng chứng nghiệm thu được tạo trong lần viết. & Chưa kết luận đạt.\\
-\bottomrule\end{tabularx}
-\end{table}
 \clearpage

@@ -1,60 +1,52 @@
-\section{Kiểm thử và đánh giá chất lượng}
+\section{Kiểm thử và đánh giá}
 \label{sec:testing}
-\subsection{Chiến lược kiểm thử}
-Kế hoạch ưu tiên luồng nghiệp vụ đầu cuối trên PHP/MySQL thật: xác thực, CRUD, upload, giỏ, COD, đơn cá nhân và quản trị trạng thái. Mỗi module cần ca thành công, ca đầu vào sai và ca trái quyền khi có dữ liệu riêng. Các bộ test trong repo hỗ trợ hồi quy; việc bấm được giao diện chưa đủ chứng minh transaction hoặc kiểm soát truy cập.
+\subsection{Cách tổ chức kiểm thử}
+Nhóm chia quá trình kiểm thử thành ba cấp độ: kiểm thử đơn vị (unit test), kiểm thử tích hợp HTTP (integration test) và kiểm thử giao diện trên trình duyệt. Kiểm thử đơn vị tập trung vào các quy tắc lõi như tính tiền và chuyển trạng thái đơn hàng. Kiểm thử tích hợp kiểm tra phiên làm việc, phân quyền và tính bền vững dữ liệu trên PHP/MySQL thật. Kiểm thử trình duyệt xác nhận luồng thao tác, bố cục responsive và tương tác bàn phím.
 
+Các đợt kiểm thử được chạy trên môi trường Windows với Node.js 22, PHP 8.3.36 và MySQL 8.4.13. Các kịch bản tích hợp chạy trên cơ sở dữ liệu kiểm thử riêng (\code{computer_store_test}), tạo dữ liệu tạm theo tiền tố ngẫu nhiên và tự dọn dẹp sau khi hoàn tất để không ảnh hưởng dữ liệu ứng dụng chính.
+
+\subsection{Kết quả tự động đã ghi nhận}
+\begin{longtable}{@{}P{4.5cm}P{8.4cm}P{2cm}@{}}
+\caption{Các nhóm kiểm tra và kết quả lưu trong dự án}\\\toprule Command/nhóm & Nội dung đã kiểm & Kết quả\\\midrule\endfirsthead
+\toprule Command/nhóm & Nội dung đã kiểm (tiếp) & Kết quả\\\midrule\endhead
+build, typecheck & Build frontend và kiểm kiểu TypeScript. & Đạt\\
+npm test & 21 test: Fetch/CSRF/cache, context, service search, validation và xóa cache khi hết phiên. & Đạt\\
+backend:lint, test & Cú pháp 86 tệp PHP; Money, Router, DTO, Input, trạng thái và environment. & Đạt\\
+backend:test-http & 8 nhóm: Guest state, auth, giỏ/hồ sơ, checkout/ownership, CMS, upload, concurrency và session. & Đạt\\
+backend:test-validation & 31 payload lỗi trực tiếp trả 422; checksum bảng nghiệp vụ không đổi; kiểm 401/403 và field errors. & Đạt\\
+backend:test-members & Sửa hồ sơ/email, conflict, soft delete, giữ đơn, thu hồi session và race giữa Admin. & Đạt\\
+backend:test-articles & Metadata, consumer cũ, escape HTML, fallback và public visibility. & Đạt\\
+backend:test-carts & Pagination, ownership, version conflict, reset khi Member sửa giỏ và checkout đồng thời. & Đạt\\
+backend:test-presentation & 16 key, upload/reference, protected keys và rollback khi database lỗi. & Đạt\\
+backend:test-service-search & Tìm theo tên/mô tả, phân trang SQL, ký tự đặc biệt và public-only. & Đạt\\
+backend:test-avatar & PNG/JPEG/WebP, chủ sở hữu, giả MIME/đuôi, ảnh hỏng, giới hạn và lỗi database. & Đạt\\
+backend:test-portal-http & PHP gate, HTML/build asset, CSRF/upload sai và lỗi kết nối database thật trả 503 an toàn. & Đạt\\\bottomrule
+\end{longtable}
+\sourcepath{backend/README.md}
+
+\subsection{Kiểm tra giao diện portal}
+Browser walkthrough ghi nhận 33 nhóm kiểm tra trên Chrome 158.0.8127.38, Edge 158.0.4370.45 và Playwright Firefox 159.0. Cả ba trình duyệt được kiểm dashboard ở 360/768/1280 px, đóng/mở sidebar, Escape, 16 menu, giữ sidebar DOM, refresh bộ lọc và kiểm quyền Guest/Member. Các phép kiểm HTML trong bộ này gồm ngôn ngữ trang, main, ID và scope của table header; chưa phải chứng nhận W3C.
+
+Trên Chrome, walkthrough thực hiện tạo/sửa/xóa danh mục, sản phẩm, bài viết, FAQ, nội dung công ty, dịch vụ, bảng giá, settings và media. Luồng sản phẩm có upload và đọc lại sau reload. Các bước tiếp theo kiểm xử lý giỏ, xác nhận/giao/hoàn thành đơn, duyệt bình luận, xử lý liên hệ, sửa/reset/khóa/xóa thành viên và thay avatar. Xóa mềm thành viên vẫn đọc được đơn cũ.
+
+Một lượt kiểm riêng xác nhận chuyển SQL sang trang 2, refresh giữ trang, tìm kiếm reset page, Back giữ bộ lọc và xóa query từ deep link. Khi giả lập API trả 503, portal ẩn số liệu cũ, hiện lỗi và cho thử lại. Việc giả lập này được tách khỏi ca HTTP kiểm kết nối database lỗi thật.
+\sourcepath{frontend/tests/evidence/portal-73/report.json}
+\sourcepath{frontend/tests/evidence/portal-73/navigation.json}
+
+\subsection{Một số tình huống lỗi tiêu biểu}
 \begin{table}[H]\centering
-\caption{Các tầng kiểm thử của dự án}\label{tab:test-levels}
-\begin{tabularx}{\linewidth}{@{}P{2.5cm}YY@{}}\toprule
-Tầng & Nội dung & Bằng chứng cần lưu\\\midrule
-Unit & Money, trạng thái đơn, DTO, router, environment. & Tên test, command, thời gian và log nguyên bản.\\
-Database & FK/UQ/CHECK, seed, snapshot, rollback. & DB test riêng; trước/sau và kết quả test.\\
-HTTP integration & Cookie/session, CSRF, quyền, upload, CRUD, checkout/cancel. & Request/response đã che dữ liệu nhạy cảm; log test.\\
-UI functional & Các UC, validation, empty/error/loading, giữ dữ liệu sau reload. & Checklist, ảnh chụp và Actual theo từng ca.\\
-Concurrency & Hai checkout tranh stock=1; hai hủy đồng thời. & Đúng số đơn/kho; không bán âm/hoàn lặp.\\
-Phi chức năng & Responsive, browser, W3C, SEO, thời gian phản hồi. & Cấu hình đo, ảnh và báo cáo validator.\\
-\bottomrule\end{tabularx}
-\end{table}
+\caption{Tình huống và cách xử lý quan sát được}
+\begin{tabularx}{\linewidth}{@{}YY@{}}\toprule
+Tình huống & Kết quả\\\midrule
+Password 19 emoji, vượt 72 byte & Form báo lỗi, focus password và giữ dữ liệu đã nhập.\\
+Request gửi quantity là boolean & PHP trả 422, không ép sang số để ghi giỏ.\\
+Member gọi API Admin trực tiếp & Trả 403; ẩn menu không phải cơ chế bảo vệ duy nhất.\\
+Hai checkout tranh tồn kho & Không bán vượt kho; transaction bảo vệ đơn và inventory.\\
+Admin sửa giỏ dựa trên revision cũ & Trả conflict, yêu cầu tải lại thay vì ghi đè.\\
+Ảnh avatar sai MIME hoặc quá cỡ & Từ chối, không thay avatar đang sử dụng.\\
+Database không kết nối & Trả 503 chung, không lộ SQL hoặc mật khẩu database.\\\bottomrule
+\end{tabularx}\end{table}
 
-\subsection{Môi trường và dữ liệu kiểm thử}
-Database kiểm thử có tên kết thúc bằng \code{_test}, mặc định \code{computer_store_test}; không dùng database ứng dụng cho fixtures. HTTP runner khởi PHP ở cổng tạm, dùng prefix riêng để dọn dữ liệu sau test. Các tài khoản phục vụ kiểm thử phải được tạo trong môi trường riêng với mật khẩu không dùng ở nơi khác.
-
-Cần chuẩn bị ít nhất hai Member để kiểm ownership, một Admin; sản phẩm active, hidden và hết kho; giỏ rỗng và đủ hàng; đơn ở các trạng thái; bài draft/published và bình luận pending/approved. Để kiểm phân trang theo TC-30, dùng 30 sản phẩm và 20 bài viết trong DB test; đây là dữ liệu cần chuẩn bị, không phải số liệu đã seed trong lần biên soạn.
-
-\subsection{Bảng ca kiểm thử theo SRS}
-\textbf{Kết quả thực tế của toàn bộ TC-01–TC-31 trong lần lập báo cáo: chưa chạy.} Bảng dưới là kịch bản và expected result; không phải biên bản Pass. TC-06, TC-07 và TC-31 phụ thuộc những phần còn thiếu nên cần hoàn tất hiện thực trước khi nghiệm thu đầy đủ.
-\input{sections/test-table}
-
-\subsection{Commands hiện có và cách thu bằng chứng}
-Tại root dự án, các script sau đã có trong package manifest:
-\begin{lstlisting}[caption={Các lệnh kiểm tra ứng dụng; chưa thực thi trong lần soạn báo cáo}]
-npm.cmd run build
-npm.cmd run typecheck
-npm.cmd test
-npm.cmd run backend:lint
-npm.cmd run backend:test
-npm.cmd run backend:test-db
-npm.cmd run backend:test-http
-\end{lstlisting}
-Frontend test gồm Fetch/CSRF/cache và React context. Backend unit gồm Money, state transitions, router, DTO và cấu hình. Database/HTTP test cần PHP và MySQL riêng đúng cấu hình; không đánh đồng unit Pass với checkout trên MySQL đã đạt. Chưa có lệnh riêng chứng minh W3C hoặc chạy ba trình duyệt, vì vậy các hạng mục này phải được thực hiện và lưu kết quả riêng.
-
-\subsection{Mẫu biên bản và cách đánh giá lỗi}
-\begin{table}[H]\centering
-\caption{Mẫu biên bản kiểm thử để hoàn thiện trước nộp}\label{tab:test-record}
-\begin{tabularx}{\linewidth}{@{}P{3.7cm}Y@{}}\toprule
-Trường & Nội dung cần ghi\\\midrule
-Test ID / build & TC-xx; commit hoặc mã phiên bản đang kiểm.\\
-Người kiểm / ngày & Họ tên và thời điểm chạy thật.\\
-Môi trường & PHP/MySQL, hệ điều hành, trình duyệt/viewport.\\
-Precondition / dữ liệu & User role, trạng thái fixture, input không chứa secret.\\
-Steps / Expected & Các bước và kỳ vọng từ bảng ca kiểm thử.\\
-Actual / Status & Kết quả quan sát; Pass/Fail/Blocked, không tự điền trước.\\
-Evidence / issue & Tên ảnh/log; mã issue nếu Fail; người xử lý và retest.\\
-\bottomrule\end{tabularx}
-\end{table}
-
-Lỗi mất dữ liệu, sai tổng tiền, vượt quyền hoặc trừ/hoàn kho sai cần ưu tiên trước lỗi trình bày. Khi sửa phải chạy lại ca lỗi và các luồng mua hàng/quản trị liên quan. Không dùng việc đóng issue thay cho retest có chứng cứ; nghiệm thu cuối vẫn cần người phụ trách kiểm tra.
-
-\subsection{Kết luận kiểm thử tại thời điểm viết}
-Mã nguồn có test tự động cho nhiều ràng buộc quan trọng, nhưng lần viết báo cáo này chưa chạy lại các script ứng dụng hoặc kiểm thử trình duyệt. Chưa có cơ sở công bố tỉ lệ Pass, thời gian tải trang, số lỗi W3C hoặc mức độ hoàn tất an toàn thông tin. Kết quả kiểm tra thực hiện trong công việc này là biên dịch và kiểm tra tài liệu LaTeX; kết quả đó chỉ xác nhận bộ báo cáo build được.
+\subsection{Những hạng mục cần tiếp tục kiểm thử}
+Các kết quả trên xác nhận độ ổn định của toàn bộ API nghiệp vụ và cổng quản trị TailAdmin. Tuy nhiên, nhóm ghi nhận một số hạng mục vẫn cần tiếp tục bổ sung trong thời gian tới gồm: hoàn thiện báo cáo kiểm định W3C HTML/CSS cho toàn bộ các trang, thực hiện đo hiệu năng chịu tải lớn và mở rộng bộ kiểm thử responsive/đa trình duyệt tự động cho toàn bộ khu vực cửa hàng cũng như bổ sung metadata SEO riêng cho các trang SPA.
 \clearpage

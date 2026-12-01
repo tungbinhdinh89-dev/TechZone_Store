@@ -1,35 +1,21 @@
 \clearpage
 \appendix
-\section{Đối chiếu nguồn và checklist bàn giao}
-\begingroup\small
-\subsection{Nguồn đối chiếu trong repository}
-Các đường dẫn trong báo cáo tính từ root dự án. Tài liệu đã đọc gồm SRS 14 trang, README, rules, backend README, database README, manifest, route, service, migration và cấu trúc test. Tệp assignment gốc được SRS dẫn lại nhưng không có trong bộ file đã kiểm tra; không trích như một nguồn đã trực tiếp đọc.
-\begin{longtable}{@{}P{8cm}P{6.5cm}@{}}
-\caption{Đường dẫn nguồn để kiểm tra lại nội dung}\label{tab:evidence}\\
-\toprule Nguồn & Nội dung được đối chiếu\\\midrule\endfirsthead
-\toprule Nguồn & Nội dung được đối chiếu\\\midrule\endhead
-\path{Computer_Store_SRS_Assignment.pdf} & FR/NFR, BR, UC, TC và yêu cầu báo cáo.\\
-\path{rules.md} & Ranh giới module, ràng buộc stack, DB-02/DB-03.\\
-\path{README.md}; \path{backend/README.md} & Setup, commands, persistence và phần P0 còn thiếu.\\
-\path{backend/database/README.md} & Ownership, transaction, số bảng và giới hạn schema.\\
-\path{backend/routes/web.php} & Route HTTP thực có.\\
-\path{backend/app/Modules/Order/Services/OrderService.php} & Checkout, ownership và chuyển trạng thái.\\
-\path{backend/app/Modules/Order/Entities/OrderStatus.php} & State machine của đơn.\\
-\path{backend/database/migrations/001_identity.sql} tới \path{007_frontend_persistence.sql} & Bảy migration, 21 bảng dữ liệu/hỗ trợ.\\
-\path{frontend/src/service.ts}; \path{frontend/src/App.tsx} & Fetch/cache và cấu trúc UI hiện tại.\\
-\path{backend/tests/}; \path{frontend/tests/} & Test đã được viết; chưa chạy lại trong lần lập báo cáo.\\
-\bottomrule\end{longtable}
+\section{Phụ lục: Đối chiếu yêu cầu đề bài và mã nguồn hiện thực}
+Bảng~\ref{tab:appendix-trace} tổng hợp các mục chính trong đề bài học phần cùng vị trí mã nguồn và tài liệu tương ứng trong repository GitHub của nhóm để phục vụ việc kiểm tra và đối chiếu khi chấm điểm.
 
-\subsection{Checklist trước nghiệm thu và nộp}
-\begin{itemize}[label=$\square$,itemsep=1pt,parsep=0pt]
-\item Điền lớp/nhóm, email liên hệ, thành viên và phân công thực tế.
-\item Đối chiếu assignment chính thức nếu được cung cấp, xác nhận baseline bản nộp với giảng viên.
-\item Hoàn tất các FR còn thiếu và giao diện PHP Views/TailAdmin.
-\item Chạy TC-01–TC-31, thêm các ca NFR còn thiếu, lưu Actual/Status/evidence và sửa lỗi.
-\item Chụp giao diện thật ở viewport/trình duyệt đã kiểm; ảnh không chứa secrets hoặc dữ liệu riêng.
-\item Thử cài trên môi trường sạch theo README; kiểm SQL/migration và seed nội dung.
-\item Chốt source/SQL/hướng dẫn; loại .env, credentials, .tools private và dữ liệu cá nhân khỏi bộ nộp.
-\item Build lại báo cáo, xem mục lục, bảng/hình/citation và kiểm PDF cuối.
-\item Review bởi người phụ trách, chuẩn bị demo và chỉ nộp sau khi các mục bắt buộc đạt.
-\end{itemize}
-\endgroup
+\begin{longtable}{@{}P{4.2cm}P{10.9cm}@{}}
+\caption{Bảng đối chiếu đề bài và vị trí mã nguồn trong dự án}\label{tab:appendix-trace}\\
+\toprule Nguồn / Thư mục & Nội dung đối chiếu\\\midrule\endfirsthead
+\toprule Nguồn / Thư mục & Nội dung đối chiếu (tiếp)\\\midrule\endhead
+Đề bài, tr. 1--2 & Yêu cầu PHP 7.0+/MySQL thuần, giao diện các trang cơ bản, phân quyền ba nhóm người dùng, kiểm tra dữ liệu hai phía, bảo mật, responsive và SEO.\\
+Đề bài, tr. 3--4 & Phân chia 4 phần công việc (\#1--\#4), cổng quản trị TailAdmin Free, phân trang và tải ảnh nội bộ lên server.\\
+Đề bài, tr. 4--5 & Quy định báo cáo tối thiểu 20 trang, email liên hệ trên bìa, cơ sở lý thuyết, thiết kế, hiện thực kèm hình ảnh, hướng dẫn cài đặt, phân công nhóm và tài liệu tham khảo.\\
+\path{backend/routes/web.php} & Định tuyến toàn bộ PHP JSON API, catalog SSR (\code{/products}), bài viết (\code{/news/\{id\}}) và cổng quản trị (\code{/admin}).\\
+\path{backend/app/Modules/} & Các module nghiệp vụ: User, Product, Cart, Order, Site, Contact, Faq, Article và Comment (Service/Repository).\\
+\path{backend/app/Support/} & Các lớp hỗ trợ kiểm tra đầu vào (\code{Input}), xử lý tiền tệ (\code{Money}), phân trang (\code{Page}) và tải tệp an toàn (\code{Uploader}).\\
+\path{backend/database/} & Bộ migrations SQL (001--011) định nghĩa 21 bảng dữ liệu và seeder dữ liệu công khai.\\
+\path{frontend/src/} & Mã nguồn giao diện cửa hàng (React, TypeScript, Tailwind CSS) và adapter Fetch API.\\
+\path{frontend/src/tailadmin/} & Thành phần giao diện cổng quản trị tùy biến từ TailAdmin Free 2.4.0 (giấy phép MIT).\\
+\path{backend/tests/} & Bộ kiểm thử đơn vị PHP và các kịch bản kiểm thử tích hợp HTTP, bảo mật, validation và trình duyệt.\\
+\path{backend/README.md} & Tài liệu hướng dẫn cấu hình chi tiết, ánh xạ module và danh sách lệnh kiểm thử.\\\bottomrule
+\end{longtable}

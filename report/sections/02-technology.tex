@@ -1,40 +1,92 @@
 \section{Cơ sở lý thuyết và công nghệ sử dụng}
-\subsection{Mô hình ứng dụng web}
-Trình duyệt hiển thị giao diện và gửi HTTP request; PHP nhận request, xác thực phiên làm việc, kiểm tra dữ liệu và thực hiện nghiệp vụ; MySQL lưu dữ liệu có ràng buộc. Trong bản chuyển tiếp, React gửi Fetch tới PHP qua cùng origin. Vite phục vụ giao diện và chuyển tiếp request khi phát triển, không đảm nhiệm nghiệp vụ phía server.
+\label{sec:technology}
 
-Tách kiểm tra tại client và server có hai mục đích khác nhau: client giúp phản hồi sớm, còn server quyết định dữ liệu nào được chấp nhận. Giá tiền, role và ID chủ đơn hàng luôn được lấy lại hoặc kiểm tra từ dữ liệu tin cậy tại server.
+\subsection{HTML5, CSS3 và JavaScript}
+HTML5 định nghĩa cấu trúc ngữ nghĩa cho nội dung trang web thông qua các thẻ bố cục như \code{<header>}, \code{<nav>}, \code{<main>}, \code{<section>}, \code{<article>} và \code{<footer>}. CSS3 đảm nhiệm trình bày bố cục (Flexbox, CSS Grid), hệ thống màu sắc, trạng thái tương tác và thiết kế đáp ứng (Responsive Web Design) giúp website hiển thị phù hợp trên điện thoại, máy tính bảng và máy tính để bàn. JavaScript chịu trách nhiệm xử lý sự kiện giao diện, kiểm tra dữ liệu đầu vào phía trình duyệt (client-side validation) và giao tiếp bất đồng bộ với máy chủ PHP qua Fetch API.
 
-\subsection{PHP OOP và MVC tự viết}
-Dự án chọn PHP 8.3 thuần và autoload PSR-4 bằng Composer. MVC được tổ chức theo Router, Controller, Service, Repository và View/Response. Controller điều phối HTTP; Service xử lý quy tắc nghiệp vụ; Repository thực hiện SQL qua PDO. Không có Laravel hoặc framework PHP khác trong \code{composer.json} được đối chiếu.
+\subsection{React 19 và TypeScript}
+Theo quy định đề bài, sinh viên được phép sử dụng các thư viện/framework CSS3 và JavaScript ở phía giao diện. Nhóm lựa chọn \textbf{React 19} để chia nhỏ giao diện thành các component tái sử dụng như thẻ sản phẩm (\code{ProductCard}), thanh điều hướng, biểu mẫu xác thực, giỏ hàng và các bảng dữ liệu quản trị.\cite{react} \textbf{TypeScript} được dùng bổ trợ trong quá trình phát triển để khai báo kiểu dữ liệu cho \code{Product}, \code{User}, \code{Order} và các tài nguyên nội dung, giúp phát hiện sớm lỗi sai kiểu trước khi chạy thực tế. Tuy nhiên, việc kiểm kiểu của TypeScript chỉ diễn ra lúc biên dịch và không thay thế cho bước kiểm tra dữ liệu đầu vào tại PHP ở runtime.
 
-Mô hình Modular Monolith giữ các module nghiệp vụ trong cùng ứng dụng và một database. Lợi ích đối với đề tài là có thể thực hiện checkout trong một transaction mà vẫn phân biệt Catalog sở hữu tồn kho, Sales điều phối đơn hàng và Identity xác định người dùng. Dự án không cần triển khai microservices hay cơ chế đồng bộ phân tán để đáp ứng phạm vi này.
+Điều hướng giao diện cửa hàng và quản trị sử dụng hash URL (ví dụ \code{/#/products}, \code{/#/admin/products}) kết hợp đồng bộ từ khóa tìm kiếm, bộ lọc và số trang vào chuỗi truy vấn URL, giúp người dùng tải lại trang hoặc nhấn nút Back mà vẫn giữ đúng ngữ cảnh đang xem.
 
-\subsection{PDO và prepared statements}
-PDO được dùng để truyền tham số tách khỏi câu SQL thay vì nối trực tiếp dữ liệu nhập vào chuỗi truy vấn. Prepared statements giúp kiểm soát truy vấn có tham số; các thành phần không bind được như tên cột sắp xếp vẫn cần allowlist.\cite{php-pdo} Tại repository của dự án, tìm kiếm và phân trang được xử lý tại SQL, không tải toàn bộ bảng về trình duyệt rồi lọc.
+\subsection{Vite 8 và Tailwind CSS 4}
+\textbf{Vite 8} đóng vai trò công cụ phát triển và đóng gói mã nguồn frontend (HTML/CSS/JS tĩnh). Trong môi trường phát triển, Vite chuyển tiếp (proxy) các đường dẫn \code{/api}, \code{/uploads}, \code{/products} và \code{/news/} sang máy chủ PHP. Node.js hoàn toàn không tham gia xử lý nghiệp vụ máy chủ; toàn bộ logic backend và truy cập cơ sở dữ liệu đều được viết bằng PHP.
 
-\subsection{MySQL, transaction và khóa hàng}
-Schema sử dụng InnoDB, Unicode \code{utf8mb4}, khóa ngoại và các ràng buộc duy nhất. Giá lưu bằng \code{DECIMAL(15,2)}; lớp Money chuyển đổi qua đơn vị nguyên để tính toán, tránh dùng số thực nhị phân cho nghiệp vụ tiền.
+\textbf{Tailwind CSS 4} (tích hợp qua plugin \code{@tailwindcss/vite}) cung cấp các lớp tiện ích giúp xây dựng bố cục responsive nhanh và đồng bộ.\cite{tailwind} Nhóm kết hợp các utility class của Tailwind với hệ biến CSS riêng của TechZone trong \path{frontend/src/index.css} để duy trì bảng màu thương hiệu thống nhất trên toàn hệ thống.
 
-Locking read như \code{SELECT ... FOR UPDATE} cho phép giao dịch đọc dữ liệu cần cập nhật và khóa các bản ghi liên quan đến khi kết thúc transaction.\cite{mysql-locking} Trong TechZone, Sales mở transaction, Catalog khóa sản phẩm theo thứ tự ID, kiểm tra lại tồn kho và trừ kho. Tạo đơn, lưu chi tiết và xóa giỏ chỉ được xác nhận khi commit; lỗi phải rollback.
+\subsection{TailAdmin Free và các thư viện giao diện}
+Đáp ứng yêu cầu sử dụng mẫu quản trị TailAdmin miễn phí của đề bài, cổng quản trị của TechZone tích hợp \textbf{TailAdmin Free 2.4.0} (phiên bản MIT, lưu mã nguồn và giấy phép tại \path{frontend/src/tailadmin/}).\cite{tailadmin} Nhóm sử dụng các thành phần cốt lõi gồm layout sidebar/header, metric card, button, badge, input field, dialog, alert, table và pagination; đồng thời loại bỏ dữ liệu mẫu tĩnh để kết nối hoàn toàn với dữ liệu thật từ PHP/MySQL.
 
-\subsection{Session, mật khẩu và CSRF}
-Mã nguồn sử dụng \code{password_hash} và \code{password_verify}, không lưu mật khẩu gốc trong DTO công khai. Hàm hash của PHP tạo chuỗi có thông tin cần thiết để kiểm tra mật khẩu về sau.\cite{php-password} Session ID được thay sau thay đổi xác thực; cookie được cấu hình HttpOnly và SameSite, còn môi trường HTTPS cần Secure.
+Ở khu vực cửa hàng, giao diện kết hợp bộ thành phần nền tảng từ Astra UI, bộ biểu tượng \code{lucide-react} và các component tự thiết kế. Các hộp thoại quản trị dùng thẻ \code{<dialog>} chuẩn của HTML5 nhằm hỗ trợ quản lý focus, điều hướng phím Tab và đóng nhanh bằng phím Escape.
 
-Với request thay đổi dữ liệu dùng cookie session, CSRF token giúp server kiểm tra request được tạo trong ngữ cảnh hợp lệ. SameSite là biện pháp hỗ trợ, không thay hoàn toàn token và kiểm tra quyền.\cite{owasp-csrf} Fetch adapter của dự án gửi \code{X-CSRF-Token}; Controller xử lý quyền tiếp ở PHP.
+\subsection{PHP 8.3 thuần, mô hình MVC và PDO}
+Backend được hiện thực hoàn toàn bằng \textbf{PHP 8.3 thuần}, không sử dụng bất kỳ PHP framework (Laravel, Symfony, CodeIgniter...) hay CMS có sẵn nào. Nhóm tự xây dựng cấu trúc theo mô hình \textbf{MVC} mở rộng với phân lớp rõ ràng:
+\begin{itemize}
+\item \textbf{Router và Controller:} Tiếp nhận HTTP request, kiểm tra phiên đăng nhập, phân quyền, CSRF token và trả về JSON hoặc HTML View.
+\item \textbf{Service:} Xử lý quy tắc nghiệp vụ, kiểm tra dữ liệu đầu vào phía server và điều phối transaction liên module.
+\item \textbf{Repository và PDO:} Thực thi câu truy vấn SQL với MySQL thông qua \textbf{PDO prepared statements} nhằm tách biệt cấu trúc lệnh SQL và tham số người dùng.\cite{php-pdo}
+\end{itemize}
+Lớp \code{Application.php} khởi tạo tập trung các service/repository và chia sẻ chung một kết nối PDO để các thao tác nhiều bảng (như đặt đơn hoặc hủy đơn) có thể chạy trọn vẹn trong cùng một giao dịch.
 
-\subsection{Giao diện hiện tại và mục tiêu nghiệm thu}
+\subsection{MySQL, transaction và lưu trữ hình ảnh nội bộ}
+Hệ quản trị cơ sở dữ liệu \textbf{MySQL 8.4} sử dụng engine \textbf{InnoDB} và bảng mã \code{utf8mb4} để hỗ trợ đầy đủ tiếng Việt có dấu cũng như khóa ngoại (Foreign Key) và giao dịch (ACID transaction). Các giá trị tiền tệ được lưu dưới kiểu \code{DECIMAL(15,2)}, đồng thời lớp \code{Money} trong PHP chuyển đổi sang đơn vị số nguyên nhỏ nhất khi cộng trừ để tránh sai số dấu phẩy động.
+
+Để tuân thủ yêu cầu \emph{không dùng URL ảnh bên ngoài website}, mọi hình ảnh sản phẩm, ảnh đại diện và tài nguyên CMS đều được tải trực tiếp lên máy chủ, kiểm tra hợp lệ và lưu đường dẫn nội bộ vào cơ sở dữ liệu.
+
+\subsection{Đánh giá ưu điểm và nhược điểm của các công nghệ}
 \begin{table}[H]\centering
-\caption{Stack theo mã nguồn và mục tiêu trong SRS}\label{tab:stack}
-\begin{tabularx}{\linewidth}{@{}P{2.5cm}YY@{}}\toprule
-Thành phần & Bản làm việc đã đối chiếu & Mục tiêu / ghi chú\\ \midrule
-Backend & PHP 8.3, PDO, Composer PSR-4. & PHP là ngôn ngữ xử lý server; không PHP framework.\\
-Frontend & React 19, TypeScript 5.7, Vite 8, Tailwind CSS 4, Astra UI. & Giai đoạn DB-03; không tự coi React/Astra là TailAdmin.\\
-PHP Views & Catalog tại \code{/products} và trang chi tiết. & Cần hoàn thiện các trang PHP Views theo baseline dự án.\\
-Admin UI & Giao diện quản trị React hiện hữu. & TailAdmin Free còn là khoảng trống cần nghiệm thu.\\
-Database & MySQL theo cấu hình dự án; SQL migration InnoDB. & README ghi NAS 26.7.0; chưa xác minh lại instance trong lần viết này.\\
-Tooling & Node 22.12+, pnpm, npm scripts. & Node dùng build/dev tools, không thay PHP backend.\\
-\bottomrule\end{tabularx}
+\caption{So sánh ưu điểm và hạn chế của các công nghệ áp dụng trong TechZone}\label{tab:tech-tradeoffs}
+\begin{tabularx}{\linewidth}{@{}P{2.7cm}YY@{}}\toprule
+Công nghệ & Ưu điểm & Nhược điểm / hạn chế cần xử lý\\\midrule
+HTML5, CSS3, JavaScript & Nền tảng chuẩn của trình duyệt, hỗ trợ tốt responsive và kiểm tra dữ liệu tức thời phía client. & Cần tuân thủ nghiêm chuẩn ngữ nghĩa W3C và kiểm tra tương thích trên nhiều trình duyệt.\\
+React 19 và TypeScript & Tái sử dụng component tốt, cập nhật giao diện mượt mà không tải lại toàn trang, kiểm kiểu sớm khi lập trình. & Cần quản lý state và tránh race condition khi gọi API; TypeScript không kiểm tra dữ liệu lúc runtime; SPA cần giải pháp hỗ trợ SEO.\\
+Tailwind CSS 4 và TailAdmin Free & Xây dựng giao diện và portal quản trị đồng bộ, responsive nhanh, tiết kiệm công sức thiết kế lại từng control. & Chuỗi class HTML tương đối dài; cần tùy biến template theo đúng nghiệp vụ cửa hàng thay vì giữ cấu trúc mẫu.\\
+PHP 8.3 MVC thuần & Đáp ứng đúng quy định môn học, kiểm soát trọn vẹn luồng xử lý request và cấu trúc từng module. & Nhóm phải tự cài đặt router, validation, bảo vệ CSRF, phân trang và xử lý ngoại lệ thay vì dùng sẵn từ framework.\\
+MySQL (InnoDB) và PDO & Đảm bảo toàn vẹn tham chiếu bằng khóa ngoại, hỗ trợ transaction, khóa dòng và prepared statements an toàn. & Đòi hỏi thiết kế chỉ mục hợp lý, kiểm soát thứ tự khóa tránh deadlock và đồng bộ với hệ thống tệp khi upload ảnh.\\\bottomrule
+\end{tabularx}
 \end{table}
 
-TailAdmin là template quản trị có bộ nguồn miễn phí do nhà phát hành cung cấp.\cite{tailadmin} Việc chọn phiên bản asset tương thích, tích hợp vào PHP Views và kiểm tra điều kiện sử dụng cần hoàn tất trước nghiệm thu. Báo cáo không biến các phiên bản dependency trong manifest thành bằng chứng tất cả môi trường đã cài đúng phiên bản.
+\subsection{Các lỗ hổng bảo mật web và cách phòng chống}
+Bảo mật là yêu cầu bắt buộc khi phát triển ứng dụng web có xác thực người dùng, dữ liệu cá nhân và giao dịch đơn hàng. Trong quá trình tìm hiểu lý thuyết bảo mật web theo khuyến nghị của OWASP\cite{owasp-csrf} và chương trình môn học, nhóm tập trung phân tích và áp dụng các biện pháp phòng chống trực tiếp vào TechZone đối với sáu nhóm lỗ hổng trọng tâm:
+
+\begin{enumerate}
+\item \textbf{SQL Injection (SQLi):} Xảy ra khi dữ liệu đầu vào từ người dùng được nối trực tiếp vào chuỗi truy vấn SQL, cho phép kẻ tấn công thay đổi logic câu lệnh để đọc trái phép, sửa hoặc xóa dữ liệu. \emph{Biện pháp áp dụng:} Toàn bộ truy vấn tìm kiếm, đăng nhập, lọc, phân trang và cập nhật trong các Repository đều sử dụng PDO prepared statements với tham số ràng buộc. Các tham số không thể bind trực tiếp như tên cột sắp xếp hay hướng sắp xếp được ánh xạ qua danh sách cho phép (whitelist) cố định.
+
+\item \textbf{Cross-Site Scripting (XSS):} Xảy ra khi ứng dụng hiển thị dữ liệu do người dùng nhập (bình luận, tin nhắn liên hệ, tên sản phẩm, bài viết) ra trình duyệt mà không mã hóa ký tự đặc biệt HTML, khiến mã JavaScript độc hại bị thực thi trong phiên người xem. \emph{Biện pháp áp dụng:} Mọi dữ liệu xuất ra PHP View đều được thoát ký tự bằng \code{htmlspecialchars(..., ENT_QUOTES, 'UTF-8')}; phía React mặc định escape nội dung văn bản và không chèn HTML thô từ dữ liệu người dùng.
+
+\item \textbf{Cross-Site Request Forgery (CSRF):} Kẻ tấn công lợi dụng trình duyệt tự động gửi cookie phiên hợp lệ để ép người dùng thực hiện các thao tác ngoài ý muốn (đổi mật khẩu, đặt đơn, xóa dữ liệu quản trị) từ một trang web khác. \emph{Biện pháp áp dụng:} Máy chủ sinh mã CSRF token ngẫu nhiên gắn với PHP Session và yêu cầu gửi kèm trong header \code{X-CSRF-Token} ở mọi endpoint thay đổi trạng thái; token được làm mới mỗi khi đăng nhập hoặc đăng xuất, đồng thời cookie phiên đặt thuộc tính \code{SameSite=Lax}.\cite{owasp-csrf}
+
+\item \textbf{Kiểm soát truy cập yếu (Broken Access Control / IDOR):} Xảy ra khi hệ thống chỉ ẩn nút chức năng trên giao diện hoặc tin tưởng ID người dùng/vai trò do client gửi lên, cho phép thành viên thường gọi trực tiếp API quản trị hoặc xem đơn hàng của người khác. \emph{Biện pháp áp dụng:} Mọi endpoint trong PHP đều xác thực lại session và vai trò (\code{member}/\code{admin}) tại máy chủ. Các thao tác cá nhân như cập nhật hồ sơ, đổi avatar, đặt COD và xem chi tiết đơn luôn lấy \code{user_id} từ session hiện hành và kiểm tra quyền sở hữu.
+
+\item \textbf{Bảo mật mật khẩu và quản lý phiên (Session Security \& Brute-force):} Lưu mật khẩu dạng văn bản thuần, giữ nguyên Session ID sau khi đăng nhập (Session Fixation) hoặc cho phép thử mật khẩu không giới hạn đều gây nguy cơ chiếm đoạt tài khoản. \emph{Biện pháp áp dụng:} Mật khẩu được băm một chiều bằng \code{password_hash()} (thuật toán bcrypt) và kiểm tra qua \code{password_verify()}.\cite{php-password} Khi đăng nhập thành công, server gọi \code{session_regenerate_id(true)} và thiết lập cờ \code{HttpOnly} (cùng \code{Secure} trên HTTPS). Bảng \code{auth_attempts} theo dõi và giới hạn số lần đăng nhập sai liên tiếp; khi tài khoản bị khóa hoặc đổi/reset mật khẩu, các phiên cũ lập tức mất hiệu lực.
+
+\item \textbf{Lỗ hổng tải tệp không an toàn (Unrestricted File Upload):} Nếu chỉ kiểm tra đuôi tệp ở phía client, kẻ tấn công có thể tải tệp kịch bản \code{.php} giả mạo ảnh lên thư mục công khai để thực thi mã trên máy chủ. \emph{Biện pháp áp dụng:} Lớp \code{Uploader} kiểm tra định dạng MIME thực tế bằng phần mở rộng \code{Fileinfo}, giới hạn dung lượng (tối đa 5 MB với avatar) và độ phân giải pixel, giải mã rồi mã hóa lại ảnh qua thư viện \code{GD}, đồng thời đổi tên tệp ngẫu nhiên trước khi lưu vào thư mục \code{uploads/} không cho thực thi kịch bản.
+\end{enumerate}
+
+\begin{table}[H]\centering\small
+\caption{Tổng hợp các lỗ hổng bảo mật web và giải pháp phòng chống tại TechZone}\label{tab:security-matrix}
+\begin{tabularx}{\linewidth}{@{}P{2.8cm}P{4.7cm}Y@{}}\toprule
+Lỗ hổng & Nguy cơ chính & Biện pháp phòng chống trong TechZone\\\midrule
+SQL Injection & Đọc trộm, sửa hoặc phá hủy cơ sở dữ liệu qua input chứa cú pháp SQL. & PDO prepared statements 100\% truy vấn; whitelist cho tham số sắp xếp và cột lọc.\\
+XSS (Stored / Reflected) & Chạy mã JavaScript trái phép trong trình duyệt nạn nhân để đánh cắp phiên. & Escape đầu ra bằng \code{htmlspecialchars} ở PHP View và auto-escape của React; không render HTML thô từ bình luận/liên hệ.\\
+CSRF & Lợi dụng cookie phiên để gửi request thay đổi dữ liệu trái ý muốn. & Kiểm tra \code{X-CSRF-Token} gắn session trên mọi API POST; xoay vòng token khi login/logout; cookie \code{SameSite=Lax}.\\
+Broken Access Control / IDOR & Truy cập trái quyền trang quản trị hoặc đọc/sửa dữ liệu của thành viên khác. & Kiểm tra session, role và ownership tại PHP Controller/Service; không tin \code{user_id} hay \code{role} từ client.\\
+Mật khẩu yếu \& chiếm phiên & Lộ mật khẩu khi rò rỉ DB, tấn công dò mật khẩu hoặc chiếm Session ID. & Băm mật khẩu bằng bcrypt; \code{session_regenerate_id}; cookie \code{HttpOnly}; giới hạn thử sai qua \code{auth_attempts}.\\
+File Upload độc hại & Tải shell PHP hoặc ảnh giả mạo gây thực thi mã / tràn bộ nhớ máy chủ. & Kiểm tra MIME bằng \code{Fileinfo}, kiểm tra kích thước/pixel, re-encode ảnh qua \code{GD}, đổi tên file ngẫu nhiên.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cơ sở lý thuyết về SEO và ứng dụng vào sản phẩm}
+\textbf{SEO (Search Engine Optimization)} là tập hợp các kỹ thuật tối ưu cấu trúc mã nguồn và nội dung nhằm giúp công cụ tìm kiếm (như Google) thu thập dữ liệu (crawl), lập chỉ mục (index) và xếp hạng trang web chính xác hơn. Đối với một website doanh nghiệp và bán hàng, các yếu tố SEO On-page cơ bản gồm:
+\begin{itemize}
+\item \textbf{Cấu trúc HTML ngữ nghĩa và phân cấp tiêu đề:} Sử dụng đúng thẻ \code{<header>}, \code{<nav>}, \code{<main>}, \code{<article>}, phân cấp \code{<h1>}--\code{<h3>} hợp lý để trình thu thập hiểu trọng tâm nội dung.
+\item \textbf{Thẻ siêu dữ liệu (Metadata):} Thẻ \code{<title>} ngắn gọn chứa từ khóa chính, \code{<meta name="description">} tóm tắt hấp dẫn nội dung trang và từ khóa bài viết rõ ràng.
+\item \textbf{Đường dẫn thân thiện (SEO-friendly URL):} Sử dụng \code{slug} đọc được thay vì chỉ dùng mã số vô nghĩa (ví dụ \code{/products/asus-rog-strix-...}).
+\item \textbf{Tối ưu hình ảnh và tốc độ tải:} Cung cấp thuộc tính \code{alt} mô tả cho thẻ \code{<img>} và áp dụng kỹ thuật \code{loading="lazy"} để giảm thời gian tải trang ban đầu.
+\item \textbf{Khả năng lập chỉ mục của trình thu thập (SSR so với SPA):} Các trang render sẵn HTML từ phía máy chủ PHP giúp bot tìm kiếm đọc ngay toàn bộ nội dung và thẻ meta mà không phụ thuộc quá trình thực thi JavaScript phía trình duyệt.
+\end{itemize}
+
+\textbf{Ứng dụng thực tế trong TechZone:} Nhóm đã thiết kế các trường quản lý SEO chuyên biệt cho bài viết tin tức gồm \code{slug}, \code{seo_title}, \code{meta_description} và \code{keywords} cho phép quản trị viên biên tập trực tiếp trong Admin Portal. Đồng thời, backend PHP cung cấp các tuyến render HTML trực tiếp tại server gồm trang danh mục sản phẩm (\code{/products}, \code{/products/\{slug\}}) và trang đọc bài viết (\code{/news/\{id\}}) kèm đầy đủ thẻ \code{<title>} và \code{<meta description>}. Toàn bộ ảnh sản phẩm đều tự động gắn thuộc tính \code{alt} theo tên sản phẩm và bật \code{lazy loading}.
+
+Tuy nhiên, do phần lớn giao diện cửa hàng hiện vẫn vận hành theo mô hình SPA với hash routing, nhiều trang tĩnh khác trên React vẫn đang dùng metadata chung của khung HTML gốc. Đây là giới hạn mà nhóm đã nhận diện rõ để tiếp tục tối ưu bằng việc mở rộng render HTML từ PHP hoặc bổ sung sitemap/robots.txt ở giai đoạn nâng cấp.
 \clearpage

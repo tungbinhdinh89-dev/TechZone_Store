@@ -1,22 +1,24 @@
-\section{Đánh giá, hạn chế và hướng phát triển}
-\subsection{Kết quả thể hiện trong thiết kế và mã nguồn}
-Dự án đã hình thành cấu trúc PHP MVC/Modular Monolith và luồng tích hợp dữ liệu cho giao diện store/admin hiện hữu. Các module có trách nhiệm rõ: Catalog sở hữu giá/tồn kho, Sales điều phối checkout/cancel, Identity kiểm người dùng và Editorial quản lý nội dung. Schema có migration, ràng buộc tham chiếu và snapshot đơn; frontend dùng Fetch và không fallback dữ liệu giả khi backend lỗi.
+\section{Kết luận và hướng phát triển}
+\label{sec:conclusion}
 
-Các đặc điểm trên được ghi nhận từ mã nguồn và tài liệu. Chúng thể hiện hướng hiện thực phù hợp bài toán, nhưng chưa đủ để xác nhận tất cả chức năng vận hành đúng trên phiên bản chốt. Nghiệm thu cần thực thi theo các ca trong Phần~\ref{sec:testing} và bổ sung kết quả thực tế.
+\subsection{Kết quả đạt được}
+Qua quá trình thực hiện đề tài \textbf{TechZone}, nhóm L02 đã thiết kế và xây dựng hoàn chỉnh một website giới thiệu doanh nghiệp kết hợp kinh doanh máy tính và linh kiện, đáp ứng các yêu cầu trọng tâm của học phần Lập trình Web:
+\begin{itemize}
+\item Hoàn thiện đầy đủ các trang giao diện công khai (Trang chủ, Giới thiệu, Sản phẩm, Dịch vụ, Bảng giá, Hỏi/đáp, Tin tức, Liên hệ) cùng luồng tài khoản thành viên (đăng ký, đăng nhập, hồ sơ cá nhân, đổi mật khẩu, ảnh đại diện, yêu thích, giỏ hàng, đặt hàng COD và bình luận bài viết).
+\item Xây dựng cổng quản trị dựa trên \textbf{TailAdmin Free} kết nối dữ liệu thật từ PHP/MySQL, hỗ trợ tìm kiếm, lọc, phân trang SQL và quản lý toàn bộ tài nguyên (sản phẩm, danh mục, giỏ hàng, đơn hàng, thành viên, bài viết, bình luận, liên hệ, FAQ, dịch vụ và cấu hình nội dung).
+\item Áp dụng kiến trúc PHP 8.3 thuần theo mô hình MVC phân lớp (Controller -- Service -- Repository) không dùng PHP framework/CMS, thiết kế cơ sở dữ liệu MySQL (InnoDB) với khóa ngoại và transaction bảo vệ tồn kho, kiểm tra dữ liệu hai phía (client/server) và triển khai các biện pháp phòng chống SQL Injection, XSS, CSRF, truy cập trái quyền và tải tệp không an toàn.
+\end{itemize}
 
-\subsection{Hạn chế cần xử lý trước khi nộp}
-\begin{enumerate}
-\item Giao diện chuyển tiếp React/Astra chưa đồng nghĩa hoàn thành PHP Views/TailAdmin trong SRS. Cần thống nhất bản nộp và hoàn thiện yêu cầu còn thiếu, không âm thầm hạ tiêu chí.
-\item Đổi/reset mật khẩu, avatar, quản trị danh mục và trạng thái xử lý giỏ cần hoàn thiện và nghiệm thu theo từng FR.
-\item Chưa có kết quả mới về responsive, ba trình duyệt, W3C, SEO và mục tiêu phản hồi; không công bố số liệu chưa đo.
-\item COD là phương thức duy nhất; chưa tích hợp thanh toán online, gửi email tự động hoặc giao vận bên thứ ba.
-\item Môi trường MySQL khác bản NAS hiện có chưa được kiểm lại; khả năng cài sạch phải được chứng minh qua thử nghiệm riêng.
-\item Checkout có transaction và khóa tồn kho nhưng chưa có contract idempotency key cho mọi trường hợp retry sau mất response.
-\end{enumerate}
+\subsection{Những hạn chế còn tồn tại}
+Bên cạnh các kết quả đạt được, nhóm nhận thấy sản phẩm vẫn còn một số hạn chế so với một hệ thống thương mại điện tử vận hành thực tế cũng như các tiêu chí nâng cao của đề bài:
+\begin{itemize}
+\item Hệ thống hiện tập trung vào thanh toán khi nhận hàng (COD), chưa tích hợp cổng thanh toán trực tuyến, đơn vị vận chuyển tự động và tính năng gửi email thông báo thực tế (các cờ trạng thái liên hệ và đăng ký nhận tin mới dừng ở mức lưu trữ quản lý trong CSDL).
+\item Phần kiểm định chuẩn W3C HTML5/CSS3 cho toàn bộ các trang, mở rộng bộ kiểm thử responsive/đa trình duyệt cho toàn khu vực cửa hàng và tối ưu SEO cho các trang còn dùng SPA cần tiếp tục được hoàn thiện đầy đủ.
+\item Chức năng cấu hình CMS đã kết nối với banner chính và thông tin thương hiệu, nhưng một số thẻ quảng bá phụ trên Trang chủ vẫn đang sử dụng nội dung tĩnh.
+\end{itemize}
 
-\subsection{Hướng phát triển sau P0}
-Sau khi hoàn tất nghiệm thu, có thể cải thiện khả năng truy cập, SEO toàn site, điều hướng và trải nghiệm mobile. Các tính năng như so sánh sản phẩm, kiểm tương thích PC hoặc tích hợp thanh toán cần được lập yêu cầu, phân tích rủi ro và kiểm thử riêng. Trước khi dùng thương mại phải xem xét giấy phép hình ảnh, quyền riêng tư, vận hành và sao lưu; phạm vi báo cáo hiện là bài tập học phần.
+\subsection{Hướng phát triển}
+Trong giai đoạn tiếp theo, nhóm định hướng ưu tiên hoàn tất các hạng mục còn lại gồm: kiểm định và xử lý triệt để các cảnh báo W3C trên toàn site, mở rộng render HTML/SEO metadata cho mọi trang công khai, và hoàn thiện CMS cho toàn bộ khối nội dung trang chủ. Sau đó, ứng dụng có thể được mở rộng thêm tính năng đánh giá sản phẩm kèm hình ảnh, thanh toán trực tuyến, gửi email xác nhận đơn hàng tự động và hệ thống tra cứu bảo hành theo số serial linh kiện.
 
-\subsection{Kết luận}
-TechZone là bài toán thực hành kết nối phân tích yêu cầu, thiết kế database, giao diện và xử lý PHP. Phần trọng tâm là bảo đảm dữ liệu và quyền được kiểm tại server, cùng các giao dịch mua hàng có trạng thái nhất quán. Báo cáo cung cấp cấu trúc tài liệu, sơ đồ và quy trình kiểm chứng để tiếp tục hoàn thiện dự án; trạng thái đạt cuối cùng phụ thuộc kết quả chạy, sửa các khoảng trống P0 và review của người phụ trách.
+Thông qua bài tập lớn, các thành viên trong nhóm không chỉ củng cố kiến thức về HTML5, CSS3, JavaScript, PHP và MySQL mà còn tích lũy thêm kinh nghiệm thực tế về thiết kế cơ sở dữ liệu quan hệ, xử lý giao dịch đa bảng, bảo mật ứng dụng web và phối hợp làm việc nhóm trên GitHub.
 \clearpage
