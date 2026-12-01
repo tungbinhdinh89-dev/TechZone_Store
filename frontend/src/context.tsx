@@ -75,7 +75,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
   return (
     <ShopContext.Provider value={shop}>
       {!shop.db.ready ? (
-        <main className="container page" role="status">
+        <div className="container page" role="status">
           <h1>
             {shop.db.error
               ? "Chưa thể tải dữ liệu cửa hàng"
@@ -93,7 +93,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
               </Button>
             </>
           )}
-        </main>
+        </div>
       ) : (
         <>
           {shop.db.error && (

@@ -30,7 +30,7 @@ try {
     header('Cache-Control: no-store');
     echo str_starts_with($path, '/api/')
         ? json_encode(['success' => false, 'data' => null, 'message' => 'Dịch vụ tạm thời chưa sẵn sàng.', 'errors' => []])
-        : '<h1>Dịch vụ tạm thời chưa sẵn sàng</h1><p>Vui lòng thử lại sau.</p>';
+        : '<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dịch vụ tạm thời chưa sẵn sàng</title></head><body><main><h1>Dịch vụ tạm thời chưa sẵn sàng</h1><p>Vui lòng thử lại sau.</p></main></body></html>';
     return;
 }
 $response->send();

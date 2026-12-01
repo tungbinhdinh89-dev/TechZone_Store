@@ -24,6 +24,7 @@ import {
 import { money, type Product } from "./data"
 
 import { api } from "./service"
+import { usePortal } from "./tailadmin/PortalContext"
 
 export const categoryIcons = {
   cpu: Cpu,
@@ -61,19 +62,24 @@ export function Title({
   sub,
 
   action,
+  level,
 }: {
   children: ReactNode
 
   sub?: string
 
   action?: ReactNode
+  level?: 1 | 2
 }) {
+  const portal = usePortal()
+  const headingLevel = level ?? (portal ? 2 : 1)
+  const Heading = headingLevel === 1 ? 'h1' : 'h2'
   return (
     <div className="section-title">
       <div>
-        <div role="heading" aria-level={2} className="text-title">
+        <Heading className="text-title">
           {children}
-        </div>
+        </Heading>
         {sub && <p className="text-label-sm muted mt-xs">{sub}</p>}
       </div>
       {action}
@@ -118,9 +124,9 @@ export function ProductImage({
     categoryIcons[(product.category as keyof typeof categoryIcons)] ?? Monitor
 
   return (
-    <div className={`product-visual ${className}`}>
+    <span className={`product-visual ${className}`}>
       <Fallback className="product-fallback" strokeWidth={1} />
-      <img
+      {product.image && <img
         src={product.image.replace(
           /^\/images\/([a-z-]+)\.png$/,
 
@@ -131,8 +137,8 @@ export function ProductImage({
         onError={(e) => {
           e.currentTarget.hidden = true
         }}
-      />
-    </div>
+      />}
+    </span>
   )
 }
 
@@ -179,13 +185,13 @@ export function ProductCard({
         <ProductImage product={product} />
       </Button>
       <div className="product-brand">{product.brand}</div>
-      <Button
+      <h2 className="product-name-heading"><Button
         variant="subtle"
         className="product-name"
         onClick={() => go(`/product/${product.id}`)}
       >
         {product.name}
-      </Button>
+      </Button></h2>
       <div className="product-specs">
         {product.specs.slice(0, 2).map((spec) => (
           <span key={spec}>{spec}</span>
@@ -271,9 +277,9 @@ export function Empty({
   return (
     <div className="empty">
       <PackageSearch size={48} strokeWidth={1} />
-      <div role="heading" aria-level={2} className="text-heading">
+      <h2 className="text-heading">
         {title}
-      </div>
+      </h2>
       <p className="muted">{body}</p>
       {action}
     </div>
