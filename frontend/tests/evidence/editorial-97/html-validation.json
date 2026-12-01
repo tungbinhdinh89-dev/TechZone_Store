@@ -1,0 +1,27 @@
+{
+    "version":  "26.11.28 (a0cdb41)",
+    "messages":  [
+                     {
+                         "type":  "info",
+                         "url":  "about.html",
+                         "lastLine":  19,
+                         "lastColumn":  163,
+                         "firstColumn":  158,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "ụ tận tâm.\u003cbr /\u003e\n\u003cbr /",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     },
+                     {
+                         "type":  "info",
+                         "url":  "about.html",
+                         "lastLine":  20,
+                         "lastColumn":  6,
+                         "firstColumn":  1,
+                         "message":  "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
+                         "extract":  "âm.\u003cbr /\u003e\n\u003cbr /\u003e\nTừ gó",
+                         "hiliteStart":  10,
+                         "hiliteLength":  6
+                     }
+                 ]
+}

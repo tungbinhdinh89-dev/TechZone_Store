@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-01",
+  "sourceCommit": "ff4a8933fe5c7a963fb0551d1cbeea8b95a0eb53",
+  "checks": [
+    "PASS: Guest/Member/CSRF denied; type/limits/HTML/external CTA rejected atomically; legacy settings cannot bypass protected keys",
+    "PASS: 15 fields persist in DB/public snapshot; forced DB error rolls back; replaying migration SQL preserves edited values",
+    "PASS: Admin edits/saves/reloads all fields, cancel restores; SPA href works; Home/About show edited values at desktop/mobile without overflow or page errors",
+    "PASS: Empty CTA hidden; independent/all cards hide in PHP and React; missing configuration does not restore hardcoded content",
+    "PASS: Raw PHP HTML and Chrome with JavaScript disabled use the same CMS content"
+  ],
+  "pageErrors": [],
+  "browser": "158.0.8127.38"
+}
