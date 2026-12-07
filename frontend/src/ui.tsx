@@ -56,7 +56,7 @@ function hrefFor(path: string) {
   return publicHref(path, api.snapshot().products.find(p => p.id === id)?.slug)
 }
 export function go(path: string, href = hrefFor(path)) {
-  if (window.location.hash.startsWith('#/')) window.location.hash = path
+  if (window.location.hash.startsWith('#/') && !/^\/(?:api\/)?admin(?:[/?]|$)/.test(path)) window.location.hash = path
   else { window.history.pushState({ techzoneRoute: path }, '', href); window.dispatchEvent(new PopStateEvent('popstate')) }
 
   window.scrollTo({ top: 0, behavior: "smooth" })
@@ -194,7 +194,7 @@ export function ProductCard({
           size="small"
           aria-label={liked ? "Bỏ yêu thích" : "Yêu thích"}
           className={liked ? "favorite is-liked" : "favorite"}
-          icon={<Heart size={16} fill={liked ? "currentColor" : "none"} />}
+          icon={<Heart size={24} fill={liked ? "currentColor" : "none"} />}
           onClick={favorite}
         />
       </div>
@@ -233,7 +233,7 @@ export function ProductCard({
           aria-label={`Thêm ${product.name} vào giỏ`}
           variant="neutral"
           className="add-cart"
-          icon={<ShoppingCart size={18} />}
+          icon={<ShoppingCart size={24} />}
           onClick={add}
           disabled={!product.stock}
         />

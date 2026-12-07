@@ -17,7 +17,7 @@ DB-02/03: bảy migration và seed nội dung đã chạy trên `computer_store`
 | Order | Order / orders | Mã đơn duy nhất; COD; pending/confirmed/shipping/completed/cancelled |
 | Order | OrderItem / order_items | Snapshot product_name, sku, unit_price; quantity > 0 |
 | Article | Article / articles | Slug duy nhất; draft/published/hidden; published cần published_at |
-| Comment | Comment / comments | Pending mặc định; approved/hidden; nội dung không rỗng |
+| Comment | Comment / comments | Approved mặc định; tự hiển thị khi thành viên gửi; approved/hidden; nội dung không rỗng |
 | Contact | Contact / contacts | unread/read/replied |
 | Faq | Faq / faqs | active/hidden; sort_order |
 | Site | Page / pages | Slug duy nhất; draft/published/hidden; SEO metadata |
@@ -81,6 +81,6 @@ Coupon/favorites/newsletter/media duy trì hành vi UI theo DB-03; không có pa
 
 backend:migrate chạy bảy file theo tên, ghi version + SHA-256 (chuẩn hóa CRLF/LF) trong schema_migrations và lấy advisory lock. Chạy lại bỏ qua file đã áp dụng; từ chối checksum thay đổi. MySQL DDL tự commit: file lỗi có thể đã áp dụng một phần; runner không tự drop bảng hay giả định rollback. Kiểm tra trạng thái trước khi khôi phục; tạo migration mới khi schema đã chia sẻ.
 
-backend:test-db chỉ dùng DB riêng có đuôi _test, mặc định computer_store_test. Kiểm uniqueness, FK, CHECK, ảnh primary, snapshot, hidden products, pending comments và rollback stock; fixtures nghiệp vụ rollback.
+backend:test-db chỉ dùng DB riêng có đuôi _test, mặc định computer_store_test. Kiểm uniqueness, FK, CHECK, ảnh primary, snapshot, hidden products, auto-approved comments và rollback stock; fixtures nghiệp vụ rollback.
 
 backend:test-http tạo fixtures có prefix ngẫu nhiên trong DB _test, khởi PHP cổng tạm và dọn fixtures sau test. Kiểm cookie/CSRF/register/login, quyền/ownership, persistence profile/favorites/cart/CMS, upload, checkout tổng tiền/rollback và cancel hoàn kho một lần. Hai PHP worker riêng kiểm checkout tranh sản phẩm stock=1 và hủy đồng thời. Chưa chạy trên instance MySQL 8 riêng; NAS 26.7.0 là môi trường kiểm thực tế.

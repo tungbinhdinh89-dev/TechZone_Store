@@ -407,6 +407,8 @@ export const api = {
     return result.path
   },
 
+  async deleteAvatar() { await mutate("avatar-delete", {}) },
+
   async uploadAvatar(file: File) {
     if (!memory.csrfToken) await refresh()
     const form = new FormData()

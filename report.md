@@ -16,7 +16,7 @@ Quy ước đánh giá: **Có hiện thực** nghĩa là tìm thấy luồng x�
 | Trang chủ, thương hiệu và liên hệ — phần #1 | Trang chủ, logo/banner/CTA qua cấu hình, form liên hệ, quản trị trạng thái liên hệ, newsletter | `App.tsx`, `ContentPages.tsx`, `SitePresentationForm.tsx`, `SiteService.php`, `ContactService.php`; evidence `promotions-86`, `editorial-97`, `portal-73` | Có hiện thực và evidence theo phạm vi từng bộ; một số nội dung tĩnh chưa đưa vào CMS. Newsletter lưu đăng ký, chưa gửi email thực |
 | Giới thiệu, FAQ, dịch vụ/bảng giá — phần #2 | Nội dung giới thiệu, danh sách/tìm kiếm/phân trang dịch vụ và FAQ; quản trị thêm/sửa/xóa/ẩn/hiện theo loại nội dung | `ContentPages.tsx`, `Admin.tsx`, `FaqService.php`, `SiteService.php`; evidence `portal-73`, `editorial-97` | Có hiện thực; kiểm tra lại dữ liệu hiển thị và thao tác lưu/reload trước buổi báo cáo |
 | Sản phẩm và bán hàng — phần #3 | Tìm kiếm/lọc/phân trang, chi tiết sản phẩm, danh mục, nhiều ảnh/upload, yêu thích, giỏ hàng, Mua ngay, COD, lịch sử/chi tiết đơn; admin xử lý giỏ và trạng thái đơn | `StorePages.tsx`, `CategoryAdmin.tsx`, `CartAdmin.tsx`, các module Product/Cart/Order; evidence `checkout-88`, `requote-89`, `consent-90`, `portal-73` | Có hiện thực và evidence; checkout có chống trùng, báo giá lại và xác nhận điều khoản. Chưa tích hợp cổng thanh toán hoặc hãng vận chuyển |
-| Tin tức và bình luận — phần #4 | Danh sách/tìm kiếm/phân trang bài viết, đọc chi tiết, bình luận thành viên, quản trị bài và metadata SEO, duyệt/ẩn/xóa bình luận | `ContentPages.tsx`, `Admin.tsx`, `ArticleMetadata.tsx`, các module Article/Comment; evidence `portal-73`, `seo-87` | Có hiện thực và evidence; cần chuẩn bị bài công khai và bình luận chờ duyệt để demo |
+| Tin tức và bình luận — phần #4 | Danh sách/tìm kiếm/phân trang bài viết, đọc chi tiết, bình luận thành viên, quản trị bài và metadata SEO, bình luận tự hiển thị, admin xóa bình luận vi phạm | `ContentPages.tsx`, `Admin.tsx`, `ArticleMetadata.tsx`, các module Article/Comment; evidence `portal-73`, `seo-87` | Có hiện thực và evidence; cần chuẩn bị bài công khai và bình luận công khai để demo |
 | Tài khoản và phần chung | Đăng ký/đăng nhập/đăng xuất, hồ sơ, đổi mật khẩu, avatar; quản trị thành viên, khóa/mở khóa/reset mật khẩu/xóa mềm | `UserService.php`, `MemberEditor.tsx`, `PasswordForm.tsx`, `AvatarForm.tsx`; hướng dẫn backend và evidence portal | Có hiện thực; kiểm tra tài khoản demo và quyền thực tế trước giờ báo cáo |
 | Quản trị TailAdmin | Layout, sidebar, dashboard, bảng, form, modal, tìm kiếm/phân trang và các module quản trị nối PHP/MySQL | `frontend/src/tailadmin/`, `Admin.tsx`, `AdminController.php`; evidence `portal-73` | Có tích hợp TailAdmin Free thật; PHP kiểm quyền và render entry, React xử lý giao diện tương tác |
 | Responsive và đa trình duyệt | Layout thích ứng, sidebar mobile; có evidence portal ở 360/768/1280 px trên Chrome/Edge/Firefox | [Portal evidence](frontend/tests/evidence/portal-73/report.json) và phần portal trong `backend/README.md` | Có evidence theo màn hình/luồng đã kiểm; không suy rộng thành toàn bộ storefront đã đạt. Chạy thử lại trên ít nhất hai trình duyệt |
@@ -56,16 +56,16 @@ Quy ước đánh giá: **Có hiện thực** nghĩa là tìm thấy luồng x�
 
 ### 2.2. Khu vực quản trị: 16 mục chính
 
-| STT | Mục quản trị | Section tại `/admin/{section}` | Nhóm thao tác |
+| STT | Mục quản trị | Section tại `/api/admin/{section}` | Nhóm thao tác |
 | --- | --- | --- | --- |
-| 1 | Tổng quan | `dashboard` (entry `/admin`) | Số liệu, biểu đồ, đơn gần đây |
+| 1 | Tổng quan | `dashboard` (entry `/api/admin`) | Số liệu, biểu đồ, đơn gần đây |
 | 2 | Sản phẩm | `products` | Danh sách/tìm kiếm/phân trang, thêm/sửa/ngừng bán, ảnh |
 | 3 | Danh mục | `categories` | Thêm/sửa/xóa theo ràng buộc, ẩn/hiện, thứ tự |
 | 4 | Giỏ hàng | `carts` | Xem chi tiết, đánh dấu xử lý, kiểm tra version |
 | 5 | Đơn hàng | `orders` | Xem, xác nhận, giao, hoàn thành, hủy/hoàn kho |
 | 6 | Thành viên | `users` | Sửa, khóa/mở, reset mật khẩu, xóa mềm |
 | 7 | Bài viết và SEO | `articles` | Nội dung, trạng thái xuất bản, metadata |
-| 8 | Bình luận | `comments` | Duyệt, ẩn, xóa |
+| 8 | Bình luận | `comments` | Tự hiển thị bình luận thành viên; admin xem và xóa vi phạm |
 | 9 | Liên hệ | `contacts` | Đọc, cập nhật trạng thái, xóa |
 | 10 | FAQ | `faqs` | Thêm/sửa/xóa/ẩn/hiện |
 | 11 | Trang chủ/logo/banner | `presentation` | Cấu hình nội dung, ảnh, CTA |
@@ -142,7 +142,7 @@ MySQL dùng InnoDB, utf8mb4 và PDO. DDL trong `backend/database/migrations/` l�
 | Tài khoản | `users`, `user_favorites` | Danh tính/vai trò/trạng thái/hồ sơ và sản phẩm yêu thích |
 | Danh mục/sản phẩm | `categories`, `products`, `product_images` | Phân loại, giá, tồn kho, SKU/slug, ảnh sản phẩm |
 | Giỏ/đơn hàng | `carts`, `cart_items`, `orders`, `order_items`, `coupons`, `checkout_intents` | Giỏ, trạng thái xử lý, đơn COD, snapshot, giảm giá, chống đặt trùng |
-| Nội dung | `articles`, `comments`, `pages`, `services` | Tin tức, kiểm duyệt bình luận, trang doanh nghiệp, dịch vụ/bảng giá |
+| Nội dung | `articles`, `comments`, `pages`, `services` | Tin tức, quản lý bình luận tự duyệt, trang doanh nghiệp, dịch vụ/bảng giá |
 | Chăm sóc khách hàng | `contacts`, `faqs`, `newsletter_subscribers` | Liên hệ, hỏi đáp, đăng ký nhận tin |
 | Cấu hình và media | `site_settings`, `site_media` | Cấu hình hiển thị/giao hàng và thông tin tệp |
 | Bảng kỹ thuật | `auth_attempts`, `data_seeds`, `schema_migrations` | Giới hạn đăng nhập, đánh dấu seed và lịch sử migration |
@@ -238,7 +238,7 @@ Giữ phân công #1–#4 từ báo cáo hiện có. Mỗi người trình bày 
 | **Nguyễn Thanh Tùng — 2449106** | **#3: Sản phẩm, giỏ, đơn**; dẫn phần kiến trúc/CSDL, auth/bảo mật/TailAdmin chung | `Application.php`, `StoreController.php`, Product/Cart/Order/User; bảng sản phẩm/giỏ/đơn/intent | Chuẩn bị máy chạy frontend + PHP + DB; tài khoản Member/Admin; sản phẩm đủ kho và file ảnh upload; source/SQL export; dẫn demo checkout → xử lý đơn |
 | **Bùi Đức Phú Thịnh — 2014586** | **#1: Trang chủ, liên hệ**; demo CMS banner/thương hiệu, yêu cầu liên hệ và xử lý inbox | `App.tsx`, phần Contact trong `ContentPages.tsx`, `SitePresentationForm.tsx`, Contact/Site; `contacts`, `site_settings` | Chuẩn bị nội dung banner trước/sau và liên hệ mẫu; kiểm lại lưu/reload/public; rà hình và bản in báo cáo |
 | **Nguyễn Đức Huy — 2311176** | **#2: Giới thiệu, FAQ, dịch vụ/bảng giá**; phụ trách thao tác responsive và trình duyệt thứ hai | `ContentPages.tsx`, `FaqService.php`, `SiteService.php`; `pages`, `faqs`, `services` | Chuẩn bị FAQ/dịch vụ để tìm kiếm/sửa; mở sẵn Chrome và Edge; kiểm desktop/tablet/mobile theo từng module; rà hướng dẫn cài đặt |
-| **Hồ Sỹ Nguyên — 2312341** | **#4: Tin tức, bình luận**; trình bày metadata SEO, kiểm thử và các giới hạn còn lại | Article/Comment, `ArticleMetadata.tsx`, `PublicController.php`, `SeoService.php`; `articles`, `comments` | Chuẩn bị bài công khai/bình luận chờ duyệt; mở View Source/sitemap/evidence; tổng hợp kiểm thử và bộ file báo cáo mềm; theo dõi thời gian |
+| **Hồ Sỹ Nguyên — 2312341** | **#4: Tin tức, bình luận**; trình bày metadata SEO, kiểm thử và các giới hạn còn lại | Article/Comment, `ArticleMetadata.tsx`, `PublicController.php`, `SeoService.php`; `articles`, `comments` | Chuẩn bị bài công khai/bình luận công khai; mở View Source/sitemap/evidence; tổng hợp kiểm thử và bộ file báo cáo mềm; theo dõi thời gian |
 
 Không dùng bảng đề xuất này để tự thêm tên thành viên chưa tham gia thực hiện. Nếu phân công thực tế khác báo cáo cũ, sửa đồng bộ trước khi in. Nếu có người vắng, chuẩn bị ủy quyền và người thay nắm phần đó theo thông báo; quyền trình bày thay không tự bảo đảm điểm hoặc miễn quy định có mặt.
 
@@ -250,7 +250,7 @@ Không dùng bảng đề xuất này để tự thêm tên thành viên chưa t
 | 02:00–05:00 | Thịnh | Trang chủ → liên hệ → Admin xử lý liên hệ; đổi một nội dung banner, lưu và xem lại public. Chuyển nhanh desktop/tablet/mobile của phần #1 |
 | 05:00–08:00 | Huy | Giới thiệu → dịch vụ/bảng giá → FAQ; tìm kiếm và sửa một FAQ để thấy dữ liệu bền. Chỉ responsive phần #2 trên tablet/mobile và mở trình duyệt thứ hai |
 | 08:00–13:00 | Tùng | Tìm sản phẩm → chi tiết → giỏ → Member checkout COD → xem đơn; Admin xử lý đơn và chỉ upload/quản trị sản phẩm. Nêu transaction, server tính tiền, chống trùng; chỉ responsive phần #3 |
-| 13:00–16:00 | Nguyên | Tìm/đọc tin → gửi bình luận → Admin duyệt → public đọc lại; chỉ metadata, View Source/sitemap, responsive phần #4 |
+| 13:00–16:00 | Nguyên | Tìm/đọc tin → gửi bình luận → public đọc ngay → Admin xóa bình luận vi phạm; chỉ metadata, View Source/sitemap, responsive phần #4 |
 | 16:00–18:00 | Tùng + Nguyên | Chặn Member vào admin, validation hai phía, TailAdmin source/license; mở evidence và nói rõ W3C CSS còn tồn tại |
 | 18:00–20:00 | Cả nhóm | Dự phòng trả lời câu hỏi, mở source tương ứng theo module; xác nhận bộ file nộp |
 
@@ -263,7 +263,7 @@ Không dùng bảng đề xuất này để tự thêm tên thành viên chưa t
 | #1 — Thịnh | Trang chủ, liên hệ, CMS/inbox | Hero/form không tràn | Menu, form liên hệ | Thử cùng luồng chính trên Chrome và Edge trước giờ; mở lại nhanh tại lớp |
 | #2 — Huy | About, dịch vụ/bảng giá, FAQ/admin | Bố cục nội dung và danh sách | Tìm kiếm/FAQ/form quản trị | Chrome và Edge, kiểm cả public/admin liên quan |
 | #3 — Tùng | Catalog, sản phẩm, giỏ, checkout, đơn/admin | Card/bảng/form | Giỏ/checkout, drawer admin | Chrome và Edge; lưu ý hai trình duyệt có session/giỏ Guest riêng |
-| #4 — Nguyên | Tin, bài, bình luận/admin | Danh sách/nội dung bài | Form bình luận/modal | Chrome và Edge, kiểm lưu/reload và moderation |
+| #4 — Nguyên | Tin, bài, bình luận/admin | Danh sách/nội dung bài | Form bình luận/modal | Chrome và Edge, kiểm lưu/reload, tự duyệt và xóa vi phạm |
 
 Viewport mô phỏng chỉ chứng minh responsive ở kích thước đó; nếu có thiết bị thật thì dùng thêm và ghi đúng cách kiểm. Evidence cũ của portal không thay cho việc kiểm lại từng module trước demo.
 
@@ -277,6 +277,19 @@ Viewport mô phỏng chỉ chứng minh responsive ở kích thước đó; nế
 
 ## 8. Checklist trước demo và nộp bài
 
+### Tài khoản và dữ liệu demo — cập nhật 07/12/2026
+
+Đã chạy migration và seed trên database `computer_store` đang cấu hình trong `backend/.env` (MySQL 8.4.13). Schema có 17 migration đã áp dụng, không còn migration chờ hoặc lỗi checksum. Đã chạy `backend:seed-store` và `backend/database/seeders/demo-200.php`; seed giữ dữ liệu hiện có, không ghi đè nội dung đã chỉnh sửa. Tổng sau seed: **303 sản phẩm, 12 danh mục, 5 bài viết, 5 FAQ, 8 dịch vụ, 12 tài khoản**, gồm 200 sản phẩm và 10 thành viên thuộc bộ demo bổ sung.
+
+Ứng dụng đăng nhập bằng **email**, không có username riêng. Hai tài khoản sau đã được kiểm tra mật khẩu bằng `password_verify`, trạng thái `active` và đúng vai trò trong database:
+
+| Vai trò | Username / email đăng nhập | Password | Trang truy cập |
+| --- | --- | --- | --- |
+| Quản trị demo | `admin@demo.techzone.test` | Lưu tại máy demo | Đăng nhập tại `/login`, sau đó mở `/api/admin` |
+| Thành viên demo | `member01@demo.techzone.test` | Lưu tại máy demo | Đăng nhập tại `/login`, sau đó mở `/account` |
+
+Mật khẩu chỉ được giữ trong bản report nội bộ tại máy demo. Đây là thông tin tài khoản riêng cho buổi demo; không phải tài khoản quản trị thật hoặc mật khẩu kết nối database. Việc kiểm tra trên xác nhận hash, quyền và trạng thái trong DB; chưa thay thế kiểm thử đăng nhập qua trình duyệt.
+
 Theo thông báo được cung cấp, hạn LMS là **hết thứ Sáu, 11/12/2026**. Cả nhóm cần có mặt; in và nộp quyển báo cáo **trước khi demo**. Chưa có ngày/giờ báo cáo cụ thể trong nội dung cung cấp, không suy ra lịch demo chính là ngày hạn nộp.
 
 ### 8.1. Chạy thử và kiểm tra bản bàn giao
@@ -285,7 +298,7 @@ Theo thông báo được cung cấp, hạn LMS là **hết thứ Sáu, 11/12/20
 - [ ] Chạy `npm run backend:lint`, `npm run backend:test`; chạy test DB/HTTP liên quan trên DB riêng `_test` theo `backend/README.md`.
 - [ ] Kiểm schema hiện có đủ migration cần thiết; kiểm đăng nhập, upload, checkout/quote/intent, CMS và reload. Không tự sửa migration đã áp dụng.
 - [ ] Mở app với PHP và frontend: `npm run dev:backend` + `npm run dev` nếu chưa chạy; kiểm server đang có trước khi mở thêm. Với production build, dùng PHP entry và Vite manifest theo hướng dẫn backend.
-- [ ] Chuẩn bị Member/Admin hợp lệ và nội dung demo; không ghi mật khẩu, cookie, CSRF token hoặc `.env` vào tài liệu/phần quay màn hình.
+- [x] Chuẩn bị Member/Admin demo hợp lệ và seed nội dung; thông tin đăng nhập demo nằm ở bảng trên theo yêu cầu. Không ghi mật khẩu thật, cookie, CSRF token hoặc nội dung `.env` vào tài liệu/phần quay màn hình.
 - [ ] Mỗi thành viên chạy ma trận viewport và Chrome/Edge cho phần mình; ghi actual, ảnh và lỗi còn lại.
 - [ ] Kiểm lại SEO bằng HTML PHP, URL trực tiếp, canonical/sitemap; không dùng riêng `npm run preview` để chứng minh SEO server.
 - [ ] Đối chiếu kết quả W3C hiện tại; ghi trung thực lỗi CSS còn tồn tại nếu chưa xử lý.

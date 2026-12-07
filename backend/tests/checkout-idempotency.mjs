@@ -38,7 +38,7 @@ class Client{
   post(action,body={},expected=200,csrf=true){if(action==='checkout'||action==='checkout-buy-now')body={idempotencyKey:randomBytes(24).toString('hex'),...body};return this.request('/api/store/'+action,body,expected,csrf)}
 }
 
-const output=join(root,'frontend/tests/evidence/checkout-88')
+const output=process.env.CHECKOUT_TEST_OUTPUT || join(root,'frontend/tests/evidence/checkout-88')
 await mkdir(output,{recursive:true})
 const report={date:'2026-12-01',sourceCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),checks:[],pageErrors:[]}
 const admin=new Client(),member=new Client(),other=new Client(),guest=new Client()

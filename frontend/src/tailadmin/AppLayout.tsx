@@ -1,5 +1,5 @@
 // Adapted from TailAdmin Free src/layout/{AppLayout,AppSidebar,AppHeader,Backdrop}.tsx.
-// React Router Outlet/nav replaced with TechZone's existing hash routes and PHP session.
+// React Router Outlet/nav replaced with TechZone's clean routes and PHP session.
 import { useEffect, useRef, type ReactNode } from "react"
 import {
   LayoutGrid,
@@ -29,6 +29,7 @@ import { PortalContext } from "./PortalContext"
 import { Button, IconButton } from "./controls"
 import { useShop } from "../shop-context"
 import { api } from "../service"
+import { go } from "../ui"
 import UserAvatar from "../UserAvatar"
 
 export const portalGroups = [
@@ -75,7 +76,7 @@ function LayoutContent({
 }) {
   const { isExpanded, isMobileOpen, toggleSidebar, toggleMobileSidebar } =
     useSidebar()
-  const { user, db, act, busy, notice, setNotice } = useShop()
+  const { user, db, act, busy } = useShop()
   const aside = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
     previous = useRef(section)
@@ -129,7 +130,7 @@ function LayoutContent({
   const logout = () =>
     void act(async () => {
       await api.logout()
-      window.location.hash = "/login"
+      go("/login")
     })
   return (
     <div
@@ -165,7 +166,7 @@ function LayoutContent({
       >
         <a
           className="ta-brand"
-          href="#/admin/dashboard"
+          href="/api/admin/dashboard"
           aria-label="TechZone - Tổng quan"
         >
           <Zap size={28} fill="currentColor" />
@@ -182,7 +183,7 @@ function LayoutContent({
               <h2 className="ta-menu-title">{group.label}</h2>
               {group.items.map(({ id, label, icon: Icon }) => (
                 <a
-                  href={`#/admin/${id}`}
+                  href={`/api/admin/${id}`}
                   className="ta-nav-link"
                   aria-label={label}
                   aria-current={section === id ? "page" : undefined}
@@ -202,7 +203,7 @@ function LayoutContent({
           ))}
         </nav>
         <div className="ta-sidebar-footer">
-          <a className="ta-nav-link" href="/#/">
+          <a className="ta-nav-link" href="/">
             <ExternalLink size={20} />
             <span className="ta-nav-label">Xem cửa hàng</span>
           </a>
@@ -260,8 +261,8 @@ function LayoutContent({
                 <ChevronDown size={16} />
               </summary>
               <div className="ta-user-dropdown">
-                <a href="#/account?tab=profile">Thông tin cá nhân & avatar</a>
-                <a href="/#/">Xem cửa hàng</a>
+                <a href="/account?tab=profile">Thông tin cá nhân & avatar</a>
+                <a href="/">Xem cửa hàng</a>
                 <Button variant="subtle" disabled={busy} onClick={logout}>
                   Đăng xuất
                 </Button>
@@ -288,24 +289,9 @@ function LayoutContent({
             children
           )}
         </main>
-        <footer className="ta-footer">TechZone · Quản trị cửa hàng</footer>
+        <footer className="ta-footer">TechZone · Quản trị cửa hàng <span>© {new Date().getFullYear()} Copyright by Nguyễn Thanh Tùng</span></footer>
       </div>
-      {notice && (
-        <div className="ta-notice" role={notice.error ? "alert" : "status"}>
-          <Alert
-            variant={notice.error ? "error" : "success"}
-            title={notice.error ? "Không thể thực hiện" : "Đã hoàn tất"}
-            message={notice.text}
-          />
-          <button
-            className="ta-close"
-            aria-label="Đóng thông báo"
-            onClick={() => setNotice(null)}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
+
     </div>
   )
 }

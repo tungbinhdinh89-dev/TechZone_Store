@@ -120,9 +120,6 @@ function News({ id, route }: { id?: string; route: string }) {
                   <span className="muted">
                     {new Date(c.createdAt).toLocaleDateString("vi-VN")}
                   </span>
-                  {c.status === "pending" && (
-                    <Badge label="Chờ kiểm duyệt" variant="warning" />
-                  )}
                 </div>
                 <p>{c.body}</p>
               </div>
@@ -141,7 +138,8 @@ function News({ id, route }: { id?: string; route: string }) {
                   void act(async () => {
                     await api.comment(article.id, comment)
                     setComment("")
-                  }, "Bình luận đã gửi và đang chờ quản trị viên duyệt.")
+                    setCommentPage(1)
+                  }, "Bình luận của bạn đã được đăng.")
                 }}
               >
                 <TextareaField name="body"
@@ -159,7 +157,7 @@ function News({ id, route }: { id?: string; route: string }) {
                   Gửi bình luận
                 </Button>
                 <p className="fine">
-                  Bình luận sẽ hiển thị công khai sau khi được kiểm duyệt.
+                  Bình luận hiển thị ngay sau khi gửi. Vui lòng thảo luận văn minh; bình luận vi phạm có thể bị xóa.
                 </p>
               </Form>
             ) : (

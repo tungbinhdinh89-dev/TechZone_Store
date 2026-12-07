@@ -14,7 +14,7 @@ final readonly class CommentRepository
         if(!empty($q['articleId'])){$where.=' AND article_id=?';$p[]=\App\Support\Input::id($q['articleId']);}
         return Page::query($this->pdo,"SELECT * FROM comments WHERE $where ORDER BY id DESC","SELECT COUNT(*) FROM comments WHERE $where",$p,$q);
     }
-    public function create(int $article,int $user,string $body):void{$this->pdo->prepare('INSERT INTO comments(article_id,user_id,content) VALUES(?,?,?)')->execute([$article,$user,$body]);}
+    public function create(int $article,int $user,string $body):void{$this->pdo->prepare("INSERT INTO comments(article_id,user_id,content,status) VALUES(?,?,?,'approved')")->execute([$article,$user,$body]);}
     public function save(int $id,string $body,string $status):void{$this->pdo->prepare('UPDATE comments SET content=?,status=? WHERE id=?')->execute([$body,$status,$id]);}
     public function delete(int $id):void{$this->pdo->prepare('DELETE FROM comments WHERE id=?')->execute([$id]);}
     public function pending():int{return(int)$this->pdo->query("SELECT COUNT(*) FROM comments WHERE status='pending'")->fetchColumn();}

@@ -98,12 +98,12 @@ try {
         check($service->search('DEMO-CPU-001', 1)['items'] === [], 'Hidden product exposed.');
         check($service->findBySlug('demo-intel-core-i5-14400f') === null, 'Hidden detail exposed.');
     });
-    test('New comments require moderation and cannot be blank', static function () use ($pdo, $userId, $token): void {
+    test('New comments are auto-approved and cannot be blank', static function () use ($pdo, $userId, $token): void {
         $pdo->prepare("INSERT INTO articles (author_id, title, slug, summary, content) VALUES (?, 'Test', ?, '', '')")->execute([$userId, 'test-' . $token]);
         $articleId = (int) $pdo->lastInsertId();
         $pdo->prepare("INSERT INTO comments (article_id, user_id, content) VALUES (?, ?, 'Test comment')")->execute([$articleId, $userId]);
         $commentId = (int) $pdo->lastInsertId();
-        check($pdo->query('SELECT status FROM comments WHERE id = ' . $commentId)->fetchColumn() === 'pending', 'Comment was auto-approved.');
+        check($pdo->query('SELECT status FROM comments WHERE id = ' . $commentId)->fetchColumn() === 'approved', 'Comment was not auto-approved.');
         rejects($pdo, "INSERT INTO comments (article_id, user_id, content) VALUES (?, ?, '   ')", [$articleId, $userId], 3819);
     });
 } finally {

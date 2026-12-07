@@ -1,6 +1,6 @@
 import { Button, SelectField, Modal, Badge, Checkbox } from "./tailadmin/controls"
 import { Form } from "./fields"
-import { withQuery, replaceRoute } from "./routing"
+import { currentRoute, withQuery, replaceRoute } from "./routing"
 import { buyNowRoute, readBuyNow } from "./buy-now"
 import { readCheckoutIntent, saveCheckoutIntent, clearCheckoutIntent, type CheckoutIntent } from "./checkout-intent"
 import { ValidationError } from "./validation"
@@ -12,6 +12,7 @@ import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
 import PasswordForm from "./PasswordForm"
 import AvatarForm from "./AvatarForm"
+import OrderStatusBadge from "./OrderStatusBadge"
 import UserAvatar from "./UserAvatar"
 import {
 
@@ -31,6 +32,7 @@ import {
   Trash2,
   SlidersHorizontal,
   CheckCircle,
+  XCircle,
   CreditCard,
   User,
   Package,
@@ -101,7 +103,6 @@ function Catalog({
   function change(key: string, value: string) {
     go(withQuery(route,key==='price'?{minPrice:value==='2to5'?'2000000':value==='over5'?'5000000.01':null,maxPrice:value==='under2'?'1999999.99':value==='2to5'?'5000000':null,page:null}:{[key]:value,page:null}))
   }
-  const totalPages = remote.pagination.totalPages
   return (
     <main className="container page">
       <Breadcrumb name={favorites ? "Sản phẩm yêu thích" : "Sản phẩm"} />
@@ -263,20 +264,7 @@ function Catalog({
                   />
                 ))}
               </div>
-              {totalPages > 1 && (
-                <div className="pagination">
-                  {Array.from({ length: totalPages }, (_, i) => (
-                    <NavLink
-                      key={i}
-                      to={withQuery(route,{page:i+1})}
-                      className={`pagination-link ${page===i+1?'selected':''}`}
-                      aria-current={page===i+1?'page':undefined}
-                    >
-                      {i + 1}
-                    </NavLink>
-                  ))}
-                </div>
-              )}
+              <RemotePager pagination={remote.pagination} onPage={value => go(withQuery(route, { page: value }))} loading={remote.loading} error={remote.error} onRetry={remote.retry} />
             </>
           ) : (
             <Empty
@@ -666,6 +654,10 @@ function Checkout({ route }: { route: string }) {
       setRefreshError(result.refreshError)
       try { saveCheckoutIntent({ ...pendingIntent, orderId: result.id, refreshError: result.refreshError }) }
       catch { /* The pending key remains safe to replay after reload. */ }
+      // The member may have navigated away while POST/refresh was in flight.
+      if (currentRoute().split('?')[0] !== '/checkout') {
+        try { clearCheckoutIntent(pendingIntent.userId) } catch { /* Keep the server-confirmed result safe. */ }
+      }
     } catch (error) {
       if (error instanceof ValidationError && checkoutConflicts.has(error.code)) {
         setConsentedQuote(null)
@@ -889,16 +881,7 @@ export function OrderCard({
           <strong>{order.number ?? order.id}</strong>
           <span>{new Date(order.createdAt).toLocaleString("vi-VN")}</span>
         </div>
-        <Badge
-          label={orderLabels[order.status]}
-          variant={
-            order.status === "cancelled"
-              ? "danger"
-              : order.status === "completed"
-                ? "success"
-                : "warning"
-          }
-        />
+        <OrderStatusBadge status={order.status} />
       </div>
       {order.items.map((item) => (
         <div className="order-item" key={item.productId}>
@@ -925,6 +908,8 @@ export function OrderCard({
         {management && next[order.status] && (
           <Button
             size="small"
+            className={`order-action order-action-${next[order.status]}`}
+            iconStart={next[order.status] === "shipping" ? <Truck size={18} /> : <CheckCircle size={18} />}
             disabled={busy}
             onClick={() =>
               void act(
@@ -933,13 +918,15 @@ export function OrderCard({
               )
             }
           >
-            {orderLabels[next[order.status]!]}
+            {next[order.status] === "confirmed" ? "Xác nhận đơn" : next[order.status] === "shipping" ? "Bắt đầu giao hàng" : "Xác nhận đã giao"}
           </Button>
         )}
         {canCancel && (
           <Button
             size="small"
             variant="neutral"
+            className="order-action order-action-cancelled"
+            iconStart={<XCircle size={18} />}
             onClick={() => setCancel(true)}
           >
             Hủy đơn hàng
@@ -1009,7 +996,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
   const { db, user, sync, act, setAuth, busy } = useShop()
   const requestedTab = new URLSearchParams(route.split("?")[1]).get("tab")
   const tab = route.split("?")[0] === "/favorites" ? "favorites" : requestedTab === "profile" || requestedTab === "favorites" ? requestedTab : "orders"
-  const setTab = (next: string) => { window.location.hash = next === "orders" ? "/account" : `/account?tab=${next}` }
+  const setTab = (next: string) => go(next === "orders" ? "/account" : `/account?tab=${next}`)
   const [name, setName] = useState(user?.name ?? "")
   const [phone, setPhone] = useState(user?.phone ?? "")
   const [address, setAddress] = useState(user?.address ?? "")
@@ -1095,14 +1082,14 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
             Đăng xuất
           </Button>
         </aside>
-        <section>
+        <section className="account-content">
           {tab === "orders" ? (
             <>
               <Title
                 action={
                   <SelectField
                     value={status}
-                    onChange={setStatus}
+                    onChange={value => { setStatus(value); setPage(1) }}
                     options={[
                       { value: "all", label: "Tất cả trạng thái" },
                       ...Object.entries(orderLabels).map(([value, label]) => ({
@@ -1115,14 +1102,6 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
               >
                 Đơn hàng của tôi
               </Title>
-              {!orderId && (
-                <RemotePager
-                  pagination={remote.pagination}
-                  onPage={setPage}
-                  loading={remote.loading}
-                  error={remote.error}
-                />
-              )}
               {orderId && detail.error && <p role="alert">{detail.error}</p>}
               {orders.length ? (
                 <div className="form-stack">
@@ -1130,7 +1109,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                     <OrderCard key={o.id} order={o} />
                   ))}
                 </div>
-              ) : (
+              ) : !(orderId ? !detail.item || detail.error : remote.loading || remote.error) ? (
                 <Empty
                   title="Chưa có đơn hàng phù hợp"
                   body="Những sản phẩm công nghệ tuyệt vời đang chờ bạn."
@@ -1140,11 +1119,23 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                     </NavigationButton>
                   }
                 />
+              ) : (orderId ? !detail.item && !detail.error : remote.loading) ? <p role="status">Đang tải đơn hàng…</p> : null}
+              {!orderId && (
+                <RemotePager
+                  pagination={remote.pagination}
+                  onPage={setPage}
+                  loading={remote.loading}
+                  error={remote.error}
+                  onRetry={remote.retry}
+                />
               )}
             </>
           ) : tab === "favorites" ? <AccountFavorites /> : (
+            <div className="profile-layout">
+            <AvatarForm />
+            <div className="profile-details-grid">
             <Form validationAction={"profile"}
-              className="surface form-stack"
+              className="surface form-stack profile-details"
               onSubmit={(e) => {
                 e.preventDefault()
                 void act(
@@ -1153,7 +1144,8 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                 )
               }}
             >
-              <Title>Thông tin cá nhân</Title>
+              <div><h2 className="text-heading">Thông tin cá nhân</h2><p className="muted">Cập nhật thông tin liên hệ và địa chỉ nhận hàng.</p></div>
+              <div className="profile-fields">
               <InputField name="name"
                 label="Họ và tên"
                 required
@@ -1177,13 +1169,15 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                 value={address}
                 onChange={setAddress}
               />
-              <Button type="submit" disabled={busy}>
+              </div>
+              <div className="form-actions"><Button type="submit" disabled={busy}>
                 Lưu thay đổi
-              </Button>
+              </Button></div>
             </Form>
+            <PasswordForm />
+            </div>
+            </div>
           )}
-          {tab === "profile" && <PasswordForm />}
-          {tab === "profile" && <AvatarForm />}
         </section>
       </div>
     </main>

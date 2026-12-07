@@ -24,7 +24,7 @@ export function Button(props: ComponentProps<typeof Astra.Button>) {
       startIcon={iconStart}
       endIcon={iconEnd}
       className={`ta-button ${
-        variant === "subtle" ? "ta-button-ghost" : ""
+        variant === "subtle" ? "ta-button-ghost" : variant === "neutral" ? "ta-button-neutral" : "ta-button-primary"
       } ${rest.className ?? ""}`}
     >
       {children}
@@ -36,8 +36,10 @@ export function IconButton({
   ...props
 }: ComponentProps<typeof Astra.IconButton>) {
   const portal = usePortal()
+  const label = String(props["aria-label"] ?? "")
+  const tone = label.startsWith("Xóa") ? "ta-action-danger" : /^(Sửa|Chỉnh sửa)/.test(label) ? "ta-action-edit" : ""
   return portal ? (
-    <Button {...props} className={`ta-icon-button ${props.className ?? ""}`}>
+    <Button {...props} title={props.title ?? label} className={`ta-icon-button ${tone} ${props.className ?? ""}`}>
       {icon}
     </Button>
   ) : (
@@ -56,11 +58,11 @@ export function Badge(props: ComponentProps<typeof Astra.Badge>) {
     info: "info",
   } as const
   return portal ? (
-    <TailBadge
+    <span className={`ta-badge ta-badge-${props.variant ?? "brand"}`}><TailBadge
       color={colors[(props.variant as keyof typeof colors)] ?? "primary"}
     >
       {props.label}
-    </TailBadge>
+    </TailBadge></span>
   ) : (
     <span className={`badge inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-label-sm font-medium ${
       ({default:'bg-brand-tertiary text-text-primary',success:'bg-success text-surface-darkest',warning:'bg-warning text-surface-darkest',danger:'bg-danger text-surface-darkest',brand:'bg-brand-primary text-white',secondary:'bg-brand-secondary text-text-primary'})[props.variant ?? 'default']

@@ -1,7 +1,7 @@
 import { Form } from "./fields"
-import { validateAction } from "./validation"
+import { validateAction, ValidationError } from "./validation"
 import { useEffect, useRef, useState } from "react"
-import { Button, SelectField } from "./tailadmin/controls"
+import { Button, SelectField, Modal, IconButton } from "./tailadmin/controls"
 import { InputField, TextareaField } from "./fields"
 import { useShop } from "./shop-context"
 import { api } from "./service"
@@ -9,6 +9,7 @@ import { useRemoteList } from "./useRemoteData"
 import type { Content } from "./data"
 import RemotePager from "./RemotePager"
 import { Title } from "./ui"
+import { ImagePlus, Images, Trash2, Save, RotateCcw, ExternalLink, Check } from "lucide-react"
 
 const groups = [
   {title:"Thương hiệu và liên hệ",fields:[["brand-name","Tên thương hiệu",100],["brand-logo","Logo",255],["setting-phone","Hotline",30],["setting-email","Email liên hệ",254],["setting-address","Địa chỉ công ty",2000],["setting-hours","Giờ làm việc",200]]},
@@ -23,10 +24,18 @@ const groups = [
     [`promo-${kind}-image`,'Ảnh thẻ',255],[`promo-${kind}-image-alt`,'Mô tả ảnh (alt)',200],[`promo-${kind}-cta-label`,'Nhãn nút CTA',100],[`promo-${kind}-cta-url`,'Nơi đến CTA',500],
   ] as [string,string,number][]})),
 ] as const
+const tabs = [
+  { id: "brand", label: "Thương hiệu & liên hệ", indices: [0] },
+  { id: "home", label: "Trang chủ & banner", indices: [1, 3] },
+  { id: "promos", label: "Thẻ quảng bá", indices: [7, 8] },
+  { id: "about", label: "Giới thiệu & giá trị", indices: [2, 4, 5, 6] },
+]
 const images = ['brand-logo','hero-image','about-image','promo-gpu-image','promo-monitor-image']
 
 export default function SitePresentationForm() {
   const {db,act,busy}=useShop()
+  const [activeTab,setActiveTab]=useState("brand")
+  const [mediaTarget,setMediaTarget]=useState<string | null>(null)
   const [values,setValues]=useState<Record<string,string>>({...db.presentation})
   const [files,setFiles]=useState<Record<string,File>>({})
   const [previews,setPreviews]=useState<Record<string,string>>({})
@@ -58,25 +67,69 @@ export default function SitePresentationForm() {
     }catch(failure){if(selections.current[key]===version)setError(failure instanceof Error?failure.message:"Ảnh không giải mã được.")}
     finally{setPending(value=>value-1)}
   }
+  function selectImage(key: string, path: string) {
+    selections.current[key]=++serial.current
+    field(key,path)
+    setFiles(current=>{const next={...current};delete next[key];return next})
+    setPreviews(current=>{const next={...current};delete next[key];return next})
+    setInputVersion(value=>value+1)
+  }
+  const dirty = Object.keys({...db.presentation,...values,...files}).filter(key => files[key] || (values[key] ?? "") !== (db.presentation?.[key] ?? "")).length
+  function renderField([key,label,max]: readonly [string,string,number]) {
+    if (images.includes(key)) return <div className="presentation-image-field" key={key}>
+      <strong>{label}</strong>
+      <div className="presentation-image-editor">
+        <div className="presentation-image-preview">{previews[key]||values[key] ? <img src={previews[key]||values[key]} alt={`Xem trước ${label}`} /> : <ImagePlus size={30} aria-hidden="true" />}</div>
+        <div className="presentation-image-actions">
+          <label className="presentation-upload" htmlFor={`site-${key}`}><ImagePlus size={16} /> Tải ảnh mới</label>
+          <input className="presentation-file" key={`${key}-${inputVersion}`} id={`site-${key}`} aria-label={`Tải ${label.toLowerCase()} mới`} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event=>void choose(key,event.target.files?.[0])} />
+          <Button type="button" size="small" variant="neutral" disabled={busy} iconStart={<Images size={16} />} onClick={()=>setMediaTarget(key)}>Chọn từ thư viện</Button>
+          <IconButton type="button" variant="subtle" className="ta-action-danger" title="Gỡ ảnh" aria-label={`Gỡ ${label.toLowerCase()}`} disabled={busy || (!values[key]&&!previews[key])} icon={<Trash2 size={17} />} onClick={()=>selectImage(key,"")} />
+          <span className="fine">JPG, PNG, WebP · Tối đa 5 MB{files[key] ? " · Ảnh mới chưa lưu" : ""}</span>
+        </div>
+      </div>
+    </div>
+    if (key.endsWith('-enabled')) return <SelectField key={key} label={label} disabled={busy} value={values[key]??'0'} onChange={value=>field(key,value)} options={[{value:'1',label:'Hiển thị'},{value:'0',label:'Ẩn'}]} />
+    const multiline=key.includes('intro')||key.includes('description')||(key.startsWith('promo-')&&key.endsWith('-title'))||key==='setting-address'
+    return <div className={multiline ? "presentation-wide" : ""} key={key}>{multiline ? <TextareaField rows={3} name={key} label={label} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} /> : <InputField name={key} label={label} type={key==='setting-email'?'email':'text'} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} description={key.endsWith('-cta-url')?"Đường dẫn trong website, ví dụ /products hoặc /contact":""} />}</div>
+  }
   return <>
-    <Title sub="Các trường bên dưới được dùng trực tiếp trên trang public. Nội dung chi tiết About tiếp tục sửa tại mục Giới thiệu.">Giao diện public</Title>
-    <Form validationAction={"admin-presentation-save"} className="form-stack" onSubmit={event=>{event.preventDefault();if(busy||pending>0)return;setError("");void act(async()=>{
-      try{
-        validateAction('admin-presentation-save',values)
-        const next={...values};for(const [key,file]of Object.entries(files))next[key]=await api.upload(file)
-        await api.savePresentation(next);setValues(next);setFiles({});setPreviews({});urls.current.forEach(url=>URL.revokeObjectURL(url));urls.current.clear();setInputVersion(value=>value+1)
-      }catch(failure){setError(failure instanceof Error?failure.message:"Không thể lưu cấu hình.");throw failure}
-    },"Đã cập nhật nội dung public.")}}>
-      {groups.map(group=><section className="surface form-stack" key={group.title}><h2>{group.title}</h2>{group.fields.map(([key,label,max])=>images.includes(key)?<div className="form-stack" key={key}>
-        <strong>{label}</strong>{(previews[key]||values[key])&&<img className="cms-image-preview" src={previews[key]||values[key]} alt={`Xem trước ${label}`} />}
-        <label htmlFor={`site-${key}`}>Tải {label.toLowerCase()} mới</label><input key={`${key}-${inputVersion}`} id={`site-${key}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event=>void choose(key,event.target.files?.[0])} />
-        <SelectField label={`Chọn ${label.toLowerCase()} từ thư viện (trang ${page})`} value="" disabled={busy} onChange={value=>{if(!value)return;selections.current[key]=(selections.current[key]??0)+1;field(key,value);setFiles(current=>{const next={...current};delete next[key];return next});setPreviews(current=>{const next={...current};delete next[key];return next})}} options={[{value:"",label:"Chọn ảnh…"},...media.items.filter(item=>item.image).map(item=>({value:item.image,label:item.title}))]} />
-        <Button type="button" variant="subtle" disabled={busy} onClick={()=>{selections.current[key]=(selections.current[key]??0)+1;field(key,"");setFiles(current=>{const next={...current};delete next[key];return next});setPreviews(current=>{const next={...current};delete next[key];return next})}}>Gỡ ảnh khỏi vị trí này</Button>
-      </div>:key.endsWith('-enabled')?<SelectField key={key} label={label} disabled={busy} value={values[key]??'0'} onChange={value=>field(key,value)} options={[{value:'1',label:'Hiện'},{value:'0',label:'Ẩn'}]} />:key.includes('intro')||key.includes('description')||(key.startsWith('promo-')&&key.endsWith('-title'))||key==='setting-address'?<TextareaField name={key} key={key} label={label} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} />:<InputField name={key} key={key} label={label} type={key==='setting-email'?'email':'text'} maxLength={max} disabled={busy} value={values[key]??""} onChange={value=>field(key,value)} description={key.endsWith('-cta-url')?"Đường dẫn nội bộ: /products, /contact, /about, /news…":""} />)}</section>)}
-      <p className="muted">Logo, banner chính, ảnh giới thiệu, hai thẻ GPU/màn hình, banner tư vấn và ba giá trị doanh nghiệp được dùng trực tiếp trên trang public. Ảnh mới chỉ upload khi bấm Lưu. Hủy giữ nguyên nội dung đã lưu. Để trống ảnh để gỡ ảnh; để trống nhãn hoặc nơi đến CTA để ẩn nút. Nhãn hệ thống và các nội dung khác như Benefits, newsletter/footer chưa nằm trong form này.</p>
-      <RemotePager pagination={media.pagination} onPage={setPage} loading={media.loading} error={media.error} onRetry={media.retry} />
-      {error&&<p role="alert">{error}</p>}
-      <div className="form-actions"><Button type="button" variant="neutral" disabled={busy} onClick={reset}>Hủy thay đổi</Button><Button type="submit" disabled={busy || pending>0}>{busy?"Đang lưu…":pending>0?"Đang kiểm tra ảnh…":"Lưu nội dung public"}</Button></div>
+    <Title sub="Chọn nhóm nội dung, chỉnh sửa và lưu để cập nhật website." action={<a className="presentation-public-link" href="/" target="_blank" rel="noreferrer">Xem website <ExternalLink size={16} /></a>}>Trang chủ, logo & banner</Title>
+    <Form validationAction="admin-presentation-save" className="presentation-form" onSubmit={event=>{
+      event.preventDefault();if(busy||pending>0)return;setError("")
+      void act(async()=>{
+        try{
+          validateAction('admin-presentation-save',values)
+          const next={...values};for(const [key,file]of Object.entries(files))next[key]=await api.upload(file)
+          await api.savePresentation(next);setValues(next);setFiles({});setPreviews({});urls.current.forEach(url=>URL.revokeObjectURL(url));urls.current.clear();setInputVersion(value=>value+1)
+        }catch(failure){
+          if(failure instanceof ValidationError){
+            const invalid=Object.keys(failure.errors)[0]
+            const groupIndex=groups.findIndex(group=>group.fields.some(([key])=>key===invalid))
+            const tab=tabs.find(tab=>tab.indices.includes(groupIndex))
+            if(tab)setActiveTab(tab.id)
+          }
+          setError(failure instanceof Error?failure.message:"Không thể lưu cấu hình.");throw failure
+        }
+      },"Đã cập nhật nội dung website.")
+    }}>
+      <div className="presentation-tabs" role="tablist" aria-label="Nhóm cấu hình giao diện">{tabs.map(tab=><button type="button" role="tab" id={`presentation-tab-${tab.id}`} aria-controls={`presentation-panel-${tab.id}`} aria-selected={activeTab===tab.id} key={tab.id} onClick={()=>setActiveTab(tab.id)} onKeyDown={event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return
+        event.preventDefault()
+        const index=tabs.indexOf(tab),next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length
+        setActiveTab(tabs[next].id);document.getElementById(`presentation-tab-${tabs[next].id}`)?.focus()
+      }} tabIndex={activeTab===tab.id?0:-1}>{tab.label}</button>)}</div>
+      {tabs.map(tab=><div className="presentation-panel" role="tabpanel" id={`presentation-panel-${tab.id}`} aria-labelledby={`presentation-tab-${tab.id}`} hidden={activeTab!==tab.id} key={tab.id}>
+        {tab.indices.map(index=><section className="surface presentation-group" key={groups[index].title}><div className="presentation-group-heading"><h2>{groups[index].title}</h2><span className="fine">{groups[index].fields.length} mục</span></div><div className="presentation-fields">{groups[index].fields.map(renderField)}</div></section>)}
+      </div>)}
+      {error&&<p className="form-error" role="alert">{error}</p>}
+      <div className="presentation-savebar"><div><strong>{dirty ? `${dirty} mục chưa lưu` : "Nội dung đã đồng bộ"}</strong><p>Thay đổi ở các nhóm được lưu cùng nhau.</p></div><div className="form-actions"><Button type="button" variant="neutral" disabled={busy||pending>0||!dirty} iconStart={<RotateCcw size={16} />} onClick={reset}>Hủy thay đổi</Button><Button type="submit" disabled={busy||pending>0||!dirty} iconStart={<Save size={17} />}>{busy?"Đang lưu…":pending>0?"Đang kiểm tra ảnh…":"Lưu thay đổi"}</Button></div></div>
     </Form>
+    <Modal isOpen={!!mediaTarget} onClose={()=>setMediaTarget(null)} title="Chọn ảnh từ thư viện">
+      <p className="muted">Chọn ảnh để sử dụng. Ảnh chỉ được cập nhật trên website sau khi lưu.</p>
+      <div className="presentation-media-grid">{media.items.filter(item=>item.image).map(item=><button type="button" key={item.id} className={mediaTarget&&values[mediaTarget]===item.image?'selected':''} onClick={()=>{if(mediaTarget)selectImage(mediaTarget,item.image);setMediaTarget(null)}}><img src={item.image} alt={item.title} /><span>{item.title}</span>{mediaTarget&&values[mediaTarget]===item.image&&<Check size={18} />}</button>)}</div>
+      {!media.loading&&!media.error&&!media.items.length&&<p>Thư viện chưa có ảnh. Bạn có thể tải ảnh mới tại vị trí cần chỉnh.</p>}
+      <RemotePager pagination={media.pagination} onPage={setPage} loading={media.loading} error={media.error} onRetry={media.retry} />
+    </Modal>
   </>
 }

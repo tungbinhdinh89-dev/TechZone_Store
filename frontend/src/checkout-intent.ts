@@ -23,3 +23,11 @@ export function saveCheckoutIntent(intent: CheckoutIntent) {
   sessionStorage.setItem(key(intent.userId), JSON.stringify(intent))
 }
 export function clearCheckoutIntent(userId: string) { sessionStorage.removeItem(key(userId)) }
+
+// Keep uncertain submissions recoverable. A confirmed result belongs only to
+// the current checkout visit, so browsing elsewhere starts a new purchase.
+export function retireCompletedCheckoutIntent(userId: string, route: string): void {
+  if (route.split('?')[0] === '/checkout') return
+  const intent = readCheckoutIntent(userId)
+  if (intent?.orderId) clearCheckoutIntent(userId)
+}

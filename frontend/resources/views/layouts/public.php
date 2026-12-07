@@ -25,7 +25,7 @@
         <?php foreach (['setting-phone','setting-email','setting-address','setting-hours'] as $key): ?>
             <?php if (!empty($presentation[$key])): ?><p><?= View::escape($presentation[$key]) ?></p><?php endif; ?>
         <?php endforeach; ?>
-    </footer>
+    <p>© <?= date('Y') ?> Copyright by Nguyễn Thanh Tùng.</p></footer>
     <script type="module" src="/assets/catalog.js"></script>
 </body>
 </html>

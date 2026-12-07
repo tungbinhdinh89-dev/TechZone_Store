@@ -20,11 +20,11 @@ export default function PasswordForm({ memberId }: { memberId?: string }) {
     )
     if (saved) { setCurrent(""); setPassword(""); setConfirmation("") }
   }}>
-    <h2>{memberId ? "Đặt lại mật khẩu thành viên" : "Đổi mật khẩu"}</h2>
+    <div><h2 className="text-heading">{memberId ? "Đặt lại mật khẩu thành viên" : "Đổi mật khẩu"}</h2><p className="muted">Sử dụng mật khẩu riêng để bảo vệ tài khoản.</p></div>
     {!memberId && <InputField name="currentPassword" label="Mật khẩu hiện tại" type="password" required value={current} onChange={setCurrent} />}
     <InputField name="password" label="Mật khẩu mới" type="password" required value={password} onChange={setPassword} />
     <InputField name="passwordConfirmation" label="Xác nhận mật khẩu mới" type="password" required value={confirmation} onChange={setConfirmation} />
     {error && <p role="alert">{error}</p>}
-    <Button type="submit" disabled={busy}>Lưu mật khẩu</Button>
+    <div className="form-actions"><Button type="submit" disabled={busy}>Lưu mật khẩu</Button></div>
   </Form>
 }

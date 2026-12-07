@@ -32,7 +32,7 @@ export default function CategoryAdmin() {
           <TableCell><strong>{record.name}</strong><small>{record.short_name}</small></TableCell>
           <TableCell>{record.slug}</TableCell><TableCell>{record.productCount}</TableCell>
           <TableCell>{record.status === "active" ? "Hiển thị" : "Đang ẩn"}</TableCell><TableCell>{record.sort_order}</TableCell>
-          <TableCell><div className="flex gap-md"><Button variant="subtle" aria-label={`Sửa ${record.name}`} onClick={() => setEditing({ ...record })}><Pencil size={16} /></Button><Button variant="subtle" aria-label={`Xóa ${record.name}`} onClick={() => setDeleting(record)}><Trash2 size={16} /></Button></div></TableCell>
+          <TableCell><div className="flex gap-md"><Button variant="subtle" className="ta-action-edit" aria-label={`Sửa ${record.name}`} onClick={() => setEditing({ ...record })}><Pencil size={16} /></Button><Button variant="subtle" className="ta-action-danger" aria-label={`Xóa ${record.name}`} onClick={() => setDeleting(record)}><Trash2 size={16} /></Button></div></TableCell>
         </TableRow>)}</TableBody>
       </Table></div>
       {!remote.items.length && !remote.loading && !remote.error && <p>Không tìm thấy danh mục.</p>}

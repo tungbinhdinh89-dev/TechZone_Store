@@ -87,7 +87,7 @@ Máy hiện tại có PHP **8.3.36** trong `.tools/` và MySQL **26.7.0** trên 
 - Đăng ký/đăng nhập, hồ sơ, khóa tài khoản và quyền quản trị do PHP Session/RBAC xử lý; thao tác ghi kiểm CSRF.
 - Giỏ Member và yêu thích lưu MySQL; giỏ/yêu thích Guest theo PHP Session. Giỏ Guest được gộp khi đăng nhập.
 - Checkout COD tính lại giá, coupon, phí giao hàng tại server; transaction khóa tồn kho, lưu snapshot đơn và xóa giỏ. Admin chuyển trạng thái/hủy từ pending/confirmed, hoàn kho một lần. Member chỉ xem đơn của mình.
-- Tin tức, bình luận kiểm duyệt, FAQ, công ty, dịch vụ/bảng giá, cài đặt, media, liên hệ và email nhận tin lưu qua backend. Dashboard tổng hợp từ MySQL.
+- Tin tức, bình luận thành viên tự hiển thị (admin xóa vi phạm), FAQ, công ty, dịch vụ/bảng giá, cài đặt, media, liên hệ và email nhận tin lưu qua backend. Dashboard tổng hợp từ MySQL.
 - Upload JPG/PNG/WebP tối đa 5 MB lên server, kiểm MIME/kích thước/tên file; không dùng URL ảnh ngoài thay upload.
 
 `frontend/src/data.ts` chỉ chứa types, nhãn và trạng thái rỗng. `frontend/src/service.ts` dùng Fetch, giữ cache RAM và tải lại sau thao tác ghi; không đọc/ghi localStorage, không sinh dữ liệu khi backend lỗi. Dữ liệu localStorage của prototype cũ không được nhập vào MySQL.

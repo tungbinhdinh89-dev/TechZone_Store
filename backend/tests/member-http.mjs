@@ -86,7 +86,10 @@ try{
   await admin.post('admin-user-delete',{id:String(data.adminId)},409);await admin.post('admin-user-toggle',{id:String(data.adminId)},409)
   console.log('[PASS] Soft deletion preserves order history, revokes session/login, cannot be reopened by toggle; filter/pagination/self-protection work')
   const ids=JSON.parse(fixture('member-race-setup'))
+  await admin.post('admin-user-save',{id:String(ids[0]),name:'Attempted admin edit',email:prefix+'race1@example.invalid',phone:'',address:''},403)
+  await admin.post('admin-user-toggle',{id:String(ids[0])},403)
+  await admin.post('admin-password-reset',{id:String(ids[0]),password:'TemporaryPassword!2026',passwordConfirmation:'TemporaryPassword!2026'},403)
   const results=await Promise.all([worker(ids[0],ids[1]),worker(ids[1],ids[0])])
-  assert.equal(results.filter(r=>r.ok).length,1);assert.equal(Number(fixture('member-race-result')),1)
-  console.log('[PASS] Concurrent administrators cannot disable one another simultaneously; one remains active')
+  assert.equal(results.filter(r=>r.ok).length,0);assert.ok(results.every(r=>r.status===403));assert.equal(Number(fixture('member-race-result')),2)
+  console.log('[PASS] Administrators cannot change access of other admins; both remain active')
 }finally{server.kill();await once(server,'exit').catch(()=>{});fixture('cleanup')}

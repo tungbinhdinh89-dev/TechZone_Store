@@ -707,7 +707,7 @@ function Footer() {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} {brand}. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} {brand}. Copyright by Nguyễn Thanh Tùng.</span>
         <span>Đồng hành cùng đam mê công nghệ</span>
         <NavLink to="/policies">Điều khoản & quyền riêng tư</NavLink>
       </div>

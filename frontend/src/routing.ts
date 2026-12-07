@@ -1,13 +1,14 @@
 export function publicHref(route: string, productSlug?: string): string {
   if (!route.startsWith('/') || route.startsWith('//') || /[\\\r\n\0#]/.test(route)) return '/'
   if (/^\/product\/[1-9][0-9]*$/.test(route) && productSlug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(productSlug)) return '/products/' + productSlug
-  return route
+  return /^\/admin(?:[/?]|$)/.test(route) ? '/api' + route : route
 }
 
 export function readRoute(location: Pick<Location, 'hash' | 'pathname' | 'search'>, state?: { techzoneRoute?: string } | null, boot?: { path: string; route?: string }): string {
   if (location.hash.startsWith('#/')) return location.hash.slice(1)
   if (typeof state?.techzoneRoute === 'string' && state.techzoneRoute.startsWith('/') && !state.techzoneRoute.startsWith('//')) return state.techzoneRoute
-  const path = location.pathname + location.search
+  const pathname = location.pathname.replace(/^\/api(?=\/admin(?:\/|$))/, '')
+  const path = pathname + location.search
   return path === boot?.path && boot.route ? boot.route : path
 }
 
@@ -23,7 +24,7 @@ export function withQuery(route: string, updates: Record<string, string | number
   return path + (params.size ? '?' + params.toString() : '')
 }
 export function replaceRoute(route: string) {
-  if (window.location.hash.startsWith('#/')) {
+  if (window.location.hash.startsWith('#/') && !/^\/admin(?:[/?]|$)/.test(route)) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + route)
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   } else {

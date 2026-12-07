@@ -1,59 +1,49 @@
+import ReactPaginate from "react-paginate"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "./tailadmin/controls"
 import type { Pagination } from "./data"
 import { usePortal } from "./tailadmin/PortalContext"
-import { currentRoute, withQuery } from "./routing"
-import { NavLink } from "./ui"
+import { currentRoute, publicHref, withQuery } from "./routing"
 
-export default function RemotePager({
-  pagination,
-  onPage,
-  loading = false,
-  error = "",
-  onRetry,
-}: {
+// The package ships a CommonJS wrapper; normalize its default export for Vite.
+const PaginationControl = (ReactPaginate as unknown as { default?: typeof ReactPaginate }).default ?? ReactPaginate
+
+export default function RemotePager({ pagination, onPage, loading = false, error = "", onRetry }: {
   pagination: Pagination
   onPage: (page: number) => void
   loading?: boolean
   error?: string
   onRetry?: () => void
 }) {
-  const portal=usePortal()
-  if(portal){
-    const last=Math.max(1,pagination.totalPages)
-    const pages=Array.from({length:Math.min(5,last)},(_,index)=>Math.max(1,Math.min(pagination.page-2,last-4))+index)
-    return <nav className="ta-pagination" aria-label="Phân trang danh sách" aria-busy={loading}>
-      {error?<div><p role="alert">{error}</p><Button variant="neutral" onClick={()=>onRetry?.()}>Thử lại</Button></div>:<span aria-live="polite">{loading?'Đang tải dữ liệu…':`${pagination.total} kết quả · Trang ${pagination.page}/${last}`}</span>}
-      <div className="flex gap-md"><Button variant="neutral" disabled={loading||pagination.page<=1} onClick={()=>onPage(pagination.page-1)}>Trước</Button><div className="ta-pagination-pages">{pages.map(page=><Button key={page} variant="subtle" aria-label={`Trang ${page}`} aria-current={page===pagination.page?'page':undefined} disabled={loading} onClick={()=>onPage(page)}>{page}</Button>)}</div><Button variant="neutral" disabled={loading||pagination.page>=last} onClick={()=>onPage(pagination.page+1)}>Sau</Button></div>
-    </nav>
-  }
-  const route=currentRoute(),publicList=['/products','/news','/services','/pricing','/faq'].includes(route.split('?')[0])
-  return (
-    <div className="pagination" aria-live="polite">
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : (
-        <>
-          {publicList && !loading && pagination.page>1 ? <NavLink to={withQuery(route,{page:pagination.page-1})} onClick={event=>{event.preventDefault();onPage(pagination.page-1)}}>Trang trước</NavLink> : <Button
-            variant="neutral"
-            disabled={loading || pagination.page <= 1}
-            onClick={() => onPage(pagination.page - 1)}
-          >
-            Trang trước
-          </Button>}
-          <span>
-            {loading
-              ? "Đang tải…"
-              : `${pagination.total} kết quả · Trang ${pagination.page}/${pagination.totalPages}`}
-          </span>
-          {publicList && !loading && pagination.page<pagination.totalPages ? <NavLink to={withQuery(route,{page:pagination.page+1})} onClick={event=>{event.preventDefault();onPage(pagination.page+1)}}>Trang sau</NavLink> : <Button
-            variant="neutral"
-            disabled={loading || pagination.page >= pagination.totalPages}
-            onClick={() => onPage(pagination.page + 1)}
-          >
-            Trang sau
-          </Button>}
-        </>
-      )}
-    </div>
-  )
+  const portal = usePortal()
+  if (!loading && !error && pagination.totalPages <= 1) return null
+  const last = Math.max(1, pagination.totalPages)
+  const page = Math.max(1, Math.min(pagination.page, last))
+  const route = currentRoute()
+  return <nav className={`list-pagination ${portal ? "ta-pagination" : ""}`} aria-label="Phân trang danh sách" aria-busy={loading}>
+    {error ? <div className="pagination-error"><p role="alert">{error}</p>{onRetry && <Button variant="neutral" onClick={onRetry}>Thử lại</Button>}</div> : <>
+      <p className="pagination-summary" role="status">{loading ? "Đang tải dữ liệu…" : `${pagination.total} kết quả · Trang ${page}/${last}`}</p>
+      <PaginationControl
+        containerClassName="pagination-controls"
+        pageCount={last}
+        forcePage={page - 1}
+        pageRangeDisplayed={3}
+        marginPagesDisplayed={1}
+        breakLabel="…"
+        breakAriaLabels={{ forward: "Đến các trang sau", backward: "Đến các trang trước" }}
+        previousLabel={<ChevronLeft size={20} aria-hidden="true" />}
+        nextLabel={<ChevronRight size={20} aria-hidden="true" />}
+        previousAriaLabel="Trang trước"
+        nextAriaLabel="Trang sau"
+        ariaLabelBuilder={value => `Trang ${value}`}
+        activeClassName="is-current"
+        disabledClassName="is-disabled"
+        selectedPageRel={null}
+        disableInitialCallback
+        hrefBuilder={value => publicHref(withQuery(route, { page: value }))}
+        onClick={() => loading ? false : undefined}
+        onPageChange={({ selected }) => { if (!loading) onPage(selected + 1) }}
+      />
+    </>}
+  </nav>
 }

@@ -6,7 +6,7 @@ import {
   type SetStateAction,
 } from "react"
 
-// SQL list filters live in the current hash URL: deep links, refresh and Back agree.
+// SQL list filters live in the current URL: deep links, refresh and Back agree.
 export default function usePortalFilter(
   key: string,
   initial: string,
@@ -54,12 +54,13 @@ export default function usePortalFilter<T extends string | number>(
     setValue(updated)
     const url = new URL(window.location.href),
       hash = url.hash.slice(1) || url.pathname + url.search
-    url.search = ""
     const [path, query = ""] = hash.split("?"),
       params = new URLSearchParams(query)
     if (updated === initial || updated === "") params.delete(key)
     else params.set(key, String(updated))
-    url.hash = path + (params.size ? "?" + params.toString() : "")
+    url.hash = ""
+    url.pathname = path.replace(/^\/admin(?=\/|$)/, "/api/admin")
+    url.search = params.toString()
     window.history.replaceState(null, "", url)
   }
   return [value, update]

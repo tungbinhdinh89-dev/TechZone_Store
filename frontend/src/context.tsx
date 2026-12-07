@@ -1,10 +1,13 @@
 import { Form } from "./fields"
 import { useEffect, type ReactNode } from "react"
-import { Button, Modal, Toast } from "@figma/astraui"
+import { Button, Modal } from "@figma/astraui"
 import { InputField } from "./fields"
 import { Lock, LogIn } from "lucide-react"
 import { api } from "./service"
 import { ShopContext } from "./shop-context"
+import { currentRoute } from "./routing"
+import { retireCompletedCheckoutIntent } from "./checkout-intent"
+import Notification from "./Notification"
 import useShopState from "./useShopState"
 
 export default function ShopProvider({ children }: { children: ReactNode }) {
@@ -49,6 +52,21 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
     window.addEventListener('popstate', openAuthRoute)
     return () => { window.removeEventListener('hashchange', openAuthRoute); window.removeEventListener('popstate', openAuthRoute) }
   }, [shop.db.ready, shop.user, setAuth, setRegister, setAuthError])
+  useEffect(() => {
+    const userId = shop.user?.id
+    if (!userId) return
+    const retireCompleted = () => {
+      try { retireCompletedCheckoutIntent(userId, currentRoute()) }
+      catch { /* Invalid or unavailable recovery storage is handled by Checkout. */ }
+    }
+    retireCompleted()
+    window.addEventListener('popstate', retireCompleted)
+    window.addEventListener('hashchange', retireCompleted)
+    return () => {
+      window.removeEventListener('popstate', retireCompleted)
+      window.removeEventListener('hashchange', retireCompleted)
+    }
+  }, [shop.user?.id])
   async function submit() {
     setAuthError("")
     const ok = await act(
@@ -193,17 +211,7 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
           </Button>
         </Form>
       </Modal>
-      {shop.notice && !((window.location.hash.slice(1)||window.location.pathname).startsWith("/admin")) && (
-        <div className="toast-wrap" role="status">
-          <Toast
-            message={shop.notice.text}
-            variant={shop.notice.error ? "error" : "success"}
-            progress={100}
-            showCancel={false}
-            onDismiss={() => shop.setNotice(null)}
-          />
-        </div>
-      )}
+      <Notification notice={shop.notice} onDismiss={() => shop.setNotice(null)} />
       {busy && <div className="loading-bar" aria-label="Đang xử lý" />}
     </ShopContext.Provider>
   )

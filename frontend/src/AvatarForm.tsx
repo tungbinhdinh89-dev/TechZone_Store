@@ -3,10 +3,13 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@figma/astraui"
 import { api } from "./service"
 import { useShop } from "./shop-context"
+import { Camera, Trash2, Upload } from "lucide-react"
 import UserAvatar from "./UserAvatar"
 
 export default function AvatarForm() {
   const { user, busy, act } = useShop()
+  const [open, setOpen] = useState(false)
+  const menu = useRef<HTMLDivElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState("")
   const [error, setError] = useState("")
@@ -15,6 +18,14 @@ export default function AvatarForm() {
   const selection = useRef(0)
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
   useEffect(() => () => { selection.current += 1 }, [])
+  useEffect(() => {
+    if (!open) return
+    const close = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node)) setOpen(false) }
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); menu.current?.querySelector<HTMLButtonElement>("button")?.focus() } }
+    document.addEventListener("pointerdown", close)
+    document.addEventListener("keydown", escape)
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape) }
+  }, [open])
   function cancel() {
     selection.current += 1
     setFile(null); setPreview(""); setError(""); setChecking(false)
@@ -54,12 +65,26 @@ export default function AvatarForm() {
     }, "Đã cập nhật ảnh đại diện.")
     if (saved) cancel()
   }}>
-    <h3>Ảnh đại diện</h3>
-    <div className="avatar-form-preview">{preview ? <img src={preview} alt="Xem trước ảnh đại diện mới" /> : <UserAvatar user={user} />}</div>
-    <label htmlFor="avatar-image">Chọn ảnh đại diện mới</label>
-    <input name="image" ref={input} id="avatar-image" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-invalid={!!error} aria-describedby="avatar-help avatar-error" onChange={event => void choose(event.target.files?.[0])} />
-    <p id="avatar-help" className="muted">JPG, PNG hoặc WebP, tối đa 5 MB và 2048 × 2048 pixel. Ảnh chỉ được cập nhật khi bấm Lưu.</p>
-    <p role={error ? "alert" : "status"} id="avatar-error">{error || (checking ? "Đang kiểm tra ảnh…" : busy && file ? "Đang tải và lưu ảnh…" : "")}</p>
-    <div className="form-actions"><Button type="button" variant="neutral" disabled={busy || (!file && !checking && !error)} onClick={cancel}>Hủy chọn ảnh</Button><Button type="submit" disabled={!file || busy || checking}>{busy && file ? "Đang lưu…" : "Lưu ảnh đại diện"}</Button></div>
+    <div className="profile-avatar-header">
+      <div className="avatar-picker" ref={menu} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false) }}>
+        <button className="avatar-trigger" type="button" aria-label="Tùy chọn ảnh đại diện" aria-expanded={open} aria-controls="avatar-options" disabled={busy || checking} onClick={() => setOpen(!open)}>
+          <span className="avatar-form-preview">{preview ? <img src={preview} alt="Xem trước ảnh đại diện mới" /> : <UserAvatar user={user} />}</span>
+          <span className="avatar-camera"><Camera size={16} /></span>
+        </button>
+        {open && <div className="avatar-options" id="avatar-options">
+          <button type="button" onClick={() => { setOpen(false); input.current?.click() }}><Upload size={16} /> Thay đổi ảnh đại diện</button>
+          <button type="button" className="avatar-delete" disabled={!user.avatar || busy} onClick={async () => {
+            setOpen(false)
+            const saved = await act(() => api.deleteAvatar(), "Đã xóa ảnh đại diện.")
+            if (saved) cancel()
+          }}><Trash2 size={16} /> Xóa ảnh đại diện</button>
+        </div>}
+      </div>
+      <div className="profile-avatar-copy"><h2 className="text-heading">{user.name}</h2><p className="muted">{user.email}</p><p className="fine">Nhấp vào ảnh để thay đổi hoặc xóa ảnh đại diện.</p></div>
+    </div>
+    <input hidden name="image" ref={input} id="avatar-image" aria-label="Chọn ảnh đại diện mới" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-invalid={!!error} aria-describedby="avatar-help avatar-error" onChange={event => void choose(event.target.files?.[0])} />
+    <p id="avatar-help" className="fine">JPG, PNG hoặc WebP · Tối đa 5 MB · 2048 × 2048 px</p>
+    {(error || checking) && <p role={error ? "alert" : "status"} id="avatar-error">{error || "Đang kiểm tra ảnh…"}</p>}
+    {file && <div className="avatar-save"><p className="muted">Ảnh mới chưa được lưu.</p><div className="form-actions"><Button type="button" variant="neutral" disabled={busy} onClick={cancel}>Hủy</Button><Button type="submit" disabled={busy || checking}>{busy ? "Đang lưu…" : "Lưu ảnh đại diện"}</Button></div></div>}
   </Form>
 }

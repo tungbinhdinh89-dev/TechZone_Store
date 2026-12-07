@@ -5,6 +5,7 @@ import { Form } from "./fields"
 import { useState, type CSSProperties } from "react"
 import { useRemoteList } from "./useRemoteData"
 import RemotePager from "./RemotePager"
+import OrderStatusBadge from "./OrderStatusBadge"
 import PasswordForm from "./PasswordForm"
 import MemberEditor from "./MemberEditor"
 import CategoryAdmin from "./CategoryAdmin"
@@ -42,6 +43,9 @@ import {
   Zap,
   BarChart3,
   ShieldCheck,
+  LockKeyhole,
+  UnlockKeyhole,
+  KeyRound,
   Menu,
   DollarSign,
   Globe,
@@ -224,11 +228,6 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
               section: "orders",
             },
             {
-              title: "Bình luận chờ kiểm duyệt",
-              count: db.metrics.pendingComments,
-              section: "comments",
-            },
-            {
               title: "Yêu cầu liên hệ mới",
               count: db.metrics.unreadContacts,
               section: "contacts",
@@ -292,12 +291,7 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
                     </TableCell>
                     <TableCell>{money(order.total)}</TableCell>
                     <TableCell>
-                      <Badge
-                        label={orderLabels[order.status]}
-                        variant={
-                          order.status === "completed" ? "success" : "warning"
-                        }
-                      />
+                      <OrderStatusBadge status={order.status} />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -699,7 +693,7 @@ function UsersPage() {
         <p>Tài khoản sẽ bị vô hiệu hóa và không thể mở khóa bằng thao tác thông thường. Đơn hàng, thông tin nhận hàng và lịch sử giao dịch vẫn được giữ nguyên.</p>
         <div className="form-actions"><Button variant="neutral" disabled={busy} onClick={() => setDeletingMember(null)}>Hủy</Button><Button disabled={busy} onClick={() => void act(async () => { await api.deleteUser(deletingMember!.id); setDeletingMember(null) },"Đã xóa mềm tài khoản; lịch sử đơn hàng được giữ nguyên.")}>Xác nhận xóa</Button></div>
       </Modal>
-      {resetMember && <div><p>Thành viên: {remote.items.find((item) => item.id === resetMember)?.email}</p><PasswordForm key={resetMember} memberId={resetMember} /><Button variant="subtle" onClick={() => setResetMember(null)}>Đóng</Button></div>}
+      <Modal isOpen={!!resetMember} onClose={() => { if (!busy) setResetMember(null) }} title="Đặt lại mật khẩu thành viên">{resetMember && <><p className="muted">{remote.items.find(item => item.id === resetMember)?.email}</p><PasswordForm key={resetMember} memberId={resetMember} /></>}</Modal>
       <div className="surface">
         <div className="admin-toolbar">
           <InputField name="q" maxLength={100}
@@ -735,7 +729,7 @@ function UsersPage() {
                   </TableCell>
                   <TableCell>
                     <Badge
-                      label={u.role}
+                      label={u.role === "ADMIN" ? "Quản trị viên" : "Thành viên"}
                       variant={u.role === "ADMIN" ? "brand" : "secondary"}
                     />
                   </TableCell>
@@ -748,21 +742,14 @@ function UsersPage() {
                     />
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="neutral"
-                      size="small"
-                      disabled={busy || u.id === user?.id || u.status === "disabled"}
-                      onClick={() => setLockingMember(u)}
-                    >
-                      {u.status === "disabled" ? "Đã xóa" : u.id === user?.id
-                        ? "Bạn"
-                        : u.active
-                          ? "Khóa tài khoản"
-                          : "Mở khóa"}
-                    </Button>
-                    <Button variant="subtle" size="small" disabled={busy || u.status === "disabled"} onClick={() => setEditingMember(u)}>Sửa</Button>
-                    <Button variant="subtle" size="small" disabled={busy || u.status === "disabled" || u.id === user?.id} onClick={() => setDeletingMember(u)}>Xóa</Button>
-                    {u.role === "MEMBER" && u.active && <Button variant="neutral" size="small" disabled={busy} onClick={() => setResetMember(u.id)}>Đặt lại mật khẩu</Button>}
+                    {u.role === "MEMBER" ? <div className="member-actions">
+                      <Button variant="neutral" size="small" className={u.active ? "ta-action-warning" : "ta-action-success"} iconStart={u.active ? <LockKeyhole size={16} /> : <UnlockKeyhole size={16} />} disabled={busy || u.status === "disabled"} onClick={() => setLockingMember(u)}>
+                        {u.status === "disabled" ? "Đã xóa" : u.active ? "Khóa" : "Mở khóa"}
+                      </Button>
+                      <IconButton variant="subtle" className="ta-action-edit" title="Sửa thông tin" aria-label={`Sửa ${u.email}`} icon={<Pencil size={18} />} disabled={busy || u.status === "disabled"} onClick={() => setEditingMember(u)} />
+                      <IconButton variant="subtle" className="ta-action-danger" title="Xóa thành viên" aria-label={`Xóa ${u.email}`} icon={<Trash2 size={18} />} disabled={busy || u.status === "disabled"} onClick={() => setDeletingMember(u)} />
+                      {u.active && <IconButton variant="subtle" className="ta-action-password" title="Đặt lại mật khẩu" aria-label={`Đặt lại mật khẩu ${u.email}`} icon={<KeyRound size={18} />} disabled={busy} onClick={() => setResetMember(u.id)} />}
+                    </div> : <span className="member-protected"><ShieldCheck size={16} /> {u.id === user?.id ? "Tài khoản của bạn" : "Tài khoản được bảo vệ"}</span>}
                   </TableCell>
                 </TableRow>
               ))}
@@ -857,7 +844,7 @@ function CMS({ group }: { group: CmsGroup }) {
       <Title
         sub={
           isInbox
-            ? "Xem nội dung và cập nhật trạng thái xử lý."
+            ? group === "comments" ? "Bình luận của thành viên tự động hiển thị. Xóa bình luận vi phạm khi cần." : "Xem nội dung và cập nhật trạng thái xử lý."
             : "Nội dung được đồng bộ trực tiếp với cửa hàng."
         }
         action={
@@ -894,7 +881,7 @@ function CMS({ group }: { group: CmsGroup }) {
             }}
             options={[
               { value: "", label: "Tất cả trạng thái" },
-              ...Object.entries(contentStatusLabels).filter(([value])=>group==="contacts"?["new","read","resolved"].includes(value):["articles","comments","company"].includes(group)?["published","pending","hidden"].includes(value):["published","hidden"].includes(value)).map(([value, label]) => ({
+              ...Object.entries(contentStatusLabels).filter(([value])=>group==="comments"?["published","hidden"].includes(value):group==="contacts"?["new","read","resolved"].includes(value):["articles","comments","company"].includes(group)?["published","pending","hidden"].includes(value):["published","hidden"].includes(value)).map(([value, label]) => ({
                 value,
                 label,
               })),
@@ -972,31 +959,12 @@ function CMS({ group }: { group: CmsGroup }) {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-md">
-                        <IconButton
+                        {group !== "comments" && <IconButton
                           variant="subtle"
                           aria-label={`Chỉnh sửa ${c.title}`}
                           icon={<Pencil size={16} />}
                           onClick={() => setEditing({ ...c })}
-                        />
-                        {group === "comments" && c.status === "pending" && (
-                          <Button
-                            size="small"
-                            variant="neutral"
-                            disabled={busy}
-                            onClick={() =>
-                              void act(
-                                () =>
-                                  api.saveContent(group, {
-                                    ...c,
-                                    status: "published",
-                                  }),
-                                "Đã duyệt bình luận.",
-                              )
-                            }
-                          >
-                            Duyệt
-                          </Button>
-                        )}
+                        />}
                         {group === "contacts" && c.status === "new" && (
                           <Button
                             size="small"
@@ -1190,7 +1158,7 @@ export default function Admin({ route }: { route: string }) {
       ? initial
       : "dashboard"
   function navigate(next: Section) {
-    window.location.hash = `/admin/${next}`
+    go(`/admin/${next}`)
     window.scrollTo(0, 0)
   }
   if (user?.role !== "ADMIN")

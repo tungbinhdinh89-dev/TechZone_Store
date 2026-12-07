@@ -40,6 +40,7 @@ export function InputField(props: ComponentProps<typeof AstraInputField>) {
     <div>
     <Control
       {...props}
+      placeholder={props.placeholder ?? ""}
       maxLength={action?undefined:props.maxLength}
       minLength={action?undefined:props.minLength}
       aria-label={props["aria-label"] ?? props.label ?? props.placeholder}
@@ -60,6 +61,7 @@ export function TextareaField(
     <div>
     <Control
       {...props}
+      placeholder={props.placeholder ?? ""}
       maxLength={action?undefined:props.maxLength}
       minLength={action?undefined:props.minLength}
       aria-label={props["aria-label"] ?? props.label ?? props.placeholder}

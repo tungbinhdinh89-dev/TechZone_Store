@@ -15,7 +15,7 @@ try {
     $router = require dirname(__DIR__) . '/routes/web.php';
     $response = $router->dispatch($_SERVER['REQUEST_METHOD'], $path);
 } catch (\App\Core\ApiException $error) {
-    if(str_starts_with($path,'/admin')&&!str_starts_with($path,'/admin-assets/')){
+    if(preg_match('~^/(?:api/)?admin(?:/|$)~',$path)){
         $message=htmlspecialchars($error->getMessage(),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         (new Response('<!doctype html><html lang="vi"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>TechZone Admin</title><h1>Trang quản trị TechZone</h1><p>'.$message.'</p><a href="/login">Đăng nhập tại cửa hàng</a></html>',$error->status,['Content-Type'=>'text/html; charset=utf-8','Cache-Control'=>'no-store','X-Robots-Tag'=>'noindex,nofollow']))->send();
         return;

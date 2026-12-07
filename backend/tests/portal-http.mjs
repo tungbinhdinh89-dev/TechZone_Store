@@ -41,13 +41,13 @@ const guest=new Client(),admin=new Client()
 try{
  for(let i=0;i<50;i++){try{await fetch(base+'/api/health');break}catch{await new Promise(r=>setTimeout(r,100))}}
  await guest.state();await admin.state()
- assert.equal((await fetch(base+'/admin')).status,401)
+ assert.equal((await fetch(base+'/api/admin')).status,401)
  await admin.post('login',{email:data.email,password:data.password})
- const response=await fetch(base+'/admin/products',{headers:{Cookie:admin.cookie}}),html=await response.text()
+ const response=await fetch(base+'/api/admin/products',{headers:{Cookie:admin.cookie}}),html=await response.text()
  assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'no-store');assert.match(html,/<html lang="vi">/);assert.match(html,/<div id="root">/)
  const assets=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(p=>p.startsWith('/admin-assets/'));assert.ok(assets.some(p=>p.endsWith('.js'))&&assets.some(p=>p.endsWith('.css')))
  for(const asset of assets)assert.equal((await fetch(base+asset)).status,200)
- assert.equal((await fetch(base+'/admin/not-real',{headers:{Cookie:admin.cookie}})).status,404)
+ assert.equal((await fetch(base+'/api/admin/not-real',{headers:{Cookie:admin.cookie}})).status,404)
  assert.equal((await fetch(base+'/admin-assets/%2eenv')).status,404)
  await admin.post('admin-shipping',{},403,false)
  await admin.post('admin-upload',{},422)
@@ -56,7 +56,7 @@ try{
  const bad=spawn(php,['-S','127.0.0.1:'+badPort,'-t',join(root,'backend/public'),join(root,'backend/router.php')],{env:{...env,DB_PORT:'1'},stdio:['ignore','ignore','ignore']})
  try{
   for(let i=0;i<50;i++){try{await fetch('http://127.0.0.1:'+badPort+'/not-a-route');break}catch{await new Promise(r=>setTimeout(r,100))}}
-  for(const path of ['/api/store','/admin']){const result=await fetch('http://127.0.0.1:'+badPort+path),body=await result.text();assert.equal(result.status,503);assert.ok(!body.includes('PDO')&&!body.includes('SQLSTATE'));if(configured.DB_PASSWORD)assert.ok(!body.includes(configured.DB_PASSWORD))}
+  for(const path of ['/api/store','/api/admin']){const result=await fetch('http://127.0.0.1:'+badPort+path),body=await result.text();assert.equal(result.status,503);assert.ok(!body.includes('PDO')&&!body.includes('SQLSTATE'));if(configured.DB_PASSWORD)assert.ok(!body.includes(configured.DB_PASSWORD))}
   console.log('[PASS] Actual DB connection failure returns safe 503 for PHP portal and JSON API without credentials/SQL')
  }finally{bad.kill();await once(bad,'exit').catch(()=>{})}
 }finally{server.kill();await once(server,'exit').catch(()=>{});fixture('cleanup')}

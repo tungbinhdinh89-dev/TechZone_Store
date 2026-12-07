@@ -38,7 +38,7 @@ class Client{
   post(action,body={},expected=200,csrf=true){if(action==='checkout'||action==='checkout-buy-now')body={idempotencyKey:randomBytes(24).toString('hex'),...body};return this.request('/api/store/'+action,body,expected,csrf)}
 }
 
-const output=join(root,'frontend/tests/evidence/editorial-97');await mkdir(output,{recursive:true})
+const output=process.env.EDITORIAL_TEST_OUTPUT || join(root,'frontend/tests/evidence/editorial-97');await mkdir(output,{recursive:true})
 const report={date:'2026-12-01',sourceCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),checks:[],pageErrors:[]}
 const backup=fixture('presentation-backup'),original=JSON.parse(backup)
 const admin=new Client(),member=new Client(),guest=new Client()
@@ -77,12 +77,13 @@ try{
  const field=key=>key.endsWith('-enabled')?page.getByRole('combobox',{name:key.startsWith('build-banner-')?'Hiển thị banner tư vấn':`Hiển thị giá trị ${key.split('-')[2]}`,exact:true}):page.locator(`[name="${key}"]`)
  await save(Object.fromEntries(original.map(row=>[row.setting_key,row.setting_value])))
  await page.goto(base+'/');await page.locator('.build-banner').getByText('Một chiếc PC. Vô vàn khả năng.',{exact:true}).waitFor();await page.locator('.build-banner').screenshot({path:join(output,'banner-before.png')})
- await page.goto(base+'/admin/presentation');await page.locator('[name=build-banner-title]').waitFor()
- for(const[key,value]of Object.entries(values)){if(key.endsWith('-enabled'))await field(key).selectOption(value);else await field(key).fill(value)}
+ await page.goto(base+'/api/admin/presentation');await page.getByRole('tab',{name:'Trang chủ & banner',exact:true}).click();await page.locator('[name=build-banner-title]').waitFor()
+ for(const[key,value]of Object.entries(values)){await page.getByRole('tab',{name:key.startsWith('about-')?'Giới thiệu & giá trị':'Trang chủ & banner',exact:true}).click();if(key.endsWith('-enabled'))await field(key).selectOption(value);else await field(key).fill(value)}
  const response=page.waitForResponse(r=>r.url().endsWith('/admin-presentation-save')&&r.request().method()==='POST')
- await page.getByRole('button',{name:'Lưu nội dung public',exact:true}).click();assert.equal((await response).status(),200)
- await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(button=>button.textContent?.includes('Lưu nội dung public')&&!button.disabled))
- await page.reload();await page.locator('[name=build-banner-title]').waitFor();for(const[key,value]of Object.entries(values))assert.equal(await field(key).inputValue(),value)
+ await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();assert.equal((await response).status(),200)
+ await page.locator('.notification-success').waitFor()
+ await page.reload();await page.getByRole('tablist').waitFor();for(const[key,value]of Object.entries(values)){await page.getByRole('tab',{name:key.startsWith('about-')?'Giới thiệu & giá trị':'Trang chủ & banner',exact:true}).click();assert.equal(await field(key).inputValue(),value)}
+ await page.getByRole('tab',{name:'Trang chủ & banner',exact:true}).click()
  await page.locator('[name=build-banner-title]').scrollIntoViewIfNeeded();await page.screenshot({path:join(output,'cms-form.png')})
  // Cancel must preserve DB state and restore displayed values.
  await page.locator('[name=build-banner-title]').fill('Unsaved draft');await page.getByRole('button',{name:'Hủy thay đổi',exact:true}).click();assert.equal(await page.locator('[name=build-banner-title]').inputValue(),values['build-banner-title'])

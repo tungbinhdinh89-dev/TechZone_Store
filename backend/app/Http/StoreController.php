@@ -123,6 +123,9 @@ final readonly class StoreController
             case 'login':$u=$this->app->users->login($data);$this->app->cart->mergeGuest((int)$u['id']);break;
             case 'register':$result=(string)$this->app->users->register($data);break;
             case 'logout':Session::signOut();break;
+            case 'avatar-delete':
+                if ($data !== []) throw new ApiException('Không nhận ID hoặc đường dẫn ảnh.');
+                $this->app->users->avatar(null);break;
             case 'profile':$this->app->users->profile($data);break;
             case 'password-change':$this->app->users->changePassword($data);break;
             case 'admin-password-reset':$this->app->users->resetPassword($data);break;

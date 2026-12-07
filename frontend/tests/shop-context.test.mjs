@@ -1,7 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
-import { createElement } from "react"
+import { createElement, version as reactVersion } from "react"
+import { version as reactDomVersion } from "react-dom"
 import { renderToStaticMarkup } from "react-dom/server"
 import ts from "typescript"
 
@@ -117,4 +118,11 @@ test("without HMR, modules create normal independent contexts defaulting to null
     readThroughProvider(first.ShopContext.Provider, first.useShop, shop),
     shop,
   )
+})
+
+test("React and React DOM use the same pinned runtime version", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"))
+  assert.equal(reactVersion, reactDomVersion)
+  assert.equal(manifest.dependencies.react, reactVersion)
+  assert.equal(manifest.dependencies["react-dom"], reactDomVersion)
 })

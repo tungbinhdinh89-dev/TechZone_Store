@@ -99,13 +99,15 @@ try {
    await admin.post('admin-order-status',{id:orderId,status:'cancelled'},409)
    assert.equal((await member.request('/api/store/item/products/'+data.product.id)).stock,before.stock)
  })
- await test('CMS data, moderation, contacts and subscriptions persist with scoped access',async()=>{
+ await test('CMS data, automatic comment approval, deletion, contacts and subscriptions persist with scoped access',async()=>{
    const article=await saveContent('articles',record(prefix+'article','Integration'));articleId=article.id
    await member.post('comment',{articleId,body:'Integration comment '+prefix})
-   assert.equal((await guest.list('comments','articleId='+articleId)).items.length,0)
-   const comments=await admin.list('comments','admin=1&articleId='+articleId)
-   await admin.post('admin-content-save',{group:'comments',record:{...comments.items[0],status:'published'}})
    assert.equal((await guest.list('comments','articleId='+articleId)).items.length,1)
+   const comments=await admin.list('comments','admin=1&articleId='+articleId)
+   assert.equal(comments.items[0].status,'published')
+   await member.post('admin-content-delete',{group:'comments',id:comments.items[0].id},403)
+   await admin.post('admin-content-delete',{group:'comments',id:comments.items[0].id})
+   assert.equal((await guest.list('comments','articleId='+articleId)).items.length,0)
    for(const group of ['faqs','company','services','pricing','settings']){
      const created=await saveContent(group,record(prefix+group,group==='pricing'?'150000':''));assert.ok(created?.id)
      await admin.post('admin-content-save',{group,record:{...created,body:'Updated database content'}})

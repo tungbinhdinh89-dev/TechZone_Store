@@ -124,10 +124,10 @@ final readonly class UserService
         $this->users->profile((int) $user['id'], Input::text($data, 'name', 150, 2), $phone, Input::text($data, 'address', 2000));
     }
 
-    public function avatar(array $file): string
+    public function avatar(?array $file): string
     {
         $user = $this->requireUser();
-        $path = Uploader::avatar($file);
+        $path = $file === null ? '' : Uploader::avatar($file);
         try {
             $this->pdo->beginTransaction();
             $row = $this->users->find((int)$user['id'],true);
@@ -140,7 +140,7 @@ final readonly class UserService
             $this->pdo->commit();
         } catch (\Throwable $error) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
-            Uploader::deleteAvatar($path);
+            if ($path !== '') Uploader::deleteAvatar($path);
             throw $error;
         }
         // Cleanup is after commit; never roll back a successful upload because cleanup failed.
@@ -185,6 +185,7 @@ final readonly class UserService
             $this->users->activeAdmins();
             $this->requireAdmin();
             $target = $this->users->find($id,true) ?? throw new ApiException('Không tìm thấy tài khoản.',404);
+            if ($target['role'] !== 'member') throw new ApiException('Chỉ được quản lý tài khoản thành viên.',403);
             if ($target['status'] === 'disabled') throw new ApiException('Tài khoản đã xóa không thể chỉnh sửa.',409);
             $this->users->adminProfile($id,$name,$email,$phone,$address);
             $this->pdo->commit();
@@ -204,6 +205,7 @@ final readonly class UserService
             $admins = $this->users->activeAdmins();
             $this->requireAdmin();
             $user = $this->users->find($id,true) ?? throw new ApiException('Không tìm thấy tài khoản.', 404);
+            if ($user['role'] !== 'member') throw new ApiException('Chỉ được quản lý tài khoản thành viên.',403);
             if ($user['status'] === 'disabled') throw new ApiException('Tài khoản đã xóa; không thể sửa hoặc mở khóa.',409);
             if ($user['role'] === 'admin' && $user['status'] === 'active' && count($admins) <= 1) {
                 throw new ApiException('Không thể khóa hoặc xóa quản trị viên cuối cùng.', 409);

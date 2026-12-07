@@ -21,7 +21,7 @@
 <main id="main" class="container"><?= $content ?></main>
 <footer class="container"><p><?= $e($presentation['brand-name']?:'TechZone') ?></p>
 <?php foreach(['setting-phone','setting-email','setting-address','setting-hours']as$key): if($presentation[$key]!==''): ?><p><?= $e($presentation[$key]) ?></p><?php endif; endforeach; ?>
-<a href="/policies">Điều khoản và quyền riêng tư</a></footer>
+<a href="/policies">Điều khoản và quyền riêng tư</a><p>© <?= date('Y') ?> Copyright by Nguyễn Thanh Tùng.</p></footer>
 </div>
 <?php if($bundle): ?><script type="module" src="/admin-assets/<?= $e(basename($bundle['file'])) ?>"></script><?php endif; ?>
 </body>

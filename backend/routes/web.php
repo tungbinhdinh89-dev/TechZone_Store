@@ -24,6 +24,8 @@ $admin = static function (): \App\Http\AdminController {
     $app=new \App\Application(Database::connect(require dirname(__DIR__).'/config/database.php'));
     return new \App\Http\AdminController($app->users);
 };
+$router->get('/api/admin',static fn()=>$admin()->index());
+$router->get('/api/admin/{section}',static fn(string $section)=>$admin()->index($section));
 $router->get('/admin',static fn()=>$admin()->index());
 $router->get('/admin/{section}',static fn(string $section)=>$admin()->index($section));
 $router->get('/admin-assets/{file}',static fn(string $file)=>\App\Http\AdminController::asset($file));
