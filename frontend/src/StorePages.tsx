@@ -506,6 +506,28 @@ function ProductDetail({ id }: { id: string }) {
 function ZapIcon() {
   return <CheckCircle size={16} />
 }
+function PurchaseSteps({ step }: { step: 1 | 2 | 3 }) {
+  const steps = [
+    { num: 1, label: "Giỏ hàng" },
+    { num: 2, label: "Thanh toán" },
+    { num: 3, label: "Hoàn tất" },
+  ]
+  return (
+    <ol className="purchase-steps" aria-label="Tiến trình mua hàng">
+      {steps.map(({ num, label }) => {
+        const state = num < step ? "done" : num === step ? "current" : "upcoming"
+        return (
+          <li key={num} className={`purchase-step is-${state}`} aria-current={num === step ? "step" : undefined}>
+            <span className="purchase-step-badge">
+              {num < step ? <Check size={14} /> : num}
+            </span>
+            <span>{label}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 function Cart() {
   const { db, sync, notify } = useShop()
   const [coupon, setCoupon] = useState("")
@@ -515,6 +537,7 @@ function Cart() {
   return (
     <main className="container page">
       <Breadcrumb name="Giỏ hàng" />
+      <PurchaseSteps step={1} />
       <Title
         sub={`${cart.reduce((s, i) => s + i.quantity, 0)} sản phẩm đã được chọn`}
       >
@@ -533,19 +556,29 @@ function Cart() {
       ) : (
         <div className="checkout-layout">
           <section className="surface cart-items">
+            <div className="cart-table-head" aria-hidden="true">
+              <span>Sản phẩm</span>
+              <span>Đơn giá</span>
+              <span>Số lượng</span>
+              <span>Thành tiền</span>
+              <span />
+            </div>
             {cart.map((item) => {
               const p = db.products.find((p) => p.id === item.productId)
               if (!p) return null
               return (
                 <div className="cart-item" key={item.productId}>
-                  <ProductImage product={p} />
-                  <div className="cart-item-info">
-                    <NavLink to={`/product/${p.id}`}>{p.name}</NavLink>
-                    <span className="muted">
-                      {p.specs.slice(0, 2).join(" · ")}
-                    </span>
-                    <strong>{money(p.price)}</strong>
+                  <div className="cart-product-col">
+                    <ProductImage product={p} />
+                    <div className="cart-item-info">
+                      <NavLink className="cart-item-name" to={`/product/${p.id}`}>{p.name}</NavLink>
+                      <span className="muted">
+                        {p.brand} · {p.specs.slice(0, 2).join(" · ")}
+                      </span>
+                      <span className="cart-unit-mobile">{money(p.price)}</span>
+                    </div>
                   </div>
+                  <div className="cart-unit-price">{money(p.price)}</div>
                   <Quantity
                     value={item.quantity}
                     max={p.stock}
@@ -721,6 +754,7 @@ function Checkout({ route }: { route: string }) {
   if (success)
     return (
       <main className="container page">
+        <PurchaseSteps step={3} />
         <div className="checkout-success">
           <CheckCircle size={64} strokeWidth={1.2} />
           <h1 className="text-title">
@@ -763,6 +797,7 @@ function Checkout({ route }: { route: string }) {
   return (
     <main className="container page">
       <Breadcrumb name="Thanh toán" />
+      <PurchaseSteps step={2} />
       <Title sub={selection ? "Mua ngay chỉ thanh toán sản phẩm đã chọn. Giỏ hàng cũ được giữ nguyên." : "Chỉ một bước nữa để nâng cấp trải nghiệm công nghệ của bạn."}>
         Hoàn tất đơn hàng
       </Title>
