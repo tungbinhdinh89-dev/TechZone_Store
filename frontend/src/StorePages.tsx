@@ -545,11 +545,11 @@ function Cart() {
       </Title>
       {!cart.length ? (
         <Empty
-          title="Giỏ hàng đang chờ bạn"
-          body="Khám phá những linh kiện phù hợp để bắt đầu cấu hình mơ ước."
+          title="Giỏ hàng đang trống"
+          body="Bạn chưa thêm sản phẩm nào vào giỏ hàng."
           action={
             <NavigationButton to={"/products"}>
-              Khám phá sản phẩm <ArrowRight size={16} />
+              Xem sản phẩm <ArrowRight size={16} />
             </NavigationButton>
           }
         />
@@ -758,7 +758,7 @@ function Checkout({ route }: { route: string }) {
         <div className="checkout-success">
           <CheckCircle size={64} strokeWidth={1.2} />
           <h1 className="text-title">
-            Cảm ơn bạn đã chọn TechZone!
+            Đặt hàng thành công!
           </h1>
           <p>
             Đơn hàng <strong>{success}</strong> đã được tiếp nhận.
@@ -798,7 +798,7 @@ function Checkout({ route }: { route: string }) {
     <main className="container page">
       <Breadcrumb name="Thanh toán" />
       <PurchaseSteps step={2} />
-      <Title sub={selection ? "Mua ngay chỉ thanh toán sản phẩm đã chọn. Giỏ hàng cũ được giữ nguyên." : "Chỉ một bước nữa để nâng cấp trải nghiệm công nghệ của bạn."}>
+      <Title sub={selection ? "Mua ngay chỉ thanh toán sản phẩm đã chọn. Giỏ hàng cũ được giữ nguyên." : "Kiểm tra lại thông tin nhận hàng và xác nhận đơn."}>
         Hoàn tất đơn hàng
       </Title>
       <Form validationAction={selection ? "checkout-buy-now" : "checkout"}

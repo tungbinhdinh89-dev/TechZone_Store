@@ -98,8 +98,7 @@ function Header({ route }: { route: string }) {
       <div className="top-strip">
         <div className="container top-strip-inner">
           <span className="flex items-center gap-md">
-            <ShieldCheck size={13} /> Công nghệ chính hãng. Trải nghiệm xứng
-            tầm.
+            <ShieldCheck size={13} /> Linh kiện máy tính chính hãng · Bảo hành theo hãng
           </span>
           <div className="top-links">
             <NavLink to="/about">
@@ -128,7 +127,7 @@ function Header({ route }: { route: string }) {
             aria-label="Tìm kiếm sản phẩm"
             value={query}
             onChange={setQuery}
-            placeholder="Bạn đang tìm linh kiện gì?"
+            placeholder="Tìm tên sản phẩm, mã linh kiện..."
             prefix={<Search size={18} />}
           />
           <Button type="submit" aria-label="Tìm kiếm">
@@ -312,22 +311,22 @@ function Benefits({ compact = false }: { compact?: boolean }) {
         {
           icon: ShieldCheck,
           title: "100% chính hãng",
-          sub: "An tâm trong từng lựa chọn",
+          sub: "Đầy đủ tem, hóa đơn và nguồn gốc rõ ràng",
         },
         {
           icon: Truck,
           title: "Giao hàng toàn quốc",
-          sub: "Miễn phí từ " + money(useShop().db.shipping.freeFrom),
+          sub: "Miễn phí cho đơn từ " + money(useShop().db.shipping.freeFrom),
         },
         {
           icon: Settings,
-          title: "Bảo hành tận tâm",
-          sub: "Hỗ trợ nhanh, đúng cam kết",
+          title: "Bảo hành theo hãng",
+          sub: "Tiếp nhận và hỗ trợ xử lý tại cửa hàng",
         },
         {
           icon: Headphones,
-          title: "Tư vấn chuyên sâu",
-          sub: "Đúng nhu cầu, tối ưu chi phí",
+          title: "Tư vấn kỹ thuật",
+          sub: "Hỗ trợ chọn linh kiện theo ngân sách",
         },
       ].map(({ icon: Icon, title, sub }) => (
         <div className="benefit" key={title}>
@@ -434,7 +433,6 @@ function Home() {
             alt={presentation['hero-title'] || 'Banner cửa hàng'}
           />}
           <div className="hero-orbit" />
-          <span className="hero-corner-label">POWERED BY PASSION.</span>
         </div>
         {promotions.length > 0 && <div className="hero-promos">
           {promotions.map(kind => {
@@ -484,9 +482,9 @@ function Home() {
               <Zap size={25} fill="currentColor" />
             </span>
             <h2>
-              Deal ngon mỗi ngày
+              Khuyến mãi nổi bật
             </h2>
-            <span className="deal-label">GIÁ TỐT · SỐ LƯỢNG CÓ HẠN</span>
+            <span className="deal-label">GIÁ ƯU ĐÃI · SỐ LƯỢNG CÓ HẠN</span>
           </div>
           <div className="deal-clock">
             <span>Kết thúc sau</span>
@@ -560,14 +558,14 @@ function Home() {
       </section>}
       <section className="featured-section">
         <Title level={2}
-          sub="Được yêu thích bởi cộng đồng TechZone"
+          sub="Các mẫu linh kiện được khách hàng chọn mua nhiều"
           action={
             <NavLink to="/products">
-              Khám phá sản phẩm <ArrowRight size={15} />
+              Xem tất cả sản phẩm <ArrowRight size={15} />
             </NavLink>
           }
         >
-          Lựa chọn cho góc máy của bạn
+          Sản phẩm nổi bật
         </Title>
         <div className="product-grid">
           {db.products
@@ -612,14 +610,14 @@ function Home() {
       </section>
       <section className="news-section">
         <Title level={2}
-          sub="Cập nhật xu hướng. Hiểu hơn về công nghệ."
+          sub="Kinh nghiệm chọn linh kiện và hướng dẫn sử dụng máy tính"
           action={
             <NavLink to="/news">
               Tất cả bài viết <ArrowRight size={15} />
             </NavLink>
           }
         >
-          Góc công nghệ
+          Tin công nghệ
         </Title>
         <div className="news-grid">
           {db.content.articles
@@ -677,10 +675,10 @@ function Footer() {
           </span>
           <div>
             <h2>
-              Công nghệ mới. Ưu đãi mới. Dành cho bạn.
+              Đăng ký nhận tin khuyến mãi
             </h2>
             <p>
-              Đăng ký để không bỏ lỡ deal tốt và những cập nhật từ TechZone.
+              Nhận thông báo khi có sản phẩm mới và chương trình giảm giá từ TechZone.
             </p>
           </div>
           <Form validationAction={"newsletter"}
@@ -746,7 +744,7 @@ function Footer() {
             <Mail size={15} /> {settings("setting-email", "Chưa cập nhật")}
           </p>
           <div className="footer-secure">
-            <ShieldCheck size={19} /> Chính hãng · Tận tâm · Minh bạch
+            <ShieldCheck size={19} /> Linh kiện chính hãng · Bảo hành rõ ràng
           </div>
           <NavLink to="/account">
             <User size={15} /> Tài khoản & đơn hàng
@@ -755,7 +753,7 @@ function Footer() {
       </div>
       <div className="container footer-bottom">
         <span>© {new Date().getFullYear()} {brand}. Copyright by Nguyễn Thanh Tùng.</span>
-        <span>Đồng hành cùng đam mê công nghệ</span>
+        <span>Cửa hàng linh kiện & dịch vụ máy tính</span>
         <NavLink to="/policies">Điều khoản & quyền riêng tư</NavLink>
       </div>
     </footer>

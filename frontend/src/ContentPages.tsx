@@ -49,7 +49,6 @@ function PageIntro({
       <span className="eyebrow">{eyebrow}</span>
       <h1>
         {title}
-        <span className="heading-dot">.</span>
       </h1>
       <p>{text}</p>
     </div>
@@ -113,9 +112,9 @@ function News({ id, route }: { id?: string; route: string }) {
           <div className="article-signoff">
             <ShieldCheck size={24} />
             <div>
-              <strong>Đội ngũ TechZone</strong>
+              <strong>Đội ngũ kỹ thuật TechZone</strong>
               <p className="muted">
-                Chia sẻ kiến thức. Đồng hành cùng đam mê công nghệ.
+                Tổng hợp kinh nghiệm thực tế về linh kiện và sửa chữa máy tính.
               </p>
             </div>
           </div>
@@ -187,9 +186,9 @@ function News({ id, route }: { id?: string; route: string }) {
     <>
       <Breadcrumb name="Tin công nghệ" />
       <PageIntro
-        eyebrow="TECHZONE JOURNAL"
-        title="Hiểu công nghệ. Chọn thông minh"
-        text="Kiến thức, xu hướng và cảm hứng cho góc máy của bạn."
+        eyebrow="TIN CÔNG NGHỆ"
+        title="Tin công nghệ & hướng dẫn"
+        text="Bài viết chia sẻ kinh nghiệm chọn linh kiện, lắp ráp và sử dụng máy tính."
       />
       <div className="news-toolbar">
         <div className="tab-bar">
@@ -276,14 +275,13 @@ function About() {
     <>
       <Breadcrumb name="Về TechZone" />
       <PageIntro
-        eyebrow="KHÔNG CHỈ LÀ LINH KIỆN"
+        eyebrow="GIỚI THIỆU"
         title={db.presentation?.['about-title'] || 'Thông tin giới thiệu đang cập nhật'}
         text={db.presentation?.['about-intro'] || ''}
       />
       <div className="about-layout">
         <div className="about-image">
           {db.presentation?.['about-image'] && <img src={db.presentation['about-image']} alt={db.presentation['about-title'] || 'Ảnh giới thiệu'} />}
-          <span>BUILT FOR YOUR NEXT CHAPTER.</span>
         </div>
         <div className="form-stack">
           {published.map((c) => (
@@ -312,13 +310,13 @@ function About() {
       </div>}
       <div className="content-cta">
         <h2>
-          Cấu hình tiếp theo của bạn bắt đầu tại đây.
+          Cần tư vấn chọn linh kiện hoặc lắp PC?
         </h2>
         <NavigationButton
           to={"/products"}
           iconEnd={<ArrowRight size={16} />}
         >
-          Khám phá TechZone
+          Xem danh sách sản phẩm
         </NavigationButton>
       </div>
     </>
@@ -480,9 +478,9 @@ function FAQ({route}:{route:string}) {
     <>
       <Breadcrumb name="Câu hỏi thường gặp" />
       <PageIntro
-        eyebrow="CHÚNG TÔI CÓ THỂ GIÚP GÌ?"
-        title="Một câu hỏi. Một lời giải đáp"
-        text="Những điều bạn cần biết trước, trong và sau khi mua hàng tại TechZone."
+        eyebrow="HỖ TRỢ KHÁCH HÀNG"
+        title="Câu hỏi thường gặp"
+        text="Giải đáp nhanh các thắc mắc về đặt hàng, giao hàng, bảo hành và đổi trả."
       />
       <div className="faq-wrap">
         <InputField name="q" maxLength={100}
@@ -548,9 +546,9 @@ function Contact() {
     <>
       <Breadcrumb name="Liên hệ" />
       <PageIntro
-        eyebrow="CHÚNG TÔI LUÔN LẮNG NGHE"
-        title="Cùng bắt đầu một cuộc trò chuyện"
-        text="Cần tư vấn cấu hình, hỗ trợ đơn hàng hay chia sẻ góp ý? TechZone luôn ở đây."
+        eyebrow="LIÊN HỆ"
+        title="Liên hệ với TechZone"
+        text="Gửi yêu cầu tư vấn cấu hình, đặt lịch kiểm tra máy hoặc hỏi thông tin đơn hàng."
       />
       <div className="contact-layout">
         <section className="contact-info">
@@ -676,9 +674,9 @@ function Policies() {
     <>
       <Breadcrumb name="Chính sách & điều khoản" />
       <PageIntro
-        eyebrow="MINH BẠCH TỪ ĐẦU"
-        title="An tâm trong từng lựa chọn"
-        text="Các thông tin cần biết khi trải nghiệm TechZone."
+        eyebrow="CHÍNH SÁCH"
+        title="Chính sách & điều khoản"
+        text="Quy định về giao hàng, thanh toán, bảo hành, đổi trả và bảo mật thông tin."
       />
       <div className="surface prose policy-content">
         <h2 className="text-title">
