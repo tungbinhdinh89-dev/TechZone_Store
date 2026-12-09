@@ -28,43 +28,43 @@
       "id": "ssd",
       "name": "SSD / HDD - Ổ cứng",
       "short": "SSD / HDD",
-      "detail": "Nhanh hơn, lưu nhiều hơn"
+      "detail": "NVMe, SATA, dung lượng lớn"
     },
     {
       "id": "psu",
       "name": "Nguồn máy tính",
       "short": "Nguồn / PSU",
-      "detail": "Ổn định & bền bỉ"
+      "detail": "80 Plus Bronze, Gold, Modular"
     },
     {
       "id": "case",
       "name": "Case - Vỏ máy tính",
       "short": "Case PC",
-      "detail": "Dấu ấn riêng của bạn"
+      "detail": "ATX, mATX, kính cường lực"
     },
     {
       "id": "cooling",
       "name": "Tản nhiệt máy tính",
       "short": "Tản nhiệt",
-      "detail": "Mát mẻ, hiệu năng cao"
+      "detail": "Tản khí, tản nước AIO"
     },
     {
       "id": "monitor",
       "name": "Màn hình máy tính",
       "short": "Màn hình",
-      "detail": "Mọi chi tiết đều sắc nét"
+      "detail": "IPS, 144Hz–240Hz, Full HD & 2K"
     },
     {
       "id": "accessories",
       "name": "Bàn phím, chuột & phụ kiện",
       "short": "Phụ kiện",
-      "detail": "Hoàn thiện góc máy"
+      "detail": "Bàn phím cơ, chuột gaming"
     },
     {
       "id": "pc",
       "name": "PC Gaming & Workstation",
       "short": "PC Gaming",
-      "detail": "Sẵn sàng chiến game"
+      "detail": "Cấu hình lắp sẵn theo nhu cầu"
     }
   ],
   "products": [
@@ -1673,8 +1673,8 @@
     "articles": [
       {
         "id": "news-1",
-        "title": "Build PC 20 triệu: Cấu hình nào đáng mua nhất 2026?",
-        "body": "Một bộ PC tốt không chỉ nằm ở thông số. Đó là sự cân bằng giữa CPU, GPU và nhu cầu sử dụng thực tế.\n\nVới ngân sách 20 triệu, Intel Core i5-14400F kết hợp GeForce RTX 4060 mang lại trải nghiệm Full HD mượt mà. RAM 16GB là mức khởi đầu hợp lý; nâng lên 32GB nếu bạn làm đồ họa hoặc đa nhiệm.\n\nĐừng tiết kiệm quá mức cho bộ nguồn. Nguồn 650W đạt chuẩn 80 Plus từ thương hiệu uy tín giúp hệ thống vận hành ổn định. SSD NVMe 1TB và case thông thoáng sẽ hoàn thiện cấu hình.\n\nLiên hệ TechZone để được tư vấn cấu hình phù hợp và lắp ráp miễn phí.",
+        "title": "Build PC 20 triệu: Gợi ý cấu hình cân đối để học tập và chơi game",
+        "body": "Với ngân sách khoảng 20 triệu đồng, bạn nên phân bổ tiền hợp lý cho CPU, card màn hình và bộ nguồn thay vì dồn hết vào một linh kiện duy nhất.\n\nCặp Intel Core i5-14400F đi cùng GeForce RTX 4060 8GB hiện là lựa chọn dễ dùng cho nhu cầu học tập, làm việc văn phòng và chơi game Full HD mượt mà. RAM 16GB đủ cho hầu hết tác vụ cơ bản; nếu hay mở nhiều tab trình duyệt, chạy máy ảo hoặc dựng video, bạn nên lên sẵn 32GB.\n\nVề bộ nguồn, hãy chọn loại 650W chuẩn 80 Plus từ hãng uy tín để máy chạy ổn định lâu dài. Kết hợp thêm SSD NVMe 1TB và vỏ case có mặt lưới thoáng khí là bạn đã có một bộ máy hoàn chỉnh.\n\nNếu cần điều chỉnh cấu hình theo đúng ngân sách, bạn có thể nhắn trực tiếp cho TechZone để kỹ thuật viên lên danh sách linh kiện và hỗ trợ lắp ráp miễn phí.",
         "extra": "Tư vấn cấu hình",
         "image": "/images/news-1.jpg",
         "status": "published",
@@ -1682,8 +1682,8 @@
       },
       {
         "id": "news-2",
-        "title": "DDR4 hay DDR5: Đâu là lựa chọn phù hợp cho bạn?",
-        "body": "DDR5 cung cấp băng thông cao hơn, phù hợp các nền tảng mới. DDR4 vẫn là lựa chọn tiết kiệm và đủ tốt cho chơi game Full HD.\n\nHãy kiểm tra loại RAM mà mainboard hỗ trợ trước khi mua. DDR4 và DDR5 không thể lắp thay thế cho nhau. Với máy mới, 32GB DDR5 là lựa chọn dài hạn đáng cân nhắc.",
+        "title": "Nên chọn RAM DDR4 hay DDR5 khi lắp máy mới?",
+        "body": "Nhiều người băn khoăn giữa DDR4 và DDR5 khi mua máy mới. Thực tế, lựa chọn phụ thuộc chủ yếu vào mainboard bạn định dùng và ngân sách hiện có.\n\nDDR4 có giá rẻ hơn, dễ nâng cấp nếu bạn đang tận dụng linh kiện cũ và vẫn đáp ứng tốt nhu cầu học tập, làm việc hay chơi game Full HD. Ngược lại, DDR5 có tốc độ truyền dữ liệu cao hơn, phù hợp với các dòng CPU đời mới và giúp bạn dễ nâng cấp về sau.\n\nLưu ý quan trọng: khe cắm DDR4 và DDR5 khác nhau hoàn toàn nên không thể lắp lẫn. Trước khi đặt mua RAM, hãy xem kỹ thông số mainboard để tránh mua nhầm.",
         "extra": "Kiến thức công nghệ",
         "image": "/images/news-2.jpg",
         "status": "published",
@@ -1691,8 +1691,8 @@
       },
       {
         "id": "news-3",
-        "title": "5 mẹo nâng cấp góc gaming mà không tốn quá nhiều",
-        "body": "Bắt đầu bằng cách sắp xếp dây cáp, vệ sinh bàn và đặt màn hình ngang tầm mắt.\n\nMột con chuột vừa tay, bàn phím phù hợp và ánh sáng dịu sẽ tạo khác biệt lớn. Hãy ưu tiên trải nghiệm sử dụng thay vì chỉ chạy theo RGB.",
+        "title": "5 cách sắp xếp góc máy tính gọn gàng, dễ chịu hơn khi ngồi lâu",
+        "body": "Để góc làm việc và chơi game thoải mái hơn, bạn không nhất thiết phải mua thêm nhiều phụ kiện đắt tiền. Chỉ cần chỉnh lại vài điểm nhỏ dưới đây là đã thấy khác biệt rõ rệt:\n\n1. Gom dây điện và dây tín hiệu phía sau bàn bằng dây rút hoặc máng đi dây.\n2. Đặt màn hình ngang tầm mắt để đỡ mỏi cổ khi ngồi lâu.\n3. Chọn chuột vừa kích cỡ tay và bàn phím có hành trình phím phù hợp thói quen gõ.\n4. Dùng thêm đèn bàn ánh sáng trung tính để giảm mỏi mắt buổi tối.\n5. Vệ sinh bụi trên bàn phím, lót chuột và lưới lọc bụi case định kỳ mỗi tháng.",
         "extra": "Góc gaming",
         "image": "/images/news-3.jpg",
         "status": "published",
@@ -1700,19 +1700,19 @@
       },
       {
         "id": "article-seed-upgrade",
-        "title": "Chuẩn bị gì trước khi nâng cấp máy tính?",
+        "title": "Cần kiểm tra gì trước khi nâng cấp linh kiện máy tính?",
         "extra": "Kiến thức công nghệ",
         "image": "/images/news-2.jpg",
-        "body": "Nâng cấp máy tính nên bắt đầu bằng việc xác định nhu cầu: học tập, làm việc, chơi game hay sáng tạo nội dung. Ghi lại các tác vụ thường dùng và vấn đề đang gặp để lựa chọn linh kiện phù hợp.\n\nKiểm tra cấu hình hiện tại, socket CPU, loại RAM, khe lưu trữ, công suất nguồn và kích thước case. Không chọn linh kiện chỉ dựa vào tên thương hiệu hoặc hình ảnh.\n\nSao lưu dữ liệu quan trọng trước khi thao tác. Tắt máy, ngắt nguồn và đọc hướng dẫn của thiết bị. Khi chưa chắc chắn về khả năng tương thích, hãy cung cấp cấu hình cho kỹ thuật viên để được kiểm tra.\n\nSau khi lắp đặt, kiểm tra nhiệt độ, khả năng nhận linh kiện và độ ổn định qua các tác vụ thường ngày. Đây là nội dung mẫu để kiểm tra trang tin của TechZone.",
+        "body": "Trước khi mua linh kiện về nâng cấp, bạn nên xác định rõ máy đang chậm ở đâu: mở ứng dụng lâu (thường do ổ cứng HDD/SSD yếu), hay bị đầy bộ nhớ khi mở nhiều tab (do thiếu RAM), hay giật lag khi chơi game và dựng hình (do CPU hoặc card màn hình).\n\nTiếp theo, hãy kiểm tra độ tương thích với máy hiện tại: socket CPU trên mainboard, chuẩn RAM (DDR4 hay DDR5), số khe M.2 còn trống, công suất bộ nguồn và chiều dài card đồ họa so với vỏ case.\n\nTrước khi tháo lắp, nhớ sao lưu dữ liệu quan trọng, tắt máy hoàn toàn và rút dây nguồn. Sau khi lắp xong, bật máy kiểm tra hệ thống đã nhận đủ linh kiện và theo dõi nhiệt độ CPU/GPU trong 15–20 phút sử dụng thực tế.",
         "status": "published",
         "createdAt": "2026-11-24T00:00:00Z"
       },
       {
         "id": "article-seed-desk",
-        "title": "Sắp xếp góc làm việc gọn gàng với phụ kiện phù hợp",
+        "title": "Cách chọn bàn phím, chuột và bố trí góc làm việc hợp lý",
         "extra": "Tư vấn cấu hình",
         "image": "/images/news-3.jpg",
-        "body": "Một góc làm việc thuận tiện cần đủ không gian cho màn hình, bàn phím, chuột và tài liệu. Đặt các thiết bị thường dùng trong tầm với và tránh che các khe thông gió của máy tính.\n\nĐi dây dọc mép bàn bằng dây buộc phù hợp. Chừa khoảng trống cho đầu kết nối để có thể di chuyển thiết bị mà không kéo căng cáp.\n\nKhi chọn bàn phím và chuột, cân nhắc kích thước bàn, cảm giác sử dụng và nhu cầu kết nối. Đèn trang trí là yếu tố tùy chọn; ưu tiên sự thoải mái và ánh sáng phù hợp với công việc.\n\nVệ sinh định kỳ theo hướng dẫn của nhà sản xuất. Nội dung này là bài viết mẫu phục vụ kiểm tra giao diện tin tức và tìm kiếm trên TechZone.",
+        "body": "Bàn làm việc không cần quá rộng nhưng nên chừa đủ khoảng trống cho màn hình, bàn phím, chuột và chỗ để tay. Tránh đặt thùng máy quá sát tường hoặc bịt kín mặt lưới hút gió vì sẽ làm máy nóng nhanh hơn.\n\nKhi đi dây, hãy chừa một đoạn dây dư gần đầu cắm để khi cần vệ sinh hoặc di chuyển thiết bị không làm gãy cổng kết nối.\n\nVới bàn phím và chuột, yếu tố quan trọng nhất là cảm giác cầm nắm và độ bền khi dùng hằng ngày. Nếu hay gõ văn bản hoặc lập trình trong phòng chung, bạn nên chọn switch êm (Linear hoặc Tactile nhẹ) thay vì loại phát ra tiếng click lớn.",
         "status": "published",
         "createdAt": "2026-11-24T00:00:00Z"
       }
@@ -1769,8 +1769,8 @@
     "company": [
       {
         "id": "company-1",
-        "title": "Công nghệ cho mọi đam mê.",
-        "body": "TechZone là điểm đến của những người yêu công nghệ. Chúng tôi mang đến linh kiện chính hãng, những cấu hình được tuyển chọn kỹ lưỡng và dịch vụ tận tâm.\n\nTừ góc học tập đầu tiên đến cỗ máy sáng tạo chuyên nghiệp, TechZone luôn đồng hành cùng bạn. Minh bạch về giá, rõ ràng về bảo hành và tư vấn đúng nhu cầu là những điều chúng tôi cam kết.",
+        "title": "Về cửa hàng TechZone",
+        "body": "TechZone chuyên cung cấp linh kiện máy tính chính hãng, lắp ráp PC theo yêu cầu và dịch vụ vệ sinh, nâng cấp, sửa chữa máy tính tại TP. Hồ Chí Minh.\n\nChúng tôi niêm yết giá rõ ràng, tư vấn đúng nhu cầu sử dụng và hỗ trợ bảo hành theo đúng quy định của hãng.",
         "extra": "123 Nguyễn Văn Linh, Quận 7, TP. Hồ Chí Minh",
         "image": "",
         "status": "published",
