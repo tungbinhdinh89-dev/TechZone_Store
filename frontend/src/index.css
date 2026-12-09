@@ -1263,13 +1263,51 @@ footer { background: var(--tz-white); }
 
 .auth-entry { max-width: 520px; margin: 24px auto; }
 
-/* Standardize editable vs disabled inputs across storefront */
-.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select) { background: var(--tz-white); border-color: #d0d5dd; }
-.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select):disabled,
-.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select):read-only { background: var(--tz-canvas); color: var(--tz-muted); border-color: var(--tz-border); }
-:root[data-theme="dark"] .page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select) { background: #0f172a; border-color: #334155; color: #f1f5f9; }
-:root[data-theme="dark"] .page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select):disabled,
-:root[data-theme="dark"] .page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select):read-only { background: #1e293b; color: #64748b; border-color: #1f2937; }
+/* Standardize Astra input wrappers and editable vs disabled states across storefront */
+.page div:has(> input:not([type=checkbox]):not([type=radio]):not([type=file])),
+.page div:has(> textarea) {
+  background: var(--tz-white);
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.page div:has(> input:not([type=checkbox]):not([type=radio]):not([type=file])):focus-within,
+.page div:has(> textarea):focus-within {
+  border-color: var(--tz-blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tz-blue) 14%, transparent);
+}
+.page div:has(> input:not([type=checkbox]):not([type=radio]):not([type=file]):disabled),
+.page div:has(> input:not([type=checkbox]):not([type=radio]):not([type=file]):read-only),
+.page div:has(> textarea:disabled),
+.page div:has(> textarea:read-only) {
+  background: var(--tz-canvas);
+  border-color: var(--tz-border);
+}
+.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea) {
+  background: transparent;
+  color: var(--tz-ink);
+}
+.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea):disabled,
+.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea):read-only {
+  color: var(--tz-muted);
+}
+.page select { background: var(--tz-white); border-color: #d0d5dd; color: var(--tz-ink); }
+:root[data-theme="dark"] .page div:has(> input:not([type=checkbox]):not([type=radio]):not([type=file])),
+:root[data-theme="dark"] .page div:has(> textarea),
+:root[data-theme="dark"] .page select {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+:root[data-theme="dark"] .page div:has(> input:not([type=checkbox]):not([type=radio]):not([type=file]):disabled),
+:root[data-theme="dark"] .page div:has(> input:not([type=checkbox]):not([type=radio]):not([type=file]):read-only),
+:root[data-theme="dark"] .page div:has(> textarea:disabled),
+:root[data-theme="dark"] .page div:has(> textarea:read-only) {
+  background: #1e293b;
+  border-color: #1f2937;
+}
+.coupon-form { align-items: stretch; }
+.coupon-form > button { min-height: 44px; border-radius: 10px; }
 
 /* Language & theme switcher buttons */
 .pref-controls { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
