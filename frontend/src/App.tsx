@@ -49,15 +49,25 @@ function useRoute() {
 }
 function Brand({ light = false }: { light?: boolean }) {
   const p=useShop().db.presentation ?? {}
+  const name = p['brand-name'] || 'TechZone'
   return (
     <NavigationButton
       variant="subtle"
       className={`brand ${light ? "brand-light" : ""}`}
       to={"/"}
-      aria-label={`${p['brand-name'] || 'Thương hiệu'} - Trang chủ`}
+      aria-label={`${name} - Trang chủ`}
     >
-      {p['brand-logo'] && <img className="cms-brand-logo" src={p['brand-logo']} alt="" />}
-      <span>{p['brand-name'] || 'Thương hiệu'}</span>
+      {p['brand-logo'] ? (
+        <img className="cms-brand-logo" src={p['brand-logo']} alt="" />
+      ) : (
+        <span className="brand-mark" aria-hidden="true">
+          <Zap size={18} fill="currentColor" />
+        </span>
+      )}
+      <span>
+        {name}
+        <span className="brand-period">.</span>
+      </span>
     </NavigationButton>
   )
 }
@@ -207,10 +217,6 @@ function Header({ route }: { route: string }) {
               ["/", "Trang chủ"],
               ["/products", "Sản phẩm"],
               ["/services", "Dịch vụ"],
-              ["/pricing", "Bảng giá"],
-              ["/news", "Tin công nghệ"],
-              ["/about", "Giới thiệu"],
-              ["/contact", "Liên hệ"],
             ].map(([path, name]) => (
               <NavLink
                 key={path}
@@ -220,10 +226,42 @@ function Header({ route }: { route: string }) {
                 {name}
               </NavLink>
             ))}
+            <NavLink
+              to="/products?sale=1"
+              className={route === "/products?sale=1" ? "active nav-promo-link" : "nav-promo-link"}
+            >
+              <Zap size={15} fill="currentColor" /> Khuyến mãi
+            </NavLink>
+            <details
+              className="nav-support-menu"
+              key={`support-${route}`}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  event.currentTarget.open = false
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.currentTarget.open = false
+                  event.currentTarget.querySelector("summary")?.focus()
+                }
+              }}
+            >
+              <summary className={["/pricing", "/news", "/about", "/contact", "/faq", "/policies"].includes(route.split("?")[0]) ? "active" : ""}>
+                Hỗ trợ <ChevronDown size={14} />
+              </summary>
+              <div className="nav-support-dropdown">
+                <NavLink to="/pricing">Bảng giá dịch vụ</NavLink>
+                <NavLink to="/news">Tin công nghệ</NavLink>
+                <NavLink to="/faq">Câu hỏi thường gặp</NavLink>
+                <NavLink to="/about">Giới thiệu TechZone</NavLink>
+                <NavLink to="/contact">Liên hệ & đặt lịch</NavLink>
+              </div>
+            </details>
             <NavLink to="/account" className="mobile-account-link"><User size={18} /> Tài khoản của tôi</NavLink>
           </nav>
-          <NavLink to="/products?sale=1" className="nav-sale">
-            <Zap size={15} fill="currentColor" /> Ưu đãi hôm nay
+          <NavLink to="/contact" className="nav-sale">
+            <Headphones size={15} /> Tư vấn cấu hình
           </NavLink>
         </div>
       </div>
@@ -343,14 +381,6 @@ function Home() {
     .slice(0, 5)
   return (
     <main className="container home">
-      <div className="welcome-line">
-        <span className="flex items-center gap-md">
-          <span className="tiny-dot" /> NÂNG CẤP CÔNG NGHỆ, NÂNG TẦM TRẢI NGHIỆM
-        </span>
-        <span>
-          {presentation['home-intro'] || 'Nội dung giới thiệu đang cập nhật'} <ArrowUpRight size={14} />
-        </span>
-      </div>
       <section className={`hero-layout ${promotions.length ? '' : 'hero-layout-no-promos'}`} aria-label="Ưu đãi nổi bật">
         <aside className="hero-categories">
           <CategoryList />
@@ -422,7 +452,7 @@ function Home() {
       </section>
       <Benefits />
       <section className="category-section">
-        <Title level={2} sub="Linh kiện phù hợp cho mọi cấu hình">Bạn đang tìm gì?</Title>
+        <Title level={2} sub="Chọn nhanh nhóm linh kiện phù hợp nhu cầu của bạn">Bạn đang tìm sản phẩm gì?</Title>
         <div className="category-tiles">
           {categories
             .filter((c) => !["psu", "case", "cooling"].includes(c.id))

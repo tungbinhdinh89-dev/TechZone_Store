@@ -188,13 +188,19 @@ export function ProductCard({
   return (
     <article className="product-card">
       <div className="product-top">
-        <span className="discount">{discount ? `-${discount}%` : "Mới"}</span>
+        <div className="product-badges">
+          <span className={`stock product-stock-badge ${product.stock ? "" : "out"}`}>
+            <span className="status-dot" />
+            {product.stock ? "Còn hàng" : "Hết hàng"}
+          </span>
+          {discount > 0 && <span className="discount">-{discount}%</span>}
+        </div>
         <IconButton
           variant="subtle"
           size="small"
           aria-label={liked ? "Bỏ yêu thích" : "Yêu thích"}
           className={liked ? "favorite is-liked" : "favorite"}
-          icon={<Heart size={24} fill={liked ? "currentColor" : "none"} />}
+          icon={<Heart size={20} fill={liked ? "currentColor" : "none"} />}
           onClick={favorite}
         />
       </div>
@@ -210,34 +216,27 @@ export function ProductCard({
         {product.name}
       </NavLink></h2>
       <div className="product-specs">
-        {product.specs.slice(0, 2).map((spec) => (
+        {product.specs.slice(0, 3).map((spec) => (
           <span key={spec}>{spec}</span>
         ))}
       </div>
-      <div className="price-old">
-        {product.oldPrice > product.price ? (
-          money(product.oldPrice)
-        ) : (
-          <span>&nbsp;</span>
+      <div className="product-pricing">
+        <div className="price">{money(product.price)}</div>
+        {product.oldPrice > product.price && (
+          <div className="price-old">{money(product.oldPrice)}</div>
         )}
       </div>
-      <div className="product-bottom">
-        <div>
-          <div className="price">{money(product.price)}</div>
-          <div className={`stock ${product.stock ? "" : "out"}`}>
-            <span className="status-dot" />
-            {product.stock ? "Còn hàng" : "Hết hàng"}
-          </div>
-        </div>
-        <IconButton
-          aria-label={`Thêm ${product.name} vào giỏ`}
-          variant="neutral"
-          className="add-cart"
-          icon={<ShoppingCart size={24} />}
-          onClick={add}
-          disabled={!product.stock}
-        />
-      </div>
+      <div className="product-warranty">Bảo hành chính hãng</div>
+      <button
+        type="button"
+        aria-label={`Thêm ${product.name} vào giỏ`}
+        className="add-cart-cta add-cart"
+        onClick={add}
+        disabled={!product.stock}
+      >
+        <ShoppingCart size={16} />
+        <span>{product.stock ? "Thêm vào giỏ hàng" : "Tạm hết hàng"}</span>
+      </button>
     </article>
   )
 }

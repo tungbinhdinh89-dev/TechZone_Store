@@ -86,9 +86,14 @@ final readonly class SiteService
     private function present(string $group,array $r): array
     {
         $status=match($r['status']){'active','published'=>'published','draft'=>'pending',default=>'hidden'};
-        return ['id'=>(string)($group==='settings'?$r['setting_key']:$r['id']),
+        $item=['id'=>(string)($group==='settings'?$r['setting_key']:$r['id']),
             'title'=>$r['title']??$r['name'],'body'=>$r['content']??$r['description']??$r['setting_value'],
             'extra'=>$group==='pricing'?(string)$r['price']:($r['extra']??$r['price_label']??''),
             'image'=>$r['image_path']??$r['file_path']??'','status'=>$status,'createdAt'=>str_replace(' ','T',$r['created_at']).'Z'];
+        if(in_array($group,['services','pricing'],true)){
+            $item['price']=isset($r['price'])?(string)$r['price']:'';
+            $item['priceLabel']=(string)($r['price_label']??'');
+        }
+        return $item;
     }
 }

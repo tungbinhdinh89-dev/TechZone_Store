@@ -22,6 +22,13 @@ import {
   CheckCircle,
   MessageCircle,
   Search,
+  Wrench,
+  Sparkles,
+  Cpu,
+  HardDrive,
+  Monitor,
+  Thermometer,
+  Calendar,
 } from "lucide-react"
 import { useShop } from "./shop-context"
 import { api } from "./service"
@@ -317,11 +324,33 @@ function About() {
     </>
   )
 }
+function serviceIconFor(title: string) {
+  const lower = title.toLowerCase()
+  if (lower.includes("keo") || lower.includes("nhiệt")) return Thermometer
+  if (lower.includes("vệ sinh") || lower.includes("bảo dưỡng")) return Sparkles
+  if (lower.includes("lắp ráp") || lower.includes("tư vấn") || lower.includes("pc")) return Cpu
+  if (lower.includes("linh kiện") || lower.includes("lắp đặt")) return HardDrive
+  if (lower.includes("hệ điều hành") || lower.includes("windows") || lower.includes("cài đặt") || lower.includes("phần mềm")) return Monitor
+  if (lower.includes("bảo hành") || lower.includes("kiểm tra")) return ShieldCheck
+  return Wrench
+}
+function formatServiceCost(item: Content, pricing: boolean) {
+  if (pricing) {
+    const amount = Number(item.extra)
+    if (Number.isFinite(amount) && amount > 0) return money(amount)
+    if (item.priceLabel?.trim()) return item.priceLabel.trim()
+    return "Liên hệ báo giá"
+  }
+  if (item.extra?.trim()) return item.extra.trim()
+  const amount = Number(item.price)
+  if (Number.isFinite(amount) && amount > 0) return money(amount)
+  return "Liên hệ báo giá"
+}
 function Services({ pricing = false, route }: { pricing?: boolean; route: string }) {
   const search=parseServiceSearch(route)
   const [query,setQuery]=useState(search.query)
   const [error,setError]=useState("")
-  const remote=useRemoteList<Content>(pricing?"pricing":"services",{q:search.query,page:search.page,perPage:6},!search.error)
+  const remote=useRemoteList<Content>(pricing?"pricing":"services",{q:search.query,page:search.page,perPage:12},!search.error)
   const loaded=!remote.loading && !remote.error && !search.error
   return (
     <>
@@ -330,13 +359,13 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
         eyebrow="TECHZONE CARE"
         title={
           pricing
-            ? "Giá rõ ràng. An tâm lựa chọn"
-            : "Chăm máy tận tâm. An tâm sử dụng"
+            ? "Bảng giá dịch vụ minh bạch"
+            : "Máy tính của bạn đang gặp vấn đề gì?"
         }
         text={
           pricing
-            ? "Minh bạch chi phí từ đầu. Chỉ thực hiện khi bạn đồng ý."
-            : "Từ tư vấn cấu hình đến chăm sóc góc máy, luôn có TechZone đồng hành."
+            ? "Chi phí rõ ràng từ đầu. Kỹ thuật viên kiểm tra và báo giá trước khi thực hiện."
+            : "Chọn dịch vụ phù hợp với tình trạng máy của bạn — TechZone hỗ trợ nhanh chóng, đúng nhu cầu."
         }
       />
       <Form validationAction={""} className="surface service-search" onSubmit={event=>{
@@ -346,34 +375,44 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
         const next=serviceSearchRoute(pricing,query)
         if(next===route)remote.retry();else go(next)
       }}>
-        <InputField name="q" label="Tìm dịch vụ theo tên hoặc mô tả" value={query} maxLength={100} onChange={value=>{setQuery(value);setError("")}} prefix={<Search size={16} />} />
+        <InputField name="q" label="Tìm dịch vụ theo tên hoặc mô tả" value={query} maxLength={100} onChange={value=>{setQuery(value);setError("")}} prefix={<Search size={16} />} placeholder="Ví dụ: vệ sinh, thay keo, nâng cấp, cài Windows..." />
         <Button type="submit">Tìm kiếm</Button>
-        <Button type="button" variant="neutral" onClick={()=>{setQuery("");setError("");const next=serviceSearchRoute(pricing,"");if(route===next)remote.retry();else go(next)}}>Xóa bộ lọc</Button>
+        {search.query && <Button type="button" variant="neutral" onClick={()=>{setQuery("");setError("");const next=serviceSearchRoute(pricing,"");if(route===next)remote.retry();else go(next)}}>Xóa bộ lọc</Button>}
       </Form>
-      {(error||search.error)&&<p role="alert">{error||search.error}</p>}
-      {remote.loading&&!search.error&&<p role="status">Đang tìm dịch vụ…</p>}
-      {remote.error&&!search.error&&<div role="alert"><p>{remote.error}</p><Button variant="neutral" onClick={remote.retry}>Thử lại</Button></div>}
-      {loaded&&<p role="status">{remote.pagination.total} dịch vụ{search.query?` cho “${search.query}”`:""}</p>}
-      {loaded&&!remote.items.length&&<Empty title="Không tìm thấy dịch vụ phù hợp" body="Hãy thử từ khóa khác hoặc xóa bộ lọc." />}
+      {(error||search.error)&&<p role="alert" className="form-error">{error||search.error}</p>}
+      {remote.loading&&!search.error&&<p role="status" className="muted">Đang tải danh sách dịch vụ…</p>}
+      {remote.error&&!search.error&&<div role="alert" className="surface"><p>{remote.error}</p><Button variant="neutral" onClick={remote.retry}>Thử lại</Button></div>}
+      {loaded&&search.query&&<p role="status" className="muted">{remote.pagination.total} dịch vụ cho “{search.query}”</p>}
+      {loaded&&!remote.items.length&&<Empty title="Không tìm thấy dịch vụ phù hợp" body="Hãy thử từ khóa khác hoặc liên hệ trực tiếp để được tư vấn." action={<NavigationButton to="/contact">Liên hệ kỹ thuật</NavigationButton>} />}
       {loaded&&remote.items.length>0&&(pricing ? (
         <div className="surface price-list">
           <div className="pricing-row pricing-head">
             <strong>Dịch vụ</strong>
             <strong>Chi phí tham khảo</strong>
+            <strong className="pricing-action-head">Thao tác</strong>
           </div>
-          {remote.items.map((p) => (
+          {remote.items.map((p) => {
+            const Icon = serviceIconFor(p.title)
+            return (
               <div className="pricing-row" key={p.id}>
-                <div>
-                  <strong>{p.title}</strong>
-                  <p className="muted">{p.body}</p>
+                <div className="pricing-service-info">
+                  <span className="service-icon service-icon-sm"><Icon size={18} strokeWidth={1.7} /></span>
+                  <div>
+                    <strong>{p.title}</strong>
+                    <p className="muted">{p.body}</p>
+                  </div>
                 </div>
-                <strong>
-                  {Number(p.extra) === 0
-                    ? "Miễn phí"
-                    : money(Number(p.extra) || 0)}
+                <strong className="pricing-cost">
+                  {formatServiceCost(p, true)}
                 </strong>
+                <div className="pricing-action">
+                  <NavigationButton variant="neutral" size="small" to="/contact" iconStart={<Calendar size={14} />}>
+                    Đặt lịch
+                  </NavigationButton>
+                </div>
               </div>
-            ))}
+            )
+          })}
           <p className="fine">
             Giá dịch vụ chưa bao gồm linh kiện và bản quyền phần mềm (nếu có).
             Chi phí cuối cùng được xác nhận sau khi kiểm tra thực tế.
@@ -381,39 +420,49 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
         </div>
       ) : (
         <div className="services-grid">
-          {remote.items.map((s, i) => (
+          {remote.items.map((s) => {
+            const Icon = serviceIconFor(s.title)
+            return (
               <article className="surface service-card" key={s.id}>
-                <span className="service-number">{String((search.page-1)*6+i+1).padStart(2,"0")}</span>
-                <Settings size={34} strokeWidth={1.2} />
-                <h2 className="text-title">
+                <span className="service-icon">
+                  <Icon size={24} strokeWidth={1.7} />
+                </span>
+                <h2 className="text-heading">
                   {s.title}
                 </h2>
                 <p className="muted">{s.body}</p>
-                <strong>{s.extra}</strong>
-                <NavLink to="/contact">
-                  Đặt lịch tư vấn <ArrowUpRight size={16} />
-                </NavLink>
+                <div className="service-card-footer">
+                  <strong className="service-price">{formatServiceCost(s, false)}</strong>
+                  <NavigationButton size="small" to="/contact" iconEnd={<ArrowRight size={14} />}>
+                    Đặt lịch ngay
+                  </NavigationButton>
+                </div>
               </article>
-            ))}
+            )
+          })}
         </div>
       ))}
-      {loaded&&remote.pagination.total>0&&<RemotePager pagination={remote.pagination} onPage={page=>go(serviceSearchRoute(pricing,search.query,page))} />}
+      {loaded&&remote.pagination.totalPages>1&&<RemotePager pagination={remote.pagination} onPage={page=>go(serviceSearchRoute(pricing,search.query,page))} />}
       <div className="content-cta">
         <div>
           <h2>
-            Máy của bạn cần được chăm sóc?
+            Máy của bạn cần được kiểm tra trực tiếp?
           </h2>
           <p className="muted">
-            Gửi yêu cầu, chúng tôi sẽ liên hệ để tư vấn và hẹn lịch phù hợp.
+            Gửi yêu cầu, kỹ thuật viên TechZone sẽ liên hệ tư vấn và hẹn lịch phù hợp.
           </p>
         </div>
         <NavigationButton to={"/contact"}>
           Liên hệ đặt lịch <ArrowRight size={16} />
         </NavigationButton>
       </div>
-      {!pricing && (
-        <NavLink to="/pricing">
+      {!pricing ? (
+        <NavLink to="/pricing" className="service-pricing-link">
           Xem bảng giá dịch vụ chi tiết <ArrowRight size={16} />
+        </NavLink>
+      ) : (
+        <NavLink to="/services" className="service-pricing-link">
+          Xem danh sách dịch vụ kỹ thuật <ArrowRight size={16} />
         </NavLink>
       )}
     </>

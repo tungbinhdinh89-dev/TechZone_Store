@@ -20,18 +20,19 @@
 }
 .ta-portal { background: #f9fafb; color: #344054; min-height: 100dvh; font-size: 14px; }
 .ta-portal *, .ta-dialog * { box-sizing: border-box; }
-.ta-sidebar { width: 290px; position: fixed; inset: 0 auto 0 0; z-index: 60; background: #fff; border-right: 1px solid #eaecf0; padding: 28px 20px 16px; display: flex; flex-direction: column; overflow-y: auto; transition: width .2s, transform .2s; }
-.ta-brand { display: flex; align-items: center; gap: 12px; color: #2459df; font-size: 24px; font-weight: 750; padding: 0 12px 28px; text-decoration: none; }
+.ta-sidebar { width: 256px; position: fixed; inset: 0 auto 0 0; z-index: 60; background: #fff; border-right: 1px solid #eaecf0; padding: 24px 16px 16px; display: flex; flex-direction: column; overflow-y: auto; transition: width .2s, transform .2s; }
+.ta-brand { display: flex; align-items: center; gap: 12px; color: #2455d9; font-size: 22px; font-weight: 750; padding: 0 10px 24px; text-decoration: none; }
 .ta-brand svg { flex-shrink: 0; }
-.ta-sidebar nav { display: flex; flex-direction: column; gap: 20px; }
-.ta-menu-title { color: #667085; text-transform: uppercase; font-size: 11px; letter-spacing: .1em; padding: 0 12px; margin: 0 0 8px; }
-.ta-nav-link { min-height: 44px; padding: 10px 12px; border-radius: 8px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #475467; font-weight: 500; margin: 2px 0; }
-.ta-nav-link:hover { background: #f2f4f7; }
-.ta-nav-link[aria-current=page] { background: #eef3ff; color: #2459df; }
+.ta-sidebar nav { display: flex; flex-direction: column; gap: 18px; }
+.ta-sidebar nav > div { display: flex; flex-direction: column; gap: 2px; }
+.ta-menu-title { color: #667085; text-transform: uppercase; font-size: 11px; font-weight: 600; letter-spacing: .08em; padding: 0 12px; margin: 0 0 6px; }
+.ta-nav-link { width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 8px; display: flex; align-items: center; gap: 11px; text-decoration: none; color: #344054; font-weight: 500; margin: 0; }
+.ta-nav-link:hover { background: #f2f4f7; color: #111b30; }
+.ta-nav-link[aria-current=page] { background: #eef3ff; color: #2455d9; font-weight: 600; }
 .ta-nav-link svg { flex-shrink: 0; }
-.ta-nav-count { margin-left: auto; padding: 1px 7px; border-radius: 5px; background: #eef3ff; color: #2459df; font-size: 12px; }
-.ta-sidebar-footer { border-top: 1px solid #eaecf0; padding-top: 12px; margin-top: 24px; }
-.ta-main { margin-left: 290px; min-width: 0; transition: margin-left .2s; }
+.ta-nav-count { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: #eef3ff; color: #2455d9; font-size: 12px; font-weight: 600; }
+.ta-sidebar-footer { border-top: 1px solid #eaecf0; padding-top: 12px; margin-top: 24px; display: flex; flex-direction: column; gap: 4px; }
+.ta-main { margin-left: 256px; min-width: 0; transition: margin-left .2s; }
 .ta-header { position: sticky; top: 0; z-index: 40; background: #fff; border-bottom: 1px solid #eaecf0; min-height: 80px; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ta-header-left, .ta-header-right { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .ta-breadcrumb { display: flex; gap: 8px; align-items: center; font-size: 13px; }
@@ -217,7 +218,13 @@ textarea.ta-input { min-height: 110px; resize: vertical; }
 }
 
 /* Shared SPA links keep the portal's navigation sizing and active states. */
-.ta-sidebar .ta-brand { padding: 0 12px 28px; font-size: 24px; font-weight: 750; color: #2459df; line-height: 1.5; border-radius: 0; }
-.ta-sidebar .ta-nav-link { min-height: 44px; padding: 10px 12px; border-radius: 8px; color: #475467; font-weight: 500; }
-.ta-sidebar .ta-nav-link:hover { background: #f2f4f7; }
-.ta-sidebar .ta-nav-link[aria-current=page] { background: #eef3ff; color: #2459df; }
+.ta-sidebar .ta-brand { padding: 0 10px 24px; font-size: 22px; font-weight: 750; color: #2455d9; line-height: 1.4; border-radius: 0; }
+.ta-sidebar .ta-nav-link { width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 8px; color: #344054; font-weight: 500; display: flex; align-items: center; }
+.ta-sidebar .ta-nav-link:hover { background: #f2f4f7; color: #111b30; }
+.ta-sidebar .ta-nav-link[aria-current=page] { background: #eef3ff; color: #2455d9; font-weight: 600; }
+.ta-card { box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+.ta-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.dashboard-period-tabs { display: inline-flex; padding: 3px; background: #f2f4f7; border-radius: 8px; gap: 2px; }
+.dashboard-period-tabs button { border: 0; background: transparent; color: #475467; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 6px; min-height: 30px; cursor: pointer; }
+.dashboard-period-tabs button:hover { color: #111b30; }
+.dashboard-period-tabs button.is-active { background: #fff; color: #2455d9; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }

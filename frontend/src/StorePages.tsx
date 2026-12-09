@@ -125,16 +125,19 @@ function Catalog({
   return (
     <main className="container page">
       <Breadcrumb name={favorites ? "Sản phẩm yêu thích" : "Sản phẩm"} />
-      <div className="catalog-banner">
-        <span className="eyebrow">CHÍNH HÃNG · GIÁ TỐT · TƯ VẤN TẬN TÂM</span>
+      <div className="catalog-header">
         <h1>
           {favorites
-            ? "Những lựa chọn bạn yêu thích."
+            ? "Sản phẩm yêu thích"
             : category
               ? categories.find((c) => c.id === category)?.name
-              : "Nâng cấp từng linh kiện. Bứt phá mọi trải nghiệm."}
+              : params.get("sale") === "1"
+                ? "Ưu đãi hôm nay"
+                : "Danh sách sản phẩm"}
         </h1>
-        <p>Khám phá những lựa chọn xứng đáng cho cấu hình của bạn.</p>
+        <p className="muted">
+          {remote.pagination.total} sản phẩm chính hãng, cập nhật tồn kho theo thời gian thực.
+        </p>
       </div>
       <div className="catalog-layout">
         {filtersOpen && <button className="filter-backdrop" type="button" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={()=>setFiltersOpen(false)} />}
@@ -148,36 +151,6 @@ function Catalog({
               Đặt lại
             </Button>
           </div>
-          <div className="filter-group">
-            <strong>Danh mục</strong>
-            <Button
-              variant="subtle"
-              className={!category ? "selected" : ""}
-              onClick={() => change('category', "")}
-            >
-              Tất cả sản phẩm
-            </Button>
-            {categories.map((c) => (
-              <Button
-                key={c.id}
-                variant="subtle"
-                className={category === c.id ? "selected" : ""}
-                onClick={() => change('category', c.id)}
-              >
-                {c.short}
-                <ChevronRight size={13} />
-              </Button>
-            ))}
-          </div>
-          <SelectField
-            label="Thương hiệu"
-            value={brand}
-            onChange={(v) => change('brand', v)}
-            options={[
-              { value: "", label: "Tất cả thương hiệu" },
-              ...brands.map((b) => ({ value: b, label: b })),
-            ]}
-          />
           <SelectField
             label="Khoảng giá"
             value={price}
@@ -189,6 +162,15 @@ function Catalog({
               { value: "over5", label: "Trên 5 triệu" },
             ]}
           />
+          <SelectField
+            label="Thương hiệu"
+            value={brand}
+            onChange={(v) => change('brand', v)}
+            options={[
+              { value: "", label: "Tất cả thương hiệu" },
+              ...brands.map((b) => ({ value: b, label: b })),
+            ]}
+          />
           <Checkbox
             key={String(inStock)}
             defaultChecked={inStock}
@@ -197,6 +179,29 @@ function Catalog({
             }}
             label="Chỉ hiển thị còn hàng"
           />
+          <details className="filter-group filter-categories" open>
+            <summary><strong>Danh mục</strong></summary>
+            <div className="filter-category-list">
+              <Button
+                variant="subtle"
+                className={!category ? "selected" : ""}
+                onClick={() => change('category', "")}
+              >
+                Tất cả sản phẩm
+              </Button>
+              {categories.map((c) => (
+                <Button
+                  key={c.id}
+                  variant="subtle"
+                  className={category === c.id ? "selected" : ""}
+                  onClick={() => change('category', c.id)}
+                >
+                  {c.short}
+                  <ChevronRight size={13} />
+                </Button>
+              ))}
+            </div>
+          </details>
           <div className="filter-help">
             <HeadsetMessage />
             <strong>Cần chọn cấu hình?</strong>
@@ -228,7 +233,7 @@ function Catalog({
                 value={query}
                 onChange={(v) => replaceRoute(withQuery(route,{q:v,page:null}))}
                 prefix={<Search size={16} />}
-                placeholder="Tìm sản phẩm..."
+                placeholder="Tìm theo tên, mã linh kiện..."
               />
             </div>
             <SelectField
@@ -242,7 +247,7 @@ function Catalog({
               ]}
             />
           </div>
-          {(category || brand || price !== "all" || query) && (
+          {(category || brand || price !== "all" || query || inStock) && (
             <div className="filter-tags">
               {category && (
                 <Badge
@@ -257,6 +262,20 @@ function Catalog({
                   label={brand}
                   removable
                   onRemove={() => change('brand', "")}
+                />
+              )}
+              {price !== "all" && (
+                <Badge
+                  label={price === "under2" ? "Dưới 2 triệu" : price === "2to5" ? "2 – 5 triệu" : "Trên 5 triệu"}
+                  removable
+                  onRemove={() => change('price', "all")}
+                />
+              )}
+              {inStock && (
+                <Badge
+                  label="Còn hàng"
+                  removable
+                  onRemove={() => change('stock', "")}
                 />
               )}
               {query && (
@@ -487,6 +506,28 @@ function ProductDetail({ id }: { id: string }) {
 function ZapIcon() {
   return <CheckCircle size={16} />
 }
+function PurchaseSteps({ step }: { step: 1 | 2 | 3 }) {
+  const steps = [
+    { num: 1, label: "Giỏ hàng" },
+    { num: 2, label: "Thanh toán" },
+    { num: 3, label: "Hoàn tất" },
+  ]
+  return (
+    <ol className="purchase-steps" aria-label="Tiến trình mua hàng">
+      {steps.map(({ num, label }) => {
+        const state = num < step ? "done" : num === step ? "current" : "upcoming"
+        return (
+          <li key={num} className={`purchase-step is-${state}`} aria-current={num === step ? "step" : undefined}>
+            <span className="purchase-step-badge">
+              {num < step ? <Check size={14} /> : num}
+            </span>
+            <span>{label}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 function Cart() {
   const { db, sync, notify } = useShop()
   const [coupon, setCoupon] = useState("")
@@ -496,6 +537,7 @@ function Cart() {
   return (
     <main className="container page">
       <Breadcrumb name="Giỏ hàng" />
+      <PurchaseSteps step={1} />
       <Title
         sub={`${cart.reduce((s, i) => s + i.quantity, 0)} sản phẩm đã được chọn`}
       >
@@ -514,19 +556,29 @@ function Cart() {
       ) : (
         <div className="checkout-layout">
           <section className="surface cart-items">
+            <div className="cart-table-head" aria-hidden="true">
+              <span>Sản phẩm</span>
+              <span>Đơn giá</span>
+              <span>Số lượng</span>
+              <span>Thành tiền</span>
+              <span />
+            </div>
             {cart.map((item) => {
               const p = db.products.find((p) => p.id === item.productId)
               if (!p) return null
               return (
                 <div className="cart-item" key={item.productId}>
-                  <ProductImage product={p} />
-                  <div className="cart-item-info">
-                    <NavLink to={`/product/${p.id}`}>{p.name}</NavLink>
-                    <span className="muted">
-                      {p.specs.slice(0, 2).join(" · ")}
-                    </span>
-                    <strong>{money(p.price)}</strong>
+                  <div className="cart-product-col">
+                    <ProductImage product={p} />
+                    <div className="cart-item-info">
+                      <NavLink className="cart-item-name" to={`/product/${p.id}`}>{p.name}</NavLink>
+                      <span className="muted">
+                        {p.brand} · {p.specs.slice(0, 2).join(" · ")}
+                      </span>
+                      <span className="cart-unit-mobile">{money(p.price)}</span>
+                    </div>
                   </div>
+                  <div className="cart-unit-price">{money(p.price)}</div>
                   <Quantity
                     value={item.quantity}
                     max={p.stock}
@@ -702,6 +754,7 @@ function Checkout({ route }: { route: string }) {
   if (success)
     return (
       <main className="container page">
+        <PurchaseSteps step={3} />
         <div className="checkout-success">
           <CheckCircle size={64} strokeWidth={1.2} />
           <h1 className="text-title">
@@ -744,6 +797,7 @@ function Checkout({ route }: { route: string }) {
   return (
     <main className="container page">
       <Breadcrumb name="Thanh toán" />
+      <PurchaseSteps step={2} />
       <Title sub={selection ? "Mua ngay chỉ thanh toán sản phẩm đã chọn. Giỏ hàng cũ được giữ nguyên." : "Chỉ một bước nữa để nâng cấp trải nghiệm công nghệ của bạn."}>
         Hoàn tất đơn hàng
       </Title>
