@@ -110,6 +110,7 @@ const blankProduct: Product = {
 
 function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
   const { db } = useShop()
+  const [period, setPeriod] = useState<"today" | "7d" | "30d">("7d")
   const revenue = db.metrics.revenue
   const pending = db.metrics.pendingOrders
   const metrics = [
@@ -142,29 +143,68 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
       section: "users",
     },
   ]
-  const dates = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date()
-    date.setDate(date.getDate() - (6 - i))
-    return date
-  })
-  const counts = dates.map((date) => {
-    const key = [
+  const dayKey = (date: Date) =>
+    [
       date.getFullYear(),
       String(date.getMonth() + 1).padStart(2, "0"),
       String(date.getDate()).padStart(2, "0"),
     ].join("-")
-    return db.metrics.days.find((entry) => entry.date === key)?.count ?? 0
-  })
+  const countForDate = (date: Date) =>
+    db.metrics.days.find((entry) => entry.date === dayKey(date))?.count ?? 0
+  const chartPoints =
+    period === "today"
+      ? (() => {
+          const today = new Date()
+          return [
+            {
+              label: `Hôm nay (${today.getDate()}/${today.getMonth() + 1})`,
+              count: countForDate(today),
+            },
+          ]
+        })()
+      : period === "7d"
+        ? Array.from({ length: 7 }, (_, i) => {
+            const date = new Date()
+            date.setDate(date.getDate() - (6 - i))
+            return {
+              label: `${date.getDate()}/${date.getMonth() + 1}`,
+              count: countForDate(date),
+            }
+          })
+        : Array.from({ length: 6 }, (_, bucket) => {
+            let sum = 0
+            const end = new Date()
+            end.setDate(end.getDate() - (5 - bucket) * 5)
+            const start = new Date(end)
+            start.setDate(end.getDate() - 4)
+            for (let offset = 0; offset < 5; offset++) {
+              const d = new Date(start)
+              d.setDate(start.getDate() + offset)
+              sum += countForDate(d)
+            }
+            return {
+              label: `${start.getDate()}/${start.getMonth() + 1}–${end.getDate()}/${end.getMonth() + 1}`,
+              count: sum,
+            }
+          })
+  const maxCount = Math.max(1, ...chartPoints.map((p) => p.count))
+  const periodTotal = chartPoints.reduce((acc, p) => acc + p.count, 0)
+  const periodDesc =
+    period === "today"
+      ? `Hôm nay · ${periodTotal} đơn hàng`
+      : period === "7d"
+        ? `7 ngày gần nhất · ${periodTotal} đơn hàng`
+        : `30 ngày gần nhất · ${periodTotal} đơn hàng`
   return (
     <>
       <div className="admin-welcome">
         <div>
-          <span className="eyebrow">TỔNG QUAN HOẠT ĐỘNG</span>
+          <span className="eyebrow">TỔNG QUAN CỬA HÀNG</span>
           <h1>
-            Chào ngày mới, TechZone.
+            Tổng quan hoạt động TechZone
           </h1>
           <p className="muted">
-            Mọi điều bạn cần để vận hành cửa hàng, ở ngay đây.
+            Theo dõi nhanh doanh thu, đơn hàng và tồn kho cần xử lý.
           </p>
         </div>
         <Button
@@ -192,31 +232,54 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
         ))}
       </div>
       <div className="dashboard-columns">
-        <ComponentCard title="Hoạt động bán hàng" desc="Số đơn hàng phát sinh trong 7 ngày gần nhất">
-          <div className="bar-chart">
-            {dates.map((date, i) => (
+        <ComponentCard
+          title="Đơn hàng phát sinh"
+          desc={periodDesc}
+          headerAction={
+            <div className="dashboard-period-tabs" role="group" aria-label="Khoảng thời gian biểu đồ">
+              {(
+                [
+                  ["today", "Hôm nay"],
+                  ["7d", "7 ngày"],
+                  ["30d", "30 ngày"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={period === id ? "is-active" : ""}
+                  aria-pressed={period === id}
+                  onClick={() => setPeriod(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          <div className={`bar-chart ${period === "today" ? "bar-chart-single" : ""}`}>
+            {chartPoints.map((point, i) => (
               <div className="chart-column" key={i}>
-                <span>{counts[i]}</span>
+                <span className={point.count > 0 ? "chart-value is-nonzero" : "chart-value"}>
+                  {point.count}
+                </span>
                 <div className="chart-bar-track">
                   <div
-                    className="chart-bar"
+                    className={`chart-bar ${point.count > 0 ? "is-active" : "is-empty"}`}
                     style={
                       {
-                        "--bar-height": `${(counts[i] / Math.max(1, ...counts)) * 100}%`,
+                        "--bar-height": point.count > 0 ? `${Math.max(12, (point.count / maxCount) * 100)}%` : "3px",
                       } as CSSProperties
                     }
                   />
                 </div>
-                <span>
-                  {date.getDate()}/{date.getMonth() + 1}
-                </span>
+                <span className="chart-label">{point.label}</span>
               </div>
             ))}
           </div>
-          {!db.orders.length && (
+          {periodTotal === 0 && (
             <p className="chart-caption">
-              Chưa có đơn hàng. Đặt thử một đơn tại cửa hàng để xem dữ liệu thực
-              tế.
+              Chưa có đơn hàng trong khoảng thời gian đã chọn.
             </p>
           )}
         </ComponentCard>
