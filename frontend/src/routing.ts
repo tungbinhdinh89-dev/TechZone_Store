@@ -1,7 +1,7 @@
 export function publicHref(route: string, productSlug?: string): string {
   if (!route.startsWith('/') || route.startsWith('//') || /[\\\r\n\0#]/.test(route)) return '/'
   if (/^\/product\/[1-9][0-9]*$/.test(route) && productSlug && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(productSlug)) return '/products/' + productSlug
-  return /^\/admin(?:[/?]|$)/.test(route) ? '/api' + route : route
+  return route
 }
 
 export function readRoute(location: Pick<Location, 'hash' | 'pathname' | 'search'>, state?: { techzoneRoute?: string } | null, boot?: { path: string; route?: string }): string {

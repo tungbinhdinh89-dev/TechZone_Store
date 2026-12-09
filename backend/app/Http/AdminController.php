@@ -14,7 +14,7 @@ final readonly class AdminController
     public function index(string $section='dashboard'): Response
     {
         $this->users->requireAdmin();
-        $allowed=['dashboard','products','categories','orders','carts','users','articles','comments','contacts','faqs','presentation','company','services','pricing','media','settings'];
+        $allowed=['dashboard','products','categories','orders','carts','coupons','users','articles','comments','contacts','faqs','presentation','company','services','pricing','media','settings'];
         if(!in_array($section,$allowed,true))throw new ApiException('Không tìm thấy màn hình quản trị.',404);
         $manifestPath=dirname(__DIR__,3).'/frontend/dist/.vite/manifest.json';
         if(!is_file($manifestPath))throw new ApiException('Chưa có bản build giao diện. Chạy npm run build rồi tải lại.',503);

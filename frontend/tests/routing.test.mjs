@@ -19,9 +19,11 @@ test('Pagination preserves filters, query encoding and page-one normalization',(
  assert.equal(new URLSearchParams(withQuery(route,{q:null,page:1}).split('?')[1]).has('page'),false)
 })
 
-test('Admin links and direct refresh use clean API admin URLs',()=>{
- assert.equal(publicHref('/admin'),'/api/admin')
- assert.equal(publicHref('/admin/products?page=2'),'/api/admin/products?page=2')
+test('Admin links and direct refresh use clean /admin URLs and accept legacy /api/admin',()=>{
+ assert.equal(publicHref('/admin'),'/admin')
+ assert.equal(publicHref('/admin/products?page=2'),'/admin/products?page=2')
+ assert.equal(readRoute({pathname:'/admin',search:'',hash:''}),'/admin')
+ assert.equal(readRoute({pathname:'/admin/products',search:'?page=2',hash:''}),'/admin/products?page=2')
  assert.equal(readRoute({pathname:'/api/admin',search:'',hash:''}),'/admin')
  assert.equal(readRoute({pathname:'/api/admin/products',search:'?page=2',hash:''}),'/admin/products?page=2')
  assert.equal(publicHref('/admin-assets/app.js'),'/admin-assets/app.js')
