@@ -40,6 +40,7 @@ import {
   Search,
   ChevronRight,
   Check,
+  Lock,
 } from "lucide-react"
 import { api } from "./service"
 import { useShop } from "./shop-context"
@@ -1106,7 +1107,11 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
   const { db, user, sync, act, setAuth, busy } = useShop()
   const params = new URLSearchParams(route.split("?")[1])
   const requestedTab = params.get("tab")
-  const tab = route.split("?")[0] === "/favorites" ? "favorites" : requestedTab === "profile" || requestedTab === "favorites" ? requestedTab : "orders"
+  const tab = route.split("?")[0] === "/favorites"
+    ? "favorites"
+    : requestedTab === "profile" || requestedTab === "security" || requestedTab === "favorites"
+      ? requestedTab
+      : "orders"
   const setTab = (next: string) => go(next === "orders" ? "/account" : `/account?tab=${next}`)
   const [name, setName] = useState(user?.name ?? "")
   const [phone, setPhone] = useState(user?.phone ?? "")
@@ -1170,6 +1175,15 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
             iconStart={<User size={18} />}
           >
             Thông tin cá nhân
+          </Button>
+          <Button
+            variant="subtle"
+            aria-pressed={tab === "security"}
+            className={tab === "security" ? "selected" : ""}
+            onClick={() => setTab("security")}
+            iconStart={<Lock size={18} />}
+          >
+            Bảo mật tài khoản
           </Button>
           <Button
             variant="subtle"
@@ -1246,10 +1260,13 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                 />
               )}
             </>
-          ) : tab === "favorites" ? <AccountFavorites route={route} /> : (
+          ) : tab === "favorites" ? <AccountFavorites route={route} /> : tab === "security" ? (
+            <div className="profile-layout">
+              <PasswordForm />
+            </div>
+          ) : (
             <div className="profile-layout">
             <AvatarForm />
-            <div className="profile-details-grid">
             <Form validationAction={"profile"}
               className="surface form-stack profile-details"
               onSubmit={(e) => {
@@ -1290,8 +1307,6 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                 Lưu thay đổi
               </Button></div>
             </Form>
-            <PasswordForm />
-            </div>
             </div>
           )}
         </section>

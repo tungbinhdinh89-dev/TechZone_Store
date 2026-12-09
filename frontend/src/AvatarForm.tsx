@@ -80,10 +80,37 @@ export default function AvatarForm() {
           }}><Trash2 size={16} /> Xóa ảnh đại diện</button>
         </div>}
       </div>
-      <div className="profile-avatar-copy"><h2 className="text-heading">{user.name}</h2><p className="muted">{user.email}</p><p className="fine">Nhấp vào ảnh để thay đổi hoặc xóa ảnh đại diện.</p></div>
+      <div className="profile-avatar-copy">
+        <h2 className="text-heading">Ảnh đại diện</h2>
+        <p className="fine">JPG, PNG hoặc WebP · Tối đa 5 MB · 2048 × 2048 px</p>
+        <div className="avatar-inline-actions">
+          <Button
+            type="button"
+            variant="neutral"
+            size="small"
+            disabled={busy || checking}
+            onClick={() => input.current?.click()}
+          >
+            <Upload size={15} /> Đổi ảnh đại diện
+          </Button>
+          {user.avatar && (
+            <Button
+              type="button"
+              variant="subtle"
+              size="small"
+              disabled={busy || checking}
+              onClick={async () => {
+                const saved = await act(() => api.deleteAvatar(), "Đã xóa ảnh đại diện.")
+                if (saved) cancel()
+              }}
+            >
+              <Trash2 size={15} /> Xóa ảnh
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
-    <input hidden name="image" ref={input} id="avatar-image" aria-label="Chọn ảnh đại diện mới" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-invalid={!!error} aria-describedby="avatar-help avatar-error" onChange={event => void choose(event.target.files?.[0])} />
-    <p id="avatar-help" className="fine">JPG, PNG hoặc WebP · Tối đa 5 MB · 2048 × 2048 px</p>
+    <input hidden name="image" ref={input} id="avatar-image" aria-label="Chọn ảnh đại diện mới" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} aria-invalid={!!error} aria-describedby="avatar-error" onChange={event => void choose(event.target.files?.[0])} />
     {(error || checking) && <p role={error ? "alert" : "status"} id="avatar-error">{error || "Đang kiểm tra ảnh…"}</p>}
     {file && <div className="avatar-save"><p className="muted">Ảnh mới chưa được lưu.</p><div className="form-actions"><Button type="button" variant="neutral" disabled={busy} onClick={cancel}>Hủy</Button><Button type="submit" disabled={busy || checking}>{busy ? "Đang lưu…" : "Lưu ảnh đại diện"}</Button></div></div>}
   </Form>
