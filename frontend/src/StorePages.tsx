@@ -43,6 +43,7 @@ import {
 } from "lucide-react"
 import { api } from "./service"
 import { useShop } from "./shop-context"
+import { usePreferences } from "./preferences"
 import {
   money,
   orderLabels,
@@ -71,6 +72,7 @@ function Catalog({
   favorites?: boolean
 }) {
   const { db, act, sync } = useShop()
+  const { t } = usePreferences()
   const params = new URLSearchParams(route.split("?")[1])
   const category = params.get('category') ?? ''
   const brand = params.get('brand') ?? ''
@@ -124,50 +126,50 @@ function Catalog({
   }
   return (
     <main className="container page">
-      <Breadcrumb name={favorites ? "Sản phẩm yêu thích" : "Sản phẩm"} />
+      <Breadcrumb name={favorites ? t("catalog.favoritesTitle") : t("nav.products")} />
       <div className="catalog-header">
         <h1>
           {favorites
-            ? "Sản phẩm yêu thích"
+            ? t("catalog.favoritesTitle")
             : category
               ? categories.find((c) => c.id === category)?.name
               : params.get("sale") === "1"
-                ? "Ưu đãi hôm nay"
-                : "Danh sách sản phẩm"}
+                ? t("catalog.saleTitle")
+                : t("catalog.title")}
         </h1>
         <p className="muted">
-          {remote.pagination.total} sản phẩm chính hãng, cập nhật tồn kho theo thời gian thực.
+          {remote.pagination.total} {t("catalog.subtitleSuffix")}
         </p>
       </div>
       <div className="catalog-layout">
         {filtersOpen && <button className="filter-backdrop" type="button" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={()=>setFiltersOpen(false)} />}
         <aside ref={filters} id="catalog-filters" aria-label="Bộ lọc sản phẩm" role={filtersOpen ? "dialog" : undefined} aria-modal={filtersOpen ? true : undefined} className={`filter-panel ${filtersOpen ? "filter-open" : ""}`}>
-          <button type="button" className="filter-close" aria-label="Đóng bộ lọc sản phẩm" onClick={()=>setFiltersOpen(false)}>Đóng ✕</button>
+          <button type="button" className="filter-close" aria-label="Đóng bộ lọc sản phẩm" onClick={()=>setFiltersOpen(false)}>{t("common.close")} ✕</button>
           <div className="section-title">
             <strong className="flex items-center gap-md">
-              <SlidersHorizontal size={17} /> Bộ lọc
+              <SlidersHorizontal size={17} /> {t("catalog.filters")}
             </strong>
             <Button size="small" variant="subtle" onClick={reset}>
-              Đặt lại
+              {t("common.reset")}
             </Button>
           </div>
           <SelectField
-            label="Khoảng giá"
+            label={t("catalog.priceRange")}
             value={price}
             onChange={(v) => change('price', v)}
             options={[
-              { value: "all", label: "Tất cả mức giá" },
-              { value: "under2", label: "Dưới 2 triệu" },
-              { value: "2to5", label: "2 – 5 triệu" },
-              { value: "over5", label: "Trên 5 triệu" },
+              { value: "all", label: t("catalog.priceAll") },
+              { value: "under2", label: t("catalog.priceUnder2") },
+              { value: "2to5", label: t("catalog.price2to5") },
+              { value: "over5", label: t("catalog.priceOver5") },
             ]}
           />
           <SelectField
-            label="Thương hiệu"
+            label={t("catalog.brand")}
             value={brand}
             onChange={(v) => change('brand', v)}
             options={[
-              { value: "", label: "Tất cả thương hiệu" },
+              { value: "", label: t("catalog.brandAll") },
               ...brands.map((b) => ({ value: b, label: b })),
             ]}
           />
@@ -177,17 +179,17 @@ function Catalog({
             onChange={(v) => {
               change('stock',v?'1':'')
             }}
-            label="Chỉ hiển thị còn hàng"
+            label={t("catalog.inStockOnly")}
           />
           <details className="filter-group filter-categories" open>
-            <summary><strong>Danh mục</strong></summary>
+            <summary><strong>{t("catalog.category")}</strong></summary>
             <div className="filter-category-list">
               <Button
                 variant="subtle"
                 className={!category ? "selected" : ""}
                 onClick={() => change('category', "")}
               >
-                Tất cả sản phẩm
+                {t("catalog.allProducts")}
               </Button>
               {categories.map((c) => (
                 <Button
@@ -204,18 +206,18 @@ function Catalog({
           </details>
           <div className="filter-help">
             <HeadsetMessage />
-            <strong>Cần chọn cấu hình?</strong>
-            <p>Chúng tôi luôn sẵn sàng tư vấn.</p>
+            <strong>{t("catalog.needHelp")}</strong>
+            <p>{t("catalog.helpDesc")}</p>
             <NavLink to="/contact">
-              Liên hệ TechZone <ArrowRight size={14} />
+              {t("catalog.contactUs")} <ArrowRight size={14} />
             </NavLink>
           </div>
-          <Button className="filter-apply" onClick={()=>setFiltersOpen(false)}>Xem {remote.pagination.total} sản phẩm</Button>
+          <Button className="filter-apply" onClick={()=>setFiltersOpen(false)}>{t("common.viewProducts")} ({remote.pagination.total})</Button>
         </aside>
         <section className="catalog-results">
           <div className="catalog-toolbar">
             <span>
-              <strong>{remote.pagination.total}</strong> sản phẩm phù hợp
+              <strong>{remote.pagination.total}</strong> {t("catalog.matchingProducts")}
             </span>
             <Button
               variant="neutral"
@@ -225,7 +227,7 @@ function Catalog({
               iconStart={<SlidersHorizontal size={16} />}
               onClick={() => setFiltersOpen(!filtersOpen)}
             >
-              Bộ lọc
+              {t("catalog.filters")}
             </Button>
             <div className="catalog-search">
               <InputField name="q" maxLength={100}
@@ -233,17 +235,17 @@ function Catalog({
                 value={query}
                 onChange={(v) => replaceRoute(withQuery(route,{q:v,page:null}))}
                 prefix={<Search size={16} />}
-                placeholder="Tìm theo tên, mã linh kiện..."
+                placeholder={t("catalog.searchPlaceholder")}
               />
             </div>
             <SelectField
               value={sort}
               onChange={v=>change('sort',v)}
               options={[
-                { value: "featured", label: "Nổi bật nhất" },
-                { value: "price-asc", label: "Giá thấp đến cao" },
-                { value: "price-desc", label: "Giá cao đến thấp" },
-                { value: "name", label: "Tên A – Z" },
+                { value: "featured", label: t("catalog.sortFeatured") },
+                { value: "price-asc", label: t("catalog.sortPriceAsc") },
+                { value: "price-desc", label: t("catalog.sortPriceDesc") },
+                { value: "name", label: t("catalog.sortName") },
               ]}
             />
           </div>
@@ -507,10 +509,11 @@ function ZapIcon() {
   return <CheckCircle size={16} />
 }
 function PurchaseSteps({ step }: { step: 1 | 2 | 3 }) {
+  const { t } = usePreferences()
   const steps = [
-    { num: 1, label: "Giỏ hàng" },
-    { num: 2, label: "Thanh toán" },
-    { num: 3, label: "Hoàn tất" },
+    { num: 1, label: t("step.cart") },
+    { num: 2, label: t("step.checkout") },
+    { num: 3, label: t("step.done") },
   ]
   return (
     <ol className="purchase-steps" aria-label="Tiến trình mua hàng">
@@ -530,26 +533,27 @@ function PurchaseSteps({ step }: { step: 1 | 2 | 3 }) {
 }
 function Cart() {
   const { db, sync, notify } = useShop()
+  const { t } = usePreferences()
   const [coupon, setCoupon] = useState("")
   const [applied, setApplied] = useState("")
   const cart = api.cart(db)
   const quote = api.quote(applied, db)
   return (
     <main className="container page">
-      <Breadcrumb name="Giỏ hàng" />
+      <Breadcrumb name={t("cart.breadcrumb")} />
       <PurchaseSteps step={1} />
       <Title
-        sub={`${cart.reduce((s, i) => s + i.quantity, 0)} sản phẩm đã được chọn`}
+        sub={`${cart.reduce((s, i) => s + i.quantity, 0)} ${t("cart.selectedSuffix")}`}
       >
-        Giỏ hàng của bạn
+        {t("cart.title")}
       </Title>
       {!cart.length ? (
         <Empty
-          title="Giỏ hàng đang trống"
-          body="Bạn chưa thêm sản phẩm nào vào giỏ hàng."
+          title={t("cart.emptyTitle")}
+          body={t("cart.emptyBody")}
           action={
             <NavigationButton to={"/products"}>
-              Xem sản phẩm <ArrowRight size={16} />
+              {t("common.viewProducts")} <ArrowRight size={16} />
             </NavigationButton>
           }
         />
@@ -557,10 +561,10 @@ function Cart() {
         <div className="checkout-layout">
           <section className="surface cart-items">
             <div className="cart-table-head" aria-hidden="true">
-              <span>Sản phẩm</span>
-              <span>Đơn giá</span>
-              <span>Số lượng</span>
-              <span>Thành tiền</span>
+              <span>{t("cart.colProduct")}</span>
+              <span>{t("cart.colUnitPrice")}</span>
+              <span>{t("cart.colQuantity")}</span>
+              <span>{t("cart.colSubtotal")}</span>
               <span />
             </div>
             {cart.map((item) => {
@@ -665,28 +669,29 @@ function Cart() {
   )
 }
 function Summary({ quote }: { quote: ReturnType<typeof api.quote> }) {
+  const { t } = usePreferences()
   return (
     <div className="summary-lines">
       <div>
-        <span>Tạm tính</span>
+        <span>{t("cart.subtotal")}</span>
         <strong>{money(quote.subtotal)}</strong>
       </div>
       <div>
-        <span>Giảm giá</span>
+        <span>{t("cart.discount")}</span>
         <strong className="text-success">
           {quote.discount ? "-" : ""}
           {money(quote.discount)}
         </strong>
       </div>
       <div>
-        <span>Phí vận chuyển</span>
-        <strong>{quote.shipping ? money(quote.shipping) : "Miễn phí"}</strong>
+        <span>{t("cart.shipping")}</span>
+        <strong>{quote.shipping ? money(quote.shipping) : t("common.free")}</strong>
       </div>
       <div className="summary-total">
-        <strong>Tổng thanh toán</strong>
+        <strong>{t("cart.total")}</strong>
         <strong>{money(quote.total)}</strong>
       </div>
-      <p className="fine">Đã bao gồm VAT</p>
+      <p className="fine">{t("common.vatIncluded")}</p>
     </div>
   )
 }

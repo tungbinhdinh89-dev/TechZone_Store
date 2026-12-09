@@ -52,6 +52,7 @@ import {
   Wrench,
 } from "lucide-react"
 import { useShop } from "./shop-context"
+import { usePreferences } from "./preferences"
 import { api } from "./service"
 import {
   cmsGroups,
@@ -110,36 +111,37 @@ const blankProduct: Product = {
 
 function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
   const { db } = useShop()
+  const { t } = usePreferences()
   const [period, setPeriod] = useState<"today" | "7d" | "30d">("7d")
   const revenue = db.metrics.revenue
   const pending = db.metrics.pendingOrders
   const metrics = [
     {
       icon: DollarSign,
-      title: "Doanh thu đã hoàn thành",
+      title: t("admin.metricRevenue"),
       value: money(revenue),
-      note: "Chỉ tính đơn giao thành công",
+      note: t("admin.metricRevenueNote"),
       section: "orders",
     },
     {
       icon: ShoppingCart,
-      title: "Tổng đơn hàng",
+      title: t("admin.metricOrders"),
       value: db.metrics.orders,
-      note: `${pending} đơn đang chờ xác nhận`,
+      note: `${pending} · ${t("admin.taskPendingOrders")}`,
       section: "orders",
     },
     {
       icon: Package,
-      title: "Sản phẩm đang bán",
+      title: t("admin.metricProducts"),
       value: db.metrics.products,
-      note: `${db.metrics.lowStock} sản phẩm sắp hết hàng`,
+      note: `${db.metrics.lowStock} · ${t("admin.taskLowStock")}`,
       section: "products",
     },
     {
       icon: Users,
-      title: "Thành viên",
+      title: t("admin.metricMembers"),
       value: db.metrics.members,
-      note: `${db.metrics.subscribers} email đăng ký nhận tin`,
+      note: `${db.metrics.subscribers} newsletter`,
       section: "users",
     },
   ]
@@ -199,19 +201,19 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
     <>
       <div className="admin-welcome">
         <div>
-          <span className="eyebrow">TỔNG QUAN CỬA HÀNG</span>
+          <span className="eyebrow">{t("admin.dashEyebrow")}</span>
           <h1>
-            Tổng quan hoạt động TechZone
+            {t("admin.dashTitle")}
           </h1>
           <p className="muted">
-            Theo dõi nhanh doanh thu, đơn hàng và tồn kho cần xử lý.
+            {t("admin.dashSub")}
           </p>
         </div>
         <Button
           iconStart={<Plus size={16} />}
           onClick={() => navigate("products")}
         >
-          Quản lý sản phẩm
+          {t("admin.manageProducts")}
         </Button>
       </div>
       <div className="metric-grid">
@@ -233,15 +235,15 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
       </div>
       <div className="dashboard-columns">
         <ComponentCard
-          title="Đơn hàng phát sinh"
+          title={t("admin.chartTitle")}
           desc={periodDesc}
           headerAction={
             <div className="dashboard-period-tabs" role="group" aria-label="Khoảng thời gian biểu đồ">
               {(
                 [
-                  ["today", "Hôm nay"],
-                  ["7d", "7 ngày"],
-                  ["30d", "30 ngày"],
+                  ["today", t("admin.periodToday")],
+                  ["7d", t("admin.period7d")],
+                  ["30d", t("admin.period30d")],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -283,20 +285,20 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
             </p>
           )}
         </ComponentCard>
-        <ComponentCard title="Việc cần xử lý">
+        <ComponentCard title={t("admin.tasksTitle")}>
           {[
             {
-              title: "Đơn hàng chờ xác nhận",
+              title: t("admin.taskPendingOrders"),
               count: pending,
               section: "orders",
             },
             {
-              title: "Yêu cầu liên hệ mới",
+              title: t("admin.taskUnreadContacts"),
               count: db.metrics.unreadContacts,
               section: "contacts",
             },
             {
-              title: "Sản phẩm sắp hết hàng",
+              title: t("admin.taskLowStock"),
               count: db.metrics.lowStock,
               section: "products",
             },
@@ -1213,6 +1215,7 @@ function CMS({ group }: { group: CmsGroup }) {
 }
 export default function Admin({ route }: { route: string }) {
   const { user, setAuth } = useShop()
+  const { t } = usePreferences()
   const initial = route.split("?")[0].split("/")[2] as Section | undefined
   const section: Section =
     initial &&
@@ -1230,16 +1233,14 @@ export default function Admin({ route }: { route: string }) {
         <div className="admin-locked-card">
           <span className="admin-locked-code">{user ? "403" : "401"}</span>
           <h1 className="text-title">
-            {user ? "Bạn không có quyền truy cập" : "Vui lòng đăng nhập quản trị"}
+            {user ? t("admin.denied403Title") : t("admin.denied401Title")}
           </h1>
           <p className="muted">
-            {user
-              ? "Tài khoản của bạn không có quyền truy cập khu vực quản trị TechZone."
-              : "Vui lòng đăng nhập bằng tài khoản quản trị viên để tiếp tục."}
+            {user ? t("admin.denied403Body") : t("admin.denied401Body")}
           </p>
           <div className="admin-locked-actions">
             <Button onClick={() => go("/")}>
-              <ArrowLeft size={16} /> Quay về trang chủ
+              <ArrowLeft size={16} /> {t("common.backHome")}
             </Button>
             <Button
               variant="neutral"
@@ -1251,7 +1252,7 @@ export default function Admin({ route }: { route: string }) {
                 }
               }}
             >
-              {user ? "Đăng nhập bằng tài khoản khác" : "Đăng nhập quản trị"}
+              {user ? t("admin.switchAccount") : t("admin.loginAdmin")}
             </Button>
           </div>
         </div>

@@ -31,6 +31,7 @@ import {
   Calendar,
 } from "lucide-react"
 import { useShop } from "./shop-context"
+import { usePreferences } from "./preferences"
 import { api } from "./service"
 import { money, type Content } from "./data"
 import { Breadcrumb, Empty, go, NavLink, NavigationButton, Title } from "./ui"
@@ -345,6 +346,7 @@ function formatServiceCost(item: Content, pricing: boolean) {
   return "Liên hệ báo giá"
 }
 function Services({ pricing = false, route }: { pricing?: boolean; route: string }) {
+  const { t } = usePreferences()
   const search=parseServiceSearch(route)
   const [query,setQuery]=useState(search.query)
   const [error,setError]=useState("")
@@ -352,19 +354,11 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
   const loaded=!remote.loading && !remote.error && !search.error
   return (
     <>
-      <Breadcrumb name={pricing ? "Bảng giá dịch vụ" : "Dịch vụ"} />
+      <Breadcrumb name={pricing ? t("nav.pricing") : t("nav.services")} />
       <PageIntro
         eyebrow="TECHZONE CARE"
-        title={
-          pricing
-            ? "Bảng giá dịch vụ minh bạch"
-            : "Máy tính của bạn đang gặp vấn đề gì?"
-        }
-        text={
-          pricing
-            ? "Chi phí rõ ràng từ đầu. Kỹ thuật viên kiểm tra và báo giá trước khi thực hiện."
-            : "Chọn dịch vụ phù hợp với tình trạng máy của bạn — TechZone hỗ trợ nhanh chóng, đúng nhu cầu."
-        }
+        title={pricing ? t("pricing.title") : t("services.title")}
+        text={pricing ? t("pricing.sub") : t("services.sub")}
       />
       <Form validationAction={""} className="surface service-search" onSubmit={event=>{
         event.preventDefault()
@@ -373,21 +367,21 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
         const next=serviceSearchRoute(pricing,query)
         if(next===route)remote.retry();else go(next)
       }}>
-        <InputField name="q" label="Tìm dịch vụ theo tên hoặc mô tả" value={query} maxLength={100} onChange={value=>{setQuery(value);setError("")}} prefix={<Search size={16} />} placeholder="Ví dụ: vệ sinh, thay keo, nâng cấp, cài Windows..." />
-        <Button type="submit">Tìm kiếm</Button>
-        {search.query && <Button type="button" variant="neutral" onClick={()=>{setQuery("");setError("");const next=serviceSearchRoute(pricing,"");if(route===next)remote.retry();else go(next)}}>Xóa bộ lọc</Button>}
+        <InputField name="q" label={t("services.searchLabel")} value={query} maxLength={100} onChange={value=>{setQuery(value);setError("")}} prefix={<Search size={16} />} placeholder={t("services.searchPlaceholder")} />
+        <Button type="submit">{t("common.search")}</Button>
+        {search.query && <Button type="button" variant="neutral" onClick={()=>{setQuery("");setError("");const next=serviceSearchRoute(pricing,"");if(route===next)remote.retry();else go(next)}}>{t("common.clearFilter")}</Button>}
       </Form>
       {(error||search.error)&&<p role="alert" className="form-error">{error||search.error}</p>}
-      {remote.loading&&!search.error&&<p role="status" className="muted">Đang tải danh sách dịch vụ…</p>}
-      {remote.error&&!search.error&&<div role="alert" className="surface"><p>{remote.error}</p><Button variant="neutral" onClick={remote.retry}>Thử lại</Button></div>}
-      {loaded&&search.query&&<p role="status" className="muted">{remote.pagination.total} dịch vụ cho “{search.query}”</p>}
-      {loaded&&!remote.items.length&&<Empty title="Không tìm thấy dịch vụ phù hợp" body="Hãy thử từ khóa khác hoặc liên hệ trực tiếp để được tư vấn." action={<NavigationButton to="/contact">Liên hệ kỹ thuật</NavigationButton>} />}
+      {remote.loading&&!search.error&&<p role="status" className="muted">{t("common.loading")}</p>}
+      {remote.error&&!search.error&&<div role="alert" className="surface"><p>{remote.error}</p><Button variant="neutral" onClick={remote.retry}>{t("common.retry")}</Button></div>}
+      {loaded&&search.query&&<p role="status" className="muted">{remote.pagination.total} — “{search.query}”</p>}
+      {loaded&&!remote.items.length&&<Empty title="Không tìm thấy dịch vụ phù hợp" body="Hãy thử từ khóa khác hoặc liên hệ trực tiếp để được tư vấn." action={<NavigationButton to="/contact">{t("services.ctaButton")}</NavigationButton>} />}
       {loaded&&remote.items.length>0&&(pricing ? (
         <div className="surface price-list">
           <div className="pricing-row pricing-head">
-            <strong>Dịch vụ</strong>
-            <strong>Chi phí tham khảo</strong>
-            <strong className="pricing-action-head">Thao tác</strong>
+            <strong>{t("pricing.colService")}</strong>
+            <strong>{t("pricing.colCost")}</strong>
+            <strong className="pricing-action-head">{t("pricing.colAction")}</strong>
           </div>
           {remote.items.map((p) => {
             const Icon = serviceIconFor(p.title)
@@ -405,7 +399,7 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
                 </strong>
                 <div className="pricing-action">
                   <NavigationButton variant="neutral" size="small" to="/contact" iconStart={<Calendar size={14} />}>
-                    Đặt lịch
+                    {t("common.book")}
                   </NavigationButton>
                 </div>
               </div>
@@ -432,7 +426,7 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
                 <div className="service-card-footer">
                   <strong className="service-price">{formatServiceCost(s, false)}</strong>
                   <NavigationButton size="small" to="/contact" iconEnd={<ArrowRight size={14} />}>
-                    Đặt lịch ngay
+                    {t("common.bookNow")}
                   </NavigationButton>
                 </div>
               </article>
@@ -444,23 +438,23 @@ function Services({ pricing = false, route }: { pricing?: boolean; route: string
       <div className="content-cta">
         <div>
           <h2>
-            Máy của bạn cần được kiểm tra trực tiếp?
+            {t("services.ctaTitle")}
           </h2>
           <p className="muted">
-            Gửi yêu cầu, kỹ thuật viên TechZone sẽ liên hệ tư vấn và hẹn lịch phù hợp.
+            {t("services.ctaSub")}
           </p>
         </div>
         <NavigationButton to={"/contact"}>
-          Liên hệ đặt lịch <ArrowRight size={16} />
+          {t("services.ctaButton")} <ArrowRight size={16} />
         </NavigationButton>
       </div>
       {!pricing ? (
         <NavLink to="/pricing" className="service-pricing-link">
-          Xem bảng giá dịch vụ chi tiết <ArrowRight size={16} />
+          {t("services.viewPricing")} <ArrowRight size={16} />
         </NavLink>
       ) : (
         <NavLink to="/services" className="service-pricing-link">
-          Xem danh sách dịch vụ kỹ thuật <ArrowRight size={16} />
+          {t("services.viewServices")} <ArrowRight size={16} />
         </NavLink>
       )}
     </>

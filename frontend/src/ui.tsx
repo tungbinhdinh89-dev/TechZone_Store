@@ -26,6 +26,7 @@ import { money, type Product } from "./data"
 import { api } from "./service"
 import { usePortal } from "./tailadmin/PortalContext"
 import { publicHref } from "./routing"
+import { usePreferences } from "./preferences"
 
 export const categoryIcons = {
   cpu: Cpu,
@@ -180,6 +181,7 @@ export function ProductCard({
 
   liked: boolean
 }) {
+  const { t } = usePreferences()
   const discount =
     product.oldPrice > product.price
       ? Math.round((1 - product.price / product.oldPrice) * 100)
@@ -191,14 +193,14 @@ export function ProductCard({
         <div className="product-badges">
           <span className={`stock product-stock-badge ${product.stock ? "" : "out"}`}>
             <span className="status-dot" />
-            {product.stock ? "Còn hàng" : "Hết hàng"}
+            {product.stock ? t("product.inStock") : t("product.outOfStock")}
           </span>
           {discount > 0 && <span className="discount">-{discount}%</span>}
         </div>
         <IconButton
           variant="subtle"
           size="small"
-          aria-label={liked ? "Bỏ yêu thích" : "Yêu thích"}
+          aria-label={liked ? t("product.favoriteRemove") : t("product.favoriteAdd")}
           className={liked ? "favorite is-liked" : "favorite"}
           icon={<Heart size={20} fill={liked ? "currentColor" : "none"} />}
           onClick={favorite}
@@ -226,16 +228,16 @@ export function ProductCard({
           <div className="price-old">{money(product.oldPrice)}</div>
         )}
       </div>
-      <div className="product-warranty">Bảo hành chính hãng</div>
+      <div className="product-warranty">{t("product.warranty")}</div>
       <button
         type="button"
-        aria-label={`Thêm ${product.name} vào giỏ`}
+        aria-label={`${t("product.addToCart")}: ${product.name}`}
         className="add-cart-cta add-cart"
         onClick={add}
         disabled={!product.stock}
       >
         <ShoppingCart size={16} />
-        <span>{product.stock ? "Thêm vào giỏ hàng" : "Tạm hết hàng"}</span>
+        <span>{product.stock ? t("product.addToCart") : t("product.temporarilyOut")}</span>
       </button>
     </article>
   )
@@ -303,9 +305,10 @@ export function Empty({
 }
 
 export function Breadcrumb({ name }: { name: string }) {
+  const { t } = usePreferences()
   return (
     <div className="breadcrumb">
-      <NavLink to="/">Trang chủ</NavLink>
+      <NavLink to="/">{t("nav.home")}</NavLink>
       <ChevronRight size={14} />
       <span>{name}</span>
     </div>

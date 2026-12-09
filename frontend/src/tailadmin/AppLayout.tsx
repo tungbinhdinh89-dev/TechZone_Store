@@ -22,7 +22,10 @@ import {
   ExternalLink,
   ChevronDown,
   RefreshCw,
+  Sun,
+  Moon,
 } from "lucide-react"
+import { usePreferences, type TranslationKey } from "../preferences"
 import { SidebarProvider, useSidebar } from "./upstream/SidebarContext"
 import Alert from "./upstream/Alert"
 import { PortalContext } from "./PortalContext"
@@ -77,12 +80,21 @@ function LayoutContent({
   const { isExpanded, isMobileOpen, toggleSidebar, toggleMobileSidebar } =
     useSidebar()
   const { user, db, act, busy } = useShop()
+  const { lang, toggleLang, theme, toggleTheme, t } = usePreferences()
   const aside = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
     previous = useRef(section)
-  const title =
-    portalItems.find((item) => item.id === section)?.label ??
-    "Không tìm thấy trang"
+  const groupKeys: Record<string, TranslationKey> = {
+    "Cửa hàng": "admin.groupStore",
+    "Nội dung": "admin.groupContent",
+    Website: "admin.groupWebsite",
+  }
+  const itemLabel = (id: string, fallback: string) =>
+    t(`admin.nav.${id}` as TranslationKey) || fallback
+  const foundItem = portalItems.find((item) => item.id === section)
+  const title = foundItem
+    ? itemLabel(foundItem.id, foundItem.label)
+    : "Không tìm thấy trang"
   useEffect(() => {
     document.title = `${title} | TechZone Admin`
     if (previous.current !== section) {
@@ -173,39 +185,42 @@ function LayoutContent({
           <span>
             TechZone
             <span className="text-xs block font-medium text-gray-500">
-              TRANG QUẢN TRỊ
+              {t("admin.portalSubtitle")}
             </span>
           </span>
         </NavLink>
         <nav aria-label="Chức năng quản trị">
           {portalGroups.map((group) => (
             <div key={group.label}>
-              <h2 className="ta-menu-title">{group.label}</h2>
-              {group.items.map(({ id, label, icon: Icon }) => (
+              <h2 className="ta-menu-title">{groupKeys[group.label] ? t(groupKeys[group.label]) : group.label}</h2>
+              {group.items.map(({ id, label, icon: Icon }) => {
+                const translated = itemLabel(id, label)
+                return (
                 <NavLink
                   to={`/admin/${id}`}
                   className="ta-nav-link"
-                  aria-label={label}
+                  aria-label={translated}
                   aria-current={section === id ? "page" : undefined}
                   key={id}
-                  title={label}
+                  title={translated}
                 >
                   <Icon size={20} />
-                  <span className="ta-nav-label">{label}</span>
+                  <span className="ta-nav-label">{translated}</span>
                   {id === "orders" && db.metrics.pendingOrders > 0 && (
                     <span className="ta-nav-count">
                       {db.metrics.pendingOrders}
                     </span>
                   )}
                 </NavLink>
-              ))}
+                )
+              })}
             </div>
           ))}
         </nav>
         <div className="ta-sidebar-footer">
           <a className="ta-nav-link" href="/">
             <ExternalLink size={20} />
-            <span className="ta-nav-label">Xem cửa hàng</span>
+            <span className="ta-nav-label">{t("admin.viewStore")}</span>
           </a>
           <Button
             variant="subtle"
@@ -213,7 +228,7 @@ function LayoutContent({
             disabled={busy}
             onClick={logout}
           >
-            <span className="ta-nav-label">Đăng xuất</span>
+            <span className="ta-nav-label">{t("nav.logout")}</span>
           </Button>
         </div>
       </aside>
@@ -238,15 +253,36 @@ function LayoutContent({
               {isMobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
             <div className="ta-breadcrumb">
-              <span>Quản trị /</span>
+              <span>{t("admin.breadcrumb")}</span>
               <h1>{title}</h1>
             </div>
           </div>
           <div className="ta-header-right">
+            <div className="pref-controls">
+              <button
+                type="button"
+                className="pref-btn"
+                onClick={toggleLang}
+                aria-label={t("pref.switchLang")}
+                title={t("pref.switchLang")}
+              >
+                <Globe size={15} />
+                <span>{lang.toUpperCase()}</span>
+              </button>
+              <button
+                type="button"
+                className="pref-btn pref-btn-icon"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? t("pref.switchThemeLight") : t("pref.switchThemeDark")}
+                title={theme === "dark" ? t("pref.switchThemeLight") : t("pref.switchThemeDark")}
+              >
+                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              </button>
+            </div>
             <IconButton
               className="ta-refresh"
               icon={<RefreshCw size={18} />}
-              aria-label="Tải lại dữ liệu"
+              aria-label={t("admin.reloadData")}
               variant="neutral"
               disabled={busy}
               onClick={() => void act(() => api.refresh())}
@@ -256,15 +292,15 @@ function LayoutContent({
                 {user && <UserAvatar user={user} />}
                 <span className="ta-user-name">
                   <strong>{user?.name}</strong>
-                  <small>Quản trị viên</small>
+                  <small>{t("admin.roleLabel")}</small>
                 </span>
                 <ChevronDown size={16} />
               </summary>
               <div className="ta-user-dropdown">
-                <a href="/account?tab=profile">Thông tin cá nhân & avatar</a>
-                <a href="/">Xem cửa hàng</a>
+                <a href="/account?tab=profile">{t("nav.profile")}</a>
+                <a href="/">{t("admin.viewStore")}</a>
                 <Button variant="subtle" disabled={busy} onClick={logout}>
-                  Đăng xuất
+                  {t("nav.logout")}
                 </Button>
               </div>
             </details>

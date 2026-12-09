@@ -1,6 +1,7 @@
 import { Form } from "./fields"
 import { useEffect, useRef, useState, lazy, Suspense } from "react"
-import { ThemeProvider, Button, IconButton, useTheme } from "@figma/astraui"
+import { ThemeProvider, Button, IconButton } from "@figma/astraui"
+import { PreferencesProvider, usePreferences } from "./preferences"
 import { InputField } from "./fields"
 import {
   Search,
@@ -24,6 +25,9 @@ import {
   Monitor,
   Settings,
   LogOut,
+  Globe,
+  Sun,
+  Moon,
 } from "lucide-react"
 import ShopProvider from "./context"
 import UserAvatar from "./UserAvatar"
@@ -73,6 +77,7 @@ function Brand({ light = false }: { light?: boolean }) {
 }
 function Header({ route }: { route: string }) {
   const { db, user, sync, setAuth, setRegister, setAuthError } = useShop()
+  const { lang, toggleLang, theme, toggleTheme, t } = usePreferences()
   const [query, setQuery] = useState("")
   const [mobile, setMobile] = useState(false)
   const [categoryMenu, setCategoryMenu] = useState(false)
@@ -98,18 +103,18 @@ function Header({ route }: { route: string }) {
       <div className="top-strip">
         <div className="container top-strip-inner">
           <span className="flex items-center gap-md">
-            <ShieldCheck size={13} /> Linh kiện máy tính chính hãng · Bảo hành theo hãng
+            <ShieldCheck size={13} /> {t("top.tagline")}
           </span>
           <div className="top-links">
             <NavLink to="/about">
-              <MapPin size={12} /> Hệ thống cửa hàng
+              <MapPin size={12} /> {t("top.stores")}
             </NavLink>
             <NavLink to="/account">
-              <Package size={12} /> Tra cứu đơn hàng
+              <Package size={12} /> {t("top.trackOrder")}
             </NavLink>
             <span>
-              <Phone size={12} /> Hotline:{" "}
-              <strong>{setting("setting-phone", "Chưa cập nhật")}</strong>
+              <Phone size={12} /> {t("top.hotline")}{" "}
+              <strong>{setting("setting-phone", t("common.notUpdated"))}</strong>
             </span>
           </div>
         </div>
@@ -124,17 +129,38 @@ function Header({ route }: { route: string }) {
           }}
         >
           <InputField name="q" maxLength={100}
-            aria-label="Tìm kiếm sản phẩm"
+            aria-label={t("nav.searchLabel")}
             value={query}
             onChange={setQuery}
-            placeholder="Tìm tên sản phẩm, mã linh kiện..."
+            placeholder={t("nav.searchPlaceholder")}
             prefix={<Search size={18} />}
           />
-          <Button type="submit" aria-label="Tìm kiếm">
+          <Button type="submit" aria-label={t("common.search")}>
             <Search size={19} />
           </Button>
         </Form>
         <div className="header-actions">
+          <div className="pref-controls">
+            <button
+              type="button"
+              className="pref-btn"
+              onClick={toggleLang}
+              aria-label={t("pref.switchLang")}
+              title={t("pref.switchLang")}
+            >
+              <Globe size={15} />
+              <span>{lang.toUpperCase()}</span>
+            </button>
+            <button
+              type="button"
+              className="pref-btn pref-btn-icon"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? t("pref.switchThemeLight") : t("pref.switchThemeDark")}
+              title={theme === "dark" ? t("pref.switchThemeLight") : t("pref.switchThemeDark")}
+            >
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
           {user ? (
             <details className="header-user-menu" key={route}
               onBlur={(event) => {
@@ -152,17 +178,17 @@ function Header({ route }: { route: string }) {
                 <ChevronDown size={14} />
               </summary>
               <nav className="header-user-dropdown" aria-label="Tài khoản của bạn">
-                <NavLink to="/account"><Package size={17} /> Đơn hàng của tôi</NavLink>
-                <NavLink to="/account?tab=profile"><User size={17} /> Thông tin cá nhân</NavLink>
-                <NavLink to="/account?tab=favorites"><Heart size={17} /> Sản phẩm yêu thích</NavLink>
-                {user.role === "ADMIN" && <NavLink to="/admin"><Settings size={17} /> Trang quản trị</NavLink>}
-                <button type="button" onClick={() => sync(async () => { await api.logout(); go("/") })}><LogOut size={17} /> Đăng xuất</button>
+                <NavLink to="/account"><Package size={17} /> {t("nav.myOrders")}</NavLink>
+                <NavLink to="/account?tab=profile"><User size={17} /> {t("nav.profile")}</NavLink>
+                <NavLink to="/account?tab=favorites"><Heart size={17} /> {t("nav.favorites")}</NavLink>
+                {user.role === "ADMIN" && <NavLink to="/admin"><Settings size={17} /> {t("nav.adminPortal")}</NavLink>}
+                <button type="button" onClick={() => sync(async () => { await api.logout(); go("/") })}><LogOut size={17} /> {t("nav.logout")}</button>
               </nav>
             </details>
           ) : (
             <div className="header-auth-links">
-              <button type="button" onClick={() => { setRegister(false); setAuthError(""); setAuth(true) }}>Đăng nhập</button>
-              <button type="button" onClick={() => { setRegister(true); setAuthError(""); setAuth(true) }}>Đăng ký</button>
+              <button type="button" onClick={() => { setRegister(false); setAuthError(""); setAuth(true) }}>{t("nav.login")}</button>
+              <button type="button" onClick={() => { setRegister(true); setAuthError(""); setAuth(true) }}>{t("nav.register")}</button>
             </div>
           )}
           <span className="header-divider" />
@@ -175,13 +201,13 @@ function Header({ route }: { route: string }) {
               <ShoppingCart size={26} strokeWidth={1.5} />
               <span className="cart-count">{count}</span>
             </span>
-            <span>Giỏ hàng</span>
+            <span>{t("nav.cart")}</span>
           </NavigationButton>
           <IconButton
             className="mobile-menu"
             variant="subtle"
             icon={<Menu />}
-            aria-label={mobile ? "Đóng menu" : "Mở menu"}
+            aria-label={mobile ? t("nav.closeMenu") : t("nav.openMenu")}
             aria-expanded={mobile}
             aria-controls="store-navigation"
             onClick={() => { setMobile(!mobile); setCategoryMenu(false) }}
@@ -199,7 +225,7 @@ function Header({ route }: { route: string }) {
               aria-controls="store-categories"
               onClick={() => { setCategoryMenu(!categoryMenu); setMobile(false) }}
             >
-              Danh mục sản phẩm
+              {t("nav.categories")}
             </Button>
             {categoryMenu && (
               <div className="category-dropdown" id="store-categories">
@@ -213,9 +239,9 @@ function Header({ route }: { route: string }) {
             aria-label="Điều hướng chính"
           >
             {[
-              ["/", "Trang chủ"],
-              ["/products", "Sản phẩm"],
-              ["/services", "Dịch vụ"],
+              ["/", t("nav.home")],
+              ["/products", t("nav.products")],
+              ["/services", t("nav.services")],
             ].map(([path, name]) => (
               <NavLink
                 key={path}
@@ -229,7 +255,7 @@ function Header({ route }: { route: string }) {
               to="/products?sale=1"
               className={route === "/products?sale=1" ? "active nav-promo-link" : "nav-promo-link"}
             >
-              <Zap size={15} fill="currentColor" /> Khuyến mãi
+              <Zap size={15} fill="currentColor" /> {t("nav.promotions")}
             </NavLink>
             <details
               className="nav-support-menu"
@@ -247,35 +273,35 @@ function Header({ route }: { route: string }) {
               }}
             >
               <summary className={["/pricing", "/news", "/about", "/contact", "/faq", "/policies"].includes(route.split("?")[0]) ? "active" : ""}>
-                Hỗ trợ <ChevronDown size={14} />
+                {t("nav.support")} <ChevronDown size={14} />
               </summary>
               <div className="nav-support-dropdown">
-                <NavLink to="/pricing">Bảng giá dịch vụ</NavLink>
-                <NavLink to="/news">Tin công nghệ</NavLink>
-                <NavLink to="/faq">Câu hỏi thường gặp</NavLink>
-                <NavLink to="/about">Giới thiệu TechZone</NavLink>
-                <NavLink to="/contact">Liên hệ & đặt lịch</NavLink>
+                <NavLink to="/pricing">{t("nav.pricing")}</NavLink>
+                <NavLink to="/news">{t("nav.news")}</NavLink>
+                <NavLink to="/faq">{t("nav.faq")}</NavLink>
+                <NavLink to="/about">{t("nav.about")}</NavLink>
+                <NavLink to="/contact">{t("nav.contact")}</NavLink>
               </div>
             </details>
-            <NavLink to="/account" className="mobile-account-link"><User size={18} /> Tài khoản của tôi</NavLink>
+            <NavLink to="/account" className="mobile-account-link"><User size={18} /> {t("nav.myAccount")}</NavLink>
           </nav>
           <NavLink to="/contact" className="nav-sale">
-            <Headphones size={15} /> Tư vấn cấu hình
+            <Headphones size={15} /> {t("nav.consult")}
           </NavLink>
         </div>
       </div>
       {user?.role === "ADMIN" && (
         <div className="admin-access">
-          <span>Bạn đang đăng nhập với quyền quản trị viên</span>
+          <span>{t("nav.adminBanner")}</span>
           <NavLink to="/admin">
-            <Settings size={14} /> Mở trang quản trị <ArrowRight size={14} />
+            <Settings size={14} /> {t("nav.openAdmin")} <ArrowRight size={14} />
           </NavLink>
           <Button
             variant="subtle"
             size="small"
             onClick={() => sync(() => api.logout())}
           >
-            <LogOut size={14} /> Đăng xuất
+            <LogOut size={14} /> {t("nav.logout")}
           </Button>
         </div>
       )}
@@ -305,28 +331,29 @@ function CategoryList() {
   )
 }
 function Benefits({ compact = false }: { compact?: boolean }) {
+  const { t } = usePreferences()
   return (
     <div className={`benefits ${compact ? "benefits-footer" : ""}`}>
       {[
         {
           icon: ShieldCheck,
-          title: "100% chính hãng",
-          sub: "Đầy đủ tem, hóa đơn và nguồn gốc rõ ràng",
+          title: t("home.benefit1Title"),
+          sub: t("home.benefit1Sub"),
         },
         {
           icon: Truck,
-          title: "Giao hàng toàn quốc",
-          sub: "Miễn phí cho đơn từ " + money(useShop().db.shipping.freeFrom),
+          title: t("home.benefit2Title"),
+          sub: t("home.benefit2SubPrefix") + money(useShop().db.shipping.freeFrom),
         },
         {
           icon: Settings,
-          title: "Bảo hành theo hãng",
-          sub: "Tiếp nhận và hỗ trợ xử lý tại cửa hàng",
+          title: t("home.benefit3Title"),
+          sub: t("home.benefit3Sub"),
         },
         {
           icon: Headphones,
-          title: "Tư vấn kỹ thuật",
-          sub: "Hỗ trợ chọn linh kiện theo ngân sách",
+          title: t("home.benefit4Title"),
+          sub: t("home.benefit4Sub"),
         },
       ].map(({ icon: Icon, title, sub }) => (
         <div className="benefit" key={title}>
@@ -344,6 +371,7 @@ function Benefits({ compact = false }: { compact?: boolean }) {
 }
 function Home() {
   const { db, act, sync } = useShop()
+  const { t } = usePreferences()
   const categories = db.categories
   const liked = api.favorites(db)
   const [tab, setTab] = useState("all")
@@ -450,7 +478,7 @@ function Home() {
       </section>
       <Benefits />
       <section className="category-section">
-        <Title level={2} sub="Chọn nhanh nhóm linh kiện phù hợp nhu cầu của bạn">Bạn đang tìm sản phẩm gì?</Title>
+        <Title level={2} sub={t("home.categoriesSub")}>{t("home.categoriesTitle")}</Title>
         <div className="category-tiles">
           {categories
             .filter((c) => !["psu", "case", "cooling"].includes(c.id))
@@ -482,12 +510,12 @@ function Home() {
               <Zap size={25} fill="currentColor" />
             </span>
             <h2>
-              Khuyến mãi nổi bật
+              {t("home.dealsTitle")}
             </h2>
-            <span className="deal-label">GIÁ ƯU ĐÃI · SỐ LƯỢNG CÓ HẠN</span>
+            <span className="deal-label">{t("home.dealsLabel")}</span>
           </div>
           <div className="deal-clock">
-            <span>Kết thúc sau</span>
+            <span>{t("home.dealsEndsIn")}</span>
             {[
               Math.floor(seconds / 3600),
               Math.floor(seconds / 60) % 60,
@@ -498,13 +526,13 @@ function Home() {
               </span>
             ))}
             <NavLink to="/products?sale=1">
-              Xem tất cả <ArrowRight size={15} />
+              {t("common.viewAll")} <ArrowRight size={15} />
             </NavLink>
           </div>
         </div>
         <div className="deal-tabs">
           {[
-            ["all", "Tất cả"],
+            ["all", t("common.all")],
             ...categories
               .slice(0, 5)
               .map((category) => [category.id, category.short]),
@@ -536,8 +564,7 @@ function Home() {
           ))}
         </div>
         <p className="deals-note">
-          <ShieldCheck size={14} /> Giá đã bao gồm VAT · Bảo hành chính hãng ·
-          Hỗ trợ trả góp tại cửa hàng
+          <ShieldCheck size={14} /> {t("home.dealsNote")}
         </p>
       </section>
       {presentation['build-banner-enabled'] === '1' && <section className="build-banner" aria-label="Tư vấn cấu hình">
@@ -558,14 +585,14 @@ function Home() {
       </section>}
       <section className="featured-section">
         <Title level={2}
-          sub="Các mẫu linh kiện được khách hàng chọn mua nhiều"
+          sub={t("home.featuredSub")}
           action={
             <NavLink to="/products">
-              Xem tất cả sản phẩm <ArrowRight size={15} />
+              {t("home.featuredAction")} <ArrowRight size={15} />
             </NavLink>
           }
         >
-          Sản phẩm nổi bật
+          {t("home.featuredTitle")}
         </Title>
         <div className="product-grid">
           {db.products
@@ -585,7 +612,7 @@ function Home() {
         </div>
       </section>
       <section className="brands-section">
-        <span>ĐỒNG HÀNH CÙNG CÁC THƯƠNG HIỆU HÀNG ĐẦU</span>
+        <span>{t("home.brandsEyebrow")}</span>
         <div>
           {db.brands.map((brand) => (
             <NavigationButton
@@ -610,14 +637,14 @@ function Home() {
       </section>
       <section className="news-section">
         <Title level={2}
-          sub="Kinh nghiệm chọn linh kiện và hướng dẫn sử dụng máy tính"
+          sub={t("home.newsSub")}
           action={
             <NavLink to="/news">
-              Tất cả bài viết <ArrowRight size={15} />
+              {t("home.newsAction")} <ArrowRight size={15} />
             </NavLink>
           }
         >
-          Tin công nghệ
+          {t("home.newsTitle")}
         </Title>
         <div className="news-grid">
           {db.content.articles
@@ -662,7 +689,8 @@ function Home() {
 }
 function Footer() {
   const { db, act } = useShop()
-  const brand=db.presentation?.['brand-name'] || 'Thương hiệu'
+  const { t } = usePreferences()
+  const brand=db.presentation?.['brand-name'] || 'TechZone'
   const [email, setEmail] = useState("")
   const settings = (id: string, fallback: string) =>
     db.presentation?.[id] || fallback
@@ -675,10 +703,10 @@ function Footer() {
           </span>
           <div>
             <h2>
-              Đăng ký nhận tin khuyến mãi
+              {t("footer.newsletterTitle")}
             </h2>
             <p>
-              Nhận thông báo khi có sản phẩm mới và chương trình giảm giá từ TechZone.
+              {t("footer.newsletterSub")}
             </p>
           </div>
           <Form validationAction={"newsletter"}
@@ -687,19 +715,19 @@ function Footer() {
               void act(async () => {
                 await api.newsletter(email)
                 setEmail("")
-              }, "Đăng ký nhận tin thành công!")
+              }, t("footer.subscribeSuccess"))
             }}
           >
             <InputField name="email"
               aria-label="Email nhận tin"
               type="email"
               required
-              placeholder="Nhập địa chỉ email của bạn"
+              placeholder={t("footer.emailPlaceholder")}
               value={email}
               onChange={setEmail}
             />
             <Button type="submit" iconEnd={<ArrowRight size={16} />}>
-              Đăng ký
+              {t("footer.subscribe")}
             </Button>
           </Form>
         </div>
@@ -708,63 +736,58 @@ function Footer() {
         <div className="footer-brand">
           <Brand />
           <p>
-            {db.presentation?.['home-intro'] || 'Nội dung giới thiệu đang cập nhật'}
+            {db.presentation?.['home-intro'] || t("common.notUpdated")}
           </p>
           <div className="footer-hotline">
             <Headphones size={24} />
             <div>
-              <span>Tư vấn mua hàng miễn phí</span>
-              <strong>{settings("setting-phone", "Chưa cập nhật")}</strong>
+              <span>{t("footer.freeConsult")}</span>
+              <strong>{settings("setting-phone", t("common.notUpdated"))}</strong>
             </div>
           </div>
-          <p>{settings("setting-hours", "Chưa cập nhật")}</p>
+          <p>{settings("setting-hours", t("common.notUpdated"))}</p>
         </div>
         <div>
-          <strong>Về {brand}</strong>
-          <NavLink to="/about">Giới thiệu {brand}</NavLink>
-          <NavLink to="/news">Tin công nghệ</NavLink>
-          <NavLink to="/services">Dịch vụ của chúng tôi</NavLink>
-          <NavLink to="/contact">Liên hệ & góp ý</NavLink>
+          <strong>{t("footer.aboutHeading")} {brand}</strong>
+          <NavLink to="/about">{t("footer.aboutLink")} {brand}</NavLink>
+          <NavLink to="/news">{t("nav.news")}</NavLink>
+          <NavLink to="/services">{t("footer.ourServices")}</NavLink>
+          <NavLink to="/contact">{t("footer.contactFeedback")}</NavLink>
         </div>
         <div>
-          <strong>Hỗ trợ khách hàng</strong>
-          <NavLink to="/faq">Câu hỏi thường gặp</NavLink>
-          <NavLink to="/policies">Chính sách bảo hành</NavLink>
-          <NavLink to="/policies">Giao hàng & đổi trả</NavLink>
-          <NavLink to="/pricing">Bảng giá dịch vụ</NavLink>
+          <strong>{t("footer.supportHeading")}</strong>
+          <NavLink to="/faq">{t("nav.faq")}</NavLink>
+          <NavLink to="/policies">{t("footer.warrantyPolicy")}</NavLink>
+          <NavLink to="/policies">{t("footer.shippingReturn")}</NavLink>
+          <NavLink to="/pricing">{t("nav.pricing")}</NavLink>
         </div>
         <div>
-          <strong>Kết nối với {brand}</strong>
+          <strong>{t("footer.connectHeading")} {brand}</strong>
           <p>
             <MapPin size={15} />{" "}
-            {db.presentation?.['setting-address'] ||
-              "Địa chỉ đang được cập nhật"}
+            {db.presentation?.['setting-address'] || t("common.notUpdated")}
           </p>
           <p>
-            <Mail size={15} /> {settings("setting-email", "Chưa cập nhật")}
+            <Mail size={15} /> {settings("setting-email", t("common.notUpdated"))}
           </p>
           <div className="footer-secure">
-            <ShieldCheck size={19} /> Linh kiện chính hãng · Bảo hành rõ ràng
+            <ShieldCheck size={19} /> {t("footer.trustBadge")}
           </div>
           <NavLink to="/account">
-            <User size={15} /> Tài khoản & đơn hàng
+            <User size={15} /> {t("footer.accountOrders")}
           </NavLink>
         </div>
       </div>
       <div className="container footer-bottom">
         <span>© {new Date().getFullYear()} {brand}. Copyright by Nguyễn Thanh Tùng.</span>
-        <span>Cửa hàng linh kiện & dịch vụ máy tính</span>
-        <NavLink to="/policies">Điều khoản & quyền riêng tư</NavLink>
+        <span>{t("footer.storeSubtitle")}</span>
+        <NavLink to="/policies">{t("footer.termsPrivacy")}</NavLink>
       </div>
     </footer>
   )
 }
 function Shell() {
   const route = useRoute()
-  const { setTheme } = useTheme()
-  useEffect(() => {
-    setTheme("light")
-  }, [setTheme])
   return <><SeoMetadata route={route} /><ShellContent route={route} /></>
 }
 function ShellContent({route}:{route:string}) {
@@ -822,9 +845,11 @@ function ShellContent({route}:{route:string}) {
 export default function App() {
   return (
     <ThemeProvider>
-      <ShopProvider>
-        <Shell />
-      </ShopProvider>
+      <PreferencesProvider>
+        <ShopProvider>
+          <Shell />
+        </ShopProvider>
+      </PreferencesProvider>
     </ThemeProvider>
   )
 }
