@@ -200,9 +200,9 @@ strong { font-weight: 600; }
 .hero-title > span { color: var(--tz-purple); }
 .hero-copy > p { font-size: var(--tz-text-small); line-height: 1.7; color: var(--tz-on-dark-muted); margin-bottom: var(--space-lg); }
 .hero-price { font-size: var(--tz-text-fine); color: var(--tz-on-dark-muted); margin-bottom: var(--space-lg); }
-.hero-price strong { font-size: var(--tz-text-large); letter-spacing: -.3px; color: var(--tz-white); margin-left: var(--space-sm); }
-.hero-copy > :is(button,a) { background: var(--tz-white); color: var(--tz-ink); font-size: var(--tz-text-small); padding: var(--space-lg) var(--space-xl); height: auto; border-radius: var(--corner-sm); gap: var(--space-xl); }
-.hero-copy > :is(button,a):hover { background: var(--tz-purple-soft); }
+.hero-price strong { font-size: var(--tz-text-large); letter-spacing: -.3px; color: #ffffff; margin-left: var(--space-sm); }
+.hero-copy > :is(button,a) { background: #ffffff; color: #111b30; font-size: var(--tz-text-small); padding: var(--space-lg) var(--space-xl); height: auto; border-radius: var(--corner-sm); gap: var(--space-xl); font-weight: 600; }
+.hero-copy > :is(button,a):hover { background: #eef3ff; color: #111b30; }
 .hero-logos { margin-top: var(--space-2xl); display: flex; align-items: center; gap: var(--space-xl); color: var(--tz-on-dark-muted); }
 .hero-logos > span:first-child { font-size: var(--tz-text-large); letter-spacing: -1px; font-weight: 600; }
 .logo-reg { font-size: var(--tz-text-tiny); vertical-align: super; }
@@ -218,18 +218,19 @@ strong { font-weight: 600; }
 .hero-promos { display: grid; grid-template-rows: 1fr 1fr; gap: var(--space-xl); min-width: 0; }
 .hero-promos:has(> :only-child) { grid-template-rows: 1fr; }
 @media (min-width: 1001px) { .hero-layout.hero-layout-no-promos { grid-template-columns: calc(var(--space-xl) * 14) minmax(0, 1fr); } }
-.promo { position: relative; border-radius: var(--corner-md); overflow: hidden; padding: var(--space-xl); }
-.promo-gpu { color: var(--tz-white); background: linear-gradient(120deg, var(--tz-hero), var(--tz-navy)); }
-.promo-monitor { background: linear-gradient(115deg, var(--tz-blue-soft), var(--tz-white)); }
-.promo-text { position: relative; z-index: 2; }
+.promo { position: relative; border-radius: var(--corner-md); overflow: hidden; padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 42%; align-items: center; gap: 12px; }
+.promo-gpu { color: #ffffff; background: linear-gradient(120deg, #101226, #1a2547); border: 1px solid rgba(255, 255, 255, .08); }
+.promo-monitor { background: linear-gradient(115deg, var(--tz-blue-soft), var(--tz-white)); border: 1px solid var(--tz-border); }
+.promo-text { position: relative; z-index: 2; min-width: 0; }
 .promo-text > span { font-size: var(--tz-text-tiny); letter-spacing: 1px; color: var(--tz-on-dark-muted); }
 .promo-monitor .promo-text > span { color: var(--tz-blue); }
 .promo-title { margin-top: var(--space-md); font-size: var(--tz-text-large); font-weight: 600; line-height: 1.35; letter-spacing: -.4px; white-space: pre-line; overflow-wrap: anywhere; }
+.promo-gpu .promo-title { color: #ffffff; }
 .promo-text .text-link { margin-top: var(--space-lg); font-size: var(--tz-text-fine); }
 .promo-gpu .text-link { color: var(--tz-purple); }
 .promo-monitor .text-link { color: var(--tz-blue); }
-.promo > img { position: absolute; width: 48%; height: 70%; object-fit: contain; right: 8px; bottom: 8px; z-index: 1; }
-.promo-gpu > img { transform: rotate(-10deg); width: 48%; height: 66%; right: 10px; bottom: 8px; }
+.promo > img { position: static; width: 100%; height: 112px; object-fit: contain; z-index: 1; border-radius: 10px; background: #ffffff; padding: 6px; }
+.promo-gpu > img { transform: none; width: 100%; height: 112px; background: rgba(255, 255, 255, .94); }
 .benefits { display: grid; grid-template-columns: repeat(4, 1fr); padding: 20px 0; margin-bottom: 12px; border-bottom: var(--tz-line) solid var(--tz-border); }
 .benefit { display: flex; align-items: center; gap: var(--space-lg); justify-content: center; }
 .benefit:first-child { justify-content: flex-start; }

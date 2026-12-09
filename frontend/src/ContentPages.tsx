@@ -582,13 +582,6 @@ function Contact() {
               </div>
             </div>
           ))}
-          <div className="contact-note">
-            <ShieldCheck size={22} />
-            <p>
-              Thông tin được gửi tới cửa hàng và lưu trên máy chủ để xử lý yêu
-              cầu. Không có email thực tế được gửi.
-            </p>
-          </div>
         </section>
         <section className="surface">
           {sent ? (

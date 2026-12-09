@@ -137,9 +137,6 @@ function Catalog({
                 ? t("catalog.saleTitle")
                 : t("catalog.title")}
         </h1>
-        <p className="muted">
-          {remote.pagination.total} {t("catalog.subtitleSuffix")}
-        </p>
       </div>
       <div className="catalog-layout">
         {filtersOpen && <button className="filter-backdrop" type="button" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={()=>setFiltersOpen(false)} />}
