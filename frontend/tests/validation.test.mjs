@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 const ts=createRequire(new URL('../package.json',import.meta.url))('typescript')
-const source=ts.transpileModule(await readFile(new URL('../src/validation.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
+const source=ts.transpileModule(await readFile(new URL('../src/shared/api/validation.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
 const {validateAction,ValidationError}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))
 const password={password:'Valid-password-72',passwordConfirmation:'Valid-password-72'}
 const person={name:'Nguyễn An',email:'an@example.com',phone:'0901234567',address:'123 Nguyễn Trãi'}

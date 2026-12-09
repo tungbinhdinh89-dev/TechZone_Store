@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 const ts = createRequire(new URL('../package.json', import.meta.url))('typescript')
-const source = ts.transpileModule(await readFile(new URL('../src/checkout-intent.ts', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
+const source = ts.transpileModule(await readFile(new URL('../src/storefront/checkout/checkout-intent.ts', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
 const {readCheckoutIntent,saveCheckoutIntent,retireCompletedCheckoutIntent} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))
 const pending = {userId:'42',values:{idempotencyKey:'a'.repeat(32),name:'Member',phone:'0901234567',address:'Test address',note:'',coupon:''}}
 const storage = new Map()

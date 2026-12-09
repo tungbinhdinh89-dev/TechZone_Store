@@ -21,13 +21,13 @@ const compile = async (path) =>
     },
   }).outputText
 
-const dataUrl = url(await compile("../src/data.ts"))
-const validationUrl = url(await compile("../src/validation.ts"))
+const dataUrl = url(await compile("../src/shared/types/store.ts"))
+const validationUrl = url(await compile("../src/shared/api/validation.ts"))
 
 const { createEmptyState } = await import(dataUrl)
 
-const serviceSource = (await compile("../src/service.ts")).replace(/from ["']\.\/validation["']/g, `from "${validationUrl}"`).replace(
-  /from ["']\.\/data["']/g,
+const serviceSource = (await compile("../src/shared/api/service.ts")).replace(/from ["']\.\/validation["']/g, `from "${validationUrl}"`).replace(
+  /from ["']\.\.\/types\/store["']/g,
   `from "${dataUrl}"`,
 )
 

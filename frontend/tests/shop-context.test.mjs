@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import ts from "typescript"
 
 const source = ts.transpileModule(
-  await readFile(new URL("../src/shop-context.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../src/shared/state/shop-context.ts", import.meta.url), "utf8"),
   {
     compilerOptions: {
       module: ts.ModuleKind.ESNext,

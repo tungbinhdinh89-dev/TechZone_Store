@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 
 const ts = createRequire(new URL('../package.json', import.meta.url))('typescript')
-const source = ts.transpileModule(await readFile(new URL('../src/buy-now.ts', import.meta.url), 'utf8'), {
+const source = ts.transpileModule(await readFile(new URL('../src/storefront/checkout/buy-now.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText
 const { readBuyNow, buyNowRoute } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)

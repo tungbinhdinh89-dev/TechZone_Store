@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 @import "@figma/astraui/styles.css";
-@import "./tailadmin/portal.css";
+@import "./admin/ui/portal.css";
 
 /* TechZone Design System: Friendly E-commerce tokens on Astra primitives. */
 :root {

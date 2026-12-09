@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 const require=createRequire(new URL('../package.json',import.meta.url))
 const ts=require('typescript')
-const compiled=ts.transpileModule(await readFile(new URL('../src/serviceSearch.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
+const compiled=ts.transpileModule(await readFile(new URL('../src/storefront/services/service-search.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
 const {parseServiceSearch,serviceSearchRoute}=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
 test('service search URLs round-trip Vietnamese and special characters without losing query/page',()=>{
   const q='Vệ sinh máy %_ & "/?'

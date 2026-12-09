@@ -1,8 +1,8 @@
-import { Form } from "./fields"
+import { Form } from "./shared/components/FormFields"
 import { useEffect, useRef, useState, lazy, Suspense } from "react"
 import { ThemeProvider, Button, IconButton } from "@figma/astraui"
-import { PreferencesProvider, usePreferences } from "./preferences"
-import { InputField } from "./fields"
+import { PreferencesProvider, usePreferences } from "./shared/state/preferences"
+import { InputField } from "./shared/components/FormFields"
 import {
   Search,
   User,
@@ -29,17 +29,17 @@ import {
   Sun,
   Moon,
 } from "lucide-react"
-import ShopProvider from "./context"
-import UserAvatar from "./UserAvatar"
-import { useShop } from "./shop-context"
-import { api } from "./service"
-import { money } from "./data"
-import { go, NavLink, NavigationButton, Title, ProductCard, categoryIcons } from "./ui"
-import { currentRoute } from "./routing"
-import SeoMetadata from "./SeoMetadata"
-const StorePages = lazy(() => import("./StorePages"))
-const ContentPages = lazy(() => import("./ContentPages"))
-const Admin = lazy(() => import("./Admin"))
+import ShopProvider from "./shared/state/ShopProvider"
+import UserAvatar from "./shared/components/UserAvatar"
+import { useShop } from "./shared/state/shop-context"
+import { api } from "./shared/api/service"
+import { money } from "./shared/types/store"
+import { go, NavLink, NavigationButton, Title, ProductCard, categoryIcons } from "./shared/components/ui"
+import { currentRoute } from "./shared/utils/routing"
+import SeoMetadata from "./shared/components/SeoMetadata"
+const StorePages = lazy(() => import("./storefront/StorePages"))
+const ContentPages = lazy(() => import("./storefront/ContentPages"))
+const Admin = lazy(() => import("./admin/AdminApp"))
 
 function useRoute() {
   const [route, setRoute] = useState(currentRoute)

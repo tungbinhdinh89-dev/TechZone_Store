@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {readFile} from 'node:fs/promises'
 const ts=createRequire(new URL('../package.json',import.meta.url))('typescript')
-const source=ts.transpileModule(await readFile(new URL('../src/routing.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
+const source=ts.transpileModule(await readFile(new URL('../src/shared/utils/routing.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
 const {publicHref,readRoute,withQuery}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))
 test('Clean URLs, PHP slug bootstrap, history Back and legacy hashes resolve to the same UI routes',()=>{
  const location={pathname:'/products/cpu-demo',search:'',hash:''}
