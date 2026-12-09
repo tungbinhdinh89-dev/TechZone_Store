@@ -25,14 +25,14 @@ const base=`http://127.0.0.1:${port}`
 const server=spawn(php,['-S',`127.0.0.1:${port}`,'-t',join(root,'backend/public'),join(root,'backend/router.php')],{env,stdio:['ignore','ignore','ignore']})
 import {createRequire} from 'node:module'
 import {mkdir,writeFile} from 'node:fs/promises'
-const evidence=join(root,'frontend/tests/evidence/portal-73')
+const evidence=process.env.AUDIT_EVIDENCE_DIR ? join(process.env.AUDIT_EVIDENCE_DIR,'portal') : join(root,'frontend/tests/evidence/portal-73')
 await mkdir(evidence,{recursive:true})
 const report={date:'2026-11-29',environment:'Windows, PHP 8.3, MySQL _test',browsers:[],checks:[]}
 function checked(value){console.log('[PASS] '+value);Array.prototype.push.call(report.checks,value)}
 const backup=fixture('presentation-backup')
 const images=JSON.parse(fixture('avatar-images'))
 const png=Buffer.from(images.png,'base64')
-const configs=[['Chrome',chromium,{channel:'chrome'}],...(process.env.PORTAL_NAVIGATION_ONLY?[]:[['Edge',chromium,{channel:'msedge'}],['Firefox',firefox,{}]])]
+const configs=[['Chrome',chromium,{channel:'chrome'}],...(process.env.PORTAL_NAVIGATION_ONLY||process.env.PORTAL_CHROME_ONLY?[]:[['Edge',chromium,{channel:'msedge'}],['Firefox',firefox,{}]])]
 const modules=['dashboard','products','categories','orders','carts','users','articles','comments','contacts','faqs','presentation','company','services','pricing','media','settings']
 async function apiClient(context){
  let state=await(await context.request.get(base+'/api/store')).json(),csrf=state.data.csrfToken
@@ -45,19 +45,19 @@ try{
   active=await engine.launch({headless:true,...options})
   report.browsers.push({name,version:active.version()})
   const context=await active.newContext({viewport:{width:1280,height:900}}),admin=await apiClient(context)
-  const guestPage=await context.newPage();const denied=await guestPage.goto(base+'/admin');assert.equal(denied.status(),401);await guestPage.close()
+  const guestPage=await context.newPage();const denied=await guestPage.goto(base+'/api/admin');assert.equal(denied.status(),401);await guestPage.close()
   await admin.post('login',{email:data.email,password:data.password})
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);page.setDefaultNavigationTimeout(15000);page.on('pageerror',error=>errors.push(error.message))
-  const route=async section=>{await page.goto(base+'/admin/'+section);await page.locator('.ta-portal').waitFor();await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'});await page.locator('.ta-header h1').waitFor()}
+  const route=async section=>{await page.goto(base+'/api/admin/'+section);await page.locator('.ta-portal').waitFor();await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'});await page.locator('.ta-header h1').waitFor()}
   const shot=async file=>{await page.screenshot({path:join(evidence,file),fullPage:true})}
   if(process.env.PORTAL_NAVIGATION_ONLY){
-   await route('products');await page.getByRole('button',{name:'Sau',exact:true}).click()
-   assert.equal(new URLSearchParams(page.url().split('#')[1].split('?')[1]).get('page'),'2')
+   await route('products');await page.getByRole('button',{name:'Trang sau',exact:true}).click()
+   assert.equal(new URL(page.url()).searchParams.get('page'),'2')
    await page.reload();await page.locator('.ta-pagination').getByText(/Trang 2\//).waitFor()
    await page.getByRole('textbox',{name:'Tìm sản phẩm'}).fill(prefix)
-   await page.locator('a.ta-nav-link[href="#/admin/categories"]').click();await page.locator('a[aria-current="page"][href="#/admin/categories"]').waitFor()
+   await page.locator('a.ta-nav-link[href="/api/admin/categories"]').click();await page.locator('a[aria-current="page"][href="/api/admin/categories"]').waitFor()
    await page.goBack();await page.getByRole('textbox',{name:'Tìm sản phẩm'}).waitFor();assert.equal(await page.getByRole('textbox',{name:'Tìm sản phẩm'}).inputValue(),prefix)
-   await page.goto(base+'/admin/products?q='+prefix);await page.getByRole('textbox',{name:'Tìm sản phẩm'}).fill('');await page.reload();assert.equal(await page.getByRole('textbox',{name:'Tìm sản phẩm'}).inputValue(),'')
+   await page.goto(base+'/api/admin/products?q='+prefix);await page.getByRole('textbox',{name:'Tìm sản phẩm'}).fill('');await page.reload();assert.equal(await page.getByRole('textbox',{name:'Tìm sản phẩm'}).inputValue(),'')
    checked('Chrome: SQL page 2/refresh, reset page on search, Back restores filter, clearing direct-URL query survives refresh PASS')
    await context.close();await active.close();active=null;continue
   }
@@ -72,7 +72,7 @@ try{
   await page.setViewportSize({width:1280,height:900})
   // Menu navigation keeps the exact sidebar DOM node and never reloads the document.
   await page.evaluate(()=>{window.__portalSidebar=document.querySelector('.ta-sidebar')})
-  for(const section of modules){await page.locator('a.ta-nav-link[href="#/admin/'+section+'"]').click();await page.waitForFunction(section=>!!document.querySelector('a.ta-nav-link[href="#/admin/'+section+'"][aria-current="page"]'),section);await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'});assert.ok(await page.evaluate(()=>window.__portalSidebar===document.querySelector('.ta-sidebar')));assert.ok(await page.locator('.ta-content').innerText())}
+  for(const section of modules){await page.locator('a.ta-nav-link[href="/api/admin/'+section+'"]').click();await page.waitForFunction(section=>!!document.querySelector('a.ta-nav-link[href="/api/admin/'+section+'"][aria-current="page"]'),section);await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'});assert.ok(await page.evaluate(()=>window.__portalSidebar===document.querySelector('.ta-sidebar')));assert.ok(await page.locator('.ta-content').innerText())}
   checked(name+': 16 menu routes render without document reload/sidebar replacement PASS')
   await route('products')
   await page.getByRole('textbox',{name:'Tìm sản phẩm'}).fill(prefix)
@@ -118,8 +118,8 @@ try{
     checked('Chrome: '+group+' UI create/edit/reload/delete PASS')
    }
    // CMS banner references the uploaded file, not just a media-library record.
-   await route('presentation');await page.locator('[name="hero-title"]').fill('Portal review banner');await page.locator('#site-hero-image').setInputFiles({name:'banner.png',mimeType:'image/png',buffer:png});await page.getByRole('button',{name:'Lưu nội dung public',exact:true}).click();await page.getByRole('button',{name:'Lưu nội dung public',exact:true}).waitFor({state:'visible'})
-   await page.waitForFunction(()=>!document.querySelector('main button[type="submit"]')?.disabled);await page.reload();await page.locator('[name="hero-title"]').waitFor();assert.equal(await page.locator('[name="hero-title"]').inputValue(),'Portal review banner');const state=await admin.state();assert.match(state.presentation['hero-image'],/^\/uploads\/site\//)
+   await route('presentation');await page.getByRole('tab',{name:'Trang chủ & banner',exact:true}).click();await page.locator('[name="hero-title"]').fill('Portal review banner');await page.locator('#site-hero-image').setInputFiles({name:'banner.png',mimeType:'image/png',buffer:png});await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();await page.getByRole('button',{name:'Lưu thay đổi',exact:true}).waitFor({state:'visible'})
+   await page.locator('.notification-success').waitFor();await page.reload();await page.getByRole('tab',{name:'Trang chủ & banner',exact:true}).click();await page.locator('[name="hero-title"]').waitFor();assert.equal(await page.locator('[name="hero-title"]').inputValue(),'Portal review banner');const state=await admin.state();assert.match(state.presentation['hero-image'],/^\/uploads\/site\//)
    checked('Chrome: CMS hero text/banner upload/save/reload and public snapshot PASS')
    // Real member/cart/order data, then management from the portal UI.
    const ownerContext=await active.newContext(),owner=await apiClient(ownerContext)
@@ -131,7 +131,7 @@ try{
    const checkout={name:ownerValues.name,phone:'0901234567',address:'123 Portal Test Street',note:'',coupon:''}
    const order=await owner.post('checkout',checkout)
    await route('orders');await page.getByRole('textbox',{name:'Tìm đơn hàng'}).fill(ownerValues.name)
-   for(const label of ['Đã xác nhận','Đang giao','Hoàn thành']){await page.getByRole('button',{name:label,exact:true}).click();await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'})}
+   for(const label of ['Xác nhận đơn','Bắt đầu giao hàng','Xác nhận đã giao']){await page.getByRole('button',{name:label,exact:true}).click();await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'})}
    await page.reload();await page.getByRole('article').getByText('Hoàn thành',{exact:true}).waitFor()
    checked('Chrome: owner cart detail/processing and order confirm/ship/complete/reload UI PASS')
    // Moderate a real member comment/contact and retain valid content after reload.
@@ -139,20 +139,20 @@ try{
    const articleList=await(await context.request.get(base+'/api/store/list/articles?admin=1&q='+prefix+'moderation')).json()
    await owner.post('comment',{articleId:articleList.data.items[0].id,body:prefix+'comment body'})
    await admin.post('contact',{name:prefix+'Contact',email:prefix+'contact@example.invalid',body:'Portal contact message'})
-   await route('comments');await page.getByRole('textbox',{name:'Tìm nội dung'}).fill(prefix+'comment');await page.getByRole('button',{name:'Duyệt',exact:true}).click();await page.reload();await page.locator('tbody').getByText('Đã xuất bản',{exact:true}).waitFor()
+   await route('comments');await page.getByRole('textbox',{name:'Tìm nội dung'}).fill(prefix+'comment');assert.equal(await page.getByRole('button',{name:'Duyệt',exact:true}).count(),0);await page.reload();await page.locator('tbody').getByText('Đã xuất bản',{exact:true}).waitFor()
    await route('contacts');await page.getByRole('textbox',{name:'Tìm nội dung'}).fill(prefix+'Contact');await page.getByRole('button',{name:'Đã xử lý',exact:true}).click();await page.reload();await page.locator('tbody').getByText('Đã xử lý',{exact:true}).waitFor()
-   checked('Chrome: comment approval/contact resolution and reload UI PASS')
-   await route('users');await page.getByRole('textbox',{name:'Tìm thành viên'}).fill(ownerValues.email);const ownerRow=page.locator('tbody tr').filter({hasText:ownerValues.email});await ownerRow.getByRole('button',{name:'Sửa',exact:true}).click();await dialog.locator('[name="name"]').fill(prefix+'Edited Buyer');await dialog.locator('[name="phone"]').fill('0901234567');await save('Lưu thông tin')
-   await ownerRow.getByRole('button',{name:'Đặt lại mật khẩu',exact:true}).click();const passwordForm=page.locator('form').filter({hasText:'Đặt lại mật khẩu thành viên'});const changedPassword=data.password+'X';await passwordForm.locator('[name="password"]').fill(changedPassword);await passwordForm.locator('[name="passwordConfirmation"]').fill(changedPassword);await passwordForm.getByRole('button',{name:'Lưu mật khẩu',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('form input[name="password"]')?.value)
-   await owner.post('login',{email:ownerValues.email,password:changedPassword})
-   await ownerRow.getByRole('button',{name:'Khóa tài khoản',exact:true}).click();await save('Xác nhận');assert.equal((await owner.state()).session,null)
+   checked('Chrome: auto-approved comments/contact resolution and reload UI PASS')
+   await route('users');await page.getByRole('textbox',{name:'Tìm thành viên'}).fill(ownerValues.email);const ownerRow=page.locator('tbody tr').filter({hasText:ownerValues.email});await ownerRow.getByRole('button',{name:'Sửa '+ownerValues.email,exact:true}).click();await dialog.locator('[name="name"]').fill(prefix+'Edited Buyer');await dialog.locator('[name="phone"]').fill('0901234567');await save('Lưu thông tin')
+   await ownerRow.getByRole('button',{name:'Đặt lại mật khẩu '+ownerValues.email,exact:true}).click();const passwordForm=page.locator('form').filter({hasText:'Đặt lại mật khẩu thành viên'});const changedPassword=data.password+'X';await passwordForm.locator('[name="password"]').fill(changedPassword);await passwordForm.locator('[name="passwordConfirmation"]').fill(changedPassword);await passwordForm.getByRole('button',{name:'Lưu mật khẩu',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('form input[name="password"]')?.value)
+   await page.keyboard.press('Escape');await owner.post('login',{email:ownerValues.email,password:changedPassword})
+   await ownerRow.getByRole('button',{name:'Khóa',exact:true}).click();await save('Xác nhận');assert.equal((await owner.state()).session,null)
    await ownerRow.getByRole('button',{name:'Mở khóa',exact:true}).click();await save('Xác nhận')
-   await ownerRow.getByRole('button',{name:'Xóa',exact:true}).click();await save('Xác nhận xóa');const preserved=await(await context.request.get(base+'/api/store/item/orders/'+order.result+'?admin=1')).json();assert.equal(preserved.data.status,'completed')
+   await ownerRow.getByRole('button',{name:'Xóa '+ownerValues.email,exact:true}).click();await save('Xác nhận xóa');const preserved=await(await context.request.get(base+'/api/store/item/orders/'+order.result+'?admin=1')).json();assert.equal(preserved.data.status,'completed')
    checked('Chrome: member edit/reset password/confirmed lock/unlock/soft delete preserves order UI PASS')
    await ownerContext.close()
    // Self-owned avatar still works through the portal's account link.
    await route('dashboard')
-   await page.goto(base+'/admin#/account?tab=profile');await page.getByLabel('Chọn ảnh đại diện mới').setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:png});await page.getByRole('button',{name:'Lưu ảnh đại diện',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.avatar-form-preview img')?.getAttribute('src')?.startsWith('/uploads/avatars/'));await page.reload();await page.locator('.avatar-form-preview img').waitFor()
+   await page.goto(base+'/account?tab=profile');await page.getByLabel('Chọn ảnh đại diện mới').setInputFiles({name:'avatar.png',mimeType:'image/png',buffer:png});await page.getByRole('button',{name:'Lưu ảnh đại diện',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.avatar-form-preview img')?.getAttribute('src')?.startsWith('/uploads/avatars/'));await page.reload();await page.locator('.avatar-form-preview img').waitFor()
    checked('Chrome: self avatar upload/replace/reload from portal account UI PASS')
    await route('dashboard');await page.route('**/api/store',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({success:false,message:'Dịch vụ tạm thời chưa sẵn sàng.'})}));await page.getByRole('button',{name:'Tải lại dữ liệu',exact:true}).click();await page.getByText('Chưa thể tải dữ liệu quản trị',{exact:true}).waitFor();assert.equal(await page.locator('.metric-card').count(),0);await page.unroute('**/api/store');await page.getByRole('button',{name:'Thử kết nối lại',exact:true}).click();await page.locator('.metric-card').first().waitFor()
    checked('Chrome: simulated API 503 hides stale metrics and retry recovers without mock data PASS')
@@ -160,7 +160,7 @@ try{
   const memberContext=await active.newContext(),member=await apiClient(memberContext)
   const memberValues={name:'Portal member',email:prefix+name.toLowerCase()+'member@example.invalid',password:data.password,passwordConfirmation:data.password}
   await member.post('register',memberValues);await member.post('login',memberValues)
-  assert.equal((await memberContext.request.get(base+'/admin')).status(),403)
+  assert.equal((await memberContext.request.get(base+'/api/admin')).status(),403)
   for(const resource of ['products','categories','orders','carts','users','articles','comments','contacts','faqs','company','services','pricing','settings','media']){
     assert.equal((await memberContext.request.get(base+'/api/store/list/'+resource+'?admin=1')).status(),403)
   }

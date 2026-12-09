@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { currentRoute, replaceRoute, withQuery } from "./routing"
 import { api } from "./service"
 import { useShop } from "./shop-context"
 import type { PageResult } from "./data"
@@ -20,6 +21,7 @@ export function useRemoteList<T>(
   useEffect(() => {
     const controller = new AbortController()
     if (!enabled) {
+      setError("")
       setResult({
         items: [],
         pagination: { page: 1, perPage: 12, total: 0, totalPages: 1 },
@@ -33,9 +35,11 @@ export function useRemoteList<T>(
       .list<T>(resource, JSON.parse(signature), controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
-          if(parameters.admin===1&&data.pagination.page>Math.max(1,data.pagination.totalPages)&&window.location.hash.startsWith('#/admin')){
-            const [path,query='']=window.location.hash.slice(1).split('?'),params=new URLSearchParams(query)
-            params.set('page',String(Math.max(1,data.pagination.totalPages)));window.location.hash=path+'?'+params.toString()
+          if (parameters.admin === 1 && data.pagination.page > Math.max(1, data.pagination.totalPages)) {
+            const route = currentRoute()
+            if (new URLSearchParams(route.split('?')[1]).get('page') === String(data.pagination.page)) {
+              replaceRoute(withQuery(route, { page: Math.max(1, data.pagination.totalPages) }))
+            }
           }
           setResult(data)
         }

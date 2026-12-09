@@ -56,7 +56,8 @@ function News({ id, route }: { id?: string; route: string }) {
   const [comment, setComment] = useState("")
   const [page, setPage] = useState(Number(params.get('page')??1))
   useEffect(()=>{const p=new URLSearchParams(route.split('?')[1]);setQuery(p.get('q')??'');setFilter(p.get('section')??'Tất cả');setPage(Number(p.get('page')??1))},[route])
-  const [commentPage, setCommentPage] = useState(1)
+  const commentPage = Number(params.get("commentPage") ?? 1)
+  const setCommentPage = (commentPage: number) => go(withQuery(route, { commentPage: commentPage === 1 ? null : commentPage }))
   const remote = useRemoteList<Content>(
     "articles",
     { page, q: query, section: filter === "Tất cả" ? "" : filter },
@@ -74,7 +75,7 @@ function News({ id, route }: { id?: string; route: string }) {
     return (
       <Empty
         title={detail.error || "Đang tải bài viết…"}
-        body="Bài viết chưa được xuất bản hoặc đã bị gỡ."
+        body={detail.error ? "Bài viết chưa được xuất bản hoặc đã bị gỡ." : "Đang tải nội dung mới nhất."}
         action={<NavLink to="/news">Quay lại tin công nghệ</NavLink>}
       />
     )
@@ -127,8 +128,10 @@ function News({ id, route }: { id?: string; route: string }) {
             <RemotePager
               pagination={comments.pagination}
               onPage={setCommentPage}
+              queryKey="commentPage"
               loading={comments.loading}
               error={comments.error}
+              onRetry={comments.retry}
             />
             {user ? (
               <Form validationAction={"comment"}
@@ -243,8 +246,9 @@ function News({ id, route }: { id?: string; route: string }) {
         onPage={page=>go(withQuery(route,{page}))}
         loading={remote.loading}
         error={remote.error}
+        onRetry={remote.retry}
       />
-      {!shown.length && (
+      {!shown.length && !remote.loading && !remote.error && (
         <Empty
           title="Chưa có bài viết phù hợp"
           body="Hãy thử từ khóa khác hoặc quay lại sau."
@@ -465,8 +469,9 @@ function FAQ({route}:{route:string}) {
           onPage={page=>go(withQuery(route,{page}))}
           loading={remote.loading}
           error={remote.error}
+          onRetry={remote.retry}
         />
-        {!faqs.length && (
+        {!faqs.length && !remote.loading && !remote.error && (
           <Empty
             title="Chưa tìm thấy câu trả lời"
             body="Hãy thử từ khóa khác hoặc liên hệ để được hỗ trợ."

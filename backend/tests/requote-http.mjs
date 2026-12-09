@@ -38,7 +38,7 @@ class Client{
   post(action,body={},expected=200,csrf=true){if(action==='checkout'||action==='checkout-buy-now')body={idempotencyKey:randomBytes(24).toString('hex'),...body};return this.request('/api/store/'+action,body,expected,csrf)}
 }
 
-const output=join(root,'frontend/tests/evidence/requote-89');await mkdir(output,{recursive:true})
+const output=process.env.AUDIT_EVIDENCE_DIR ? join(process.env.AUDIT_EVIDENCE_DIR,'requote') : join(root,'frontend/tests/evidence/requote-89');await mkdir(output,{recursive:true})
 const report={date:'2026-12-01',sourceCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),checks:[],checkoutResponses:[],pageErrors:[]}
 const admin=new Client(),member=new Client(),guest=new Client()
 const details={name:'Quote member',phone:'0901234567',address:'123 Test Street',note:'Keep this note',coupon:''}

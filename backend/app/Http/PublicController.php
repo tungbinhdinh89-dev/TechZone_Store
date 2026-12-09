@@ -34,10 +34,11 @@ final readonly class PublicController
         $page=['presentation'=>$p,'categories'=>$this->app->catalog->categories(),'pagePath'=>$path,'route'=>$path,'canonicalPath'=>$path,'template'=>'public/seo-content','items'=>[],'pagination'=>null,'product'=>null,'article'=>null,'query'=>[],'heading'=>self::PAGES[$path]??'','intro'=>'','mode'=>'content'];
         $page['route']=$path.($query?'?'.http_build_query($query,'','&',PHP_QUERY_RFC3986):'');
         try{
-            $allowed=match($path){'/products','/favorites'=>['category','q','brand','sort','stock','sale','minPrice','maxPrice','page'],'/services','/pricing','/faq'=>['q','page'],'/news'=>['q','section','page'],'/checkout'=>['buyNow','quantity','coupon'],'/account'=>['tab','page'],default=>[]};
+            $allowed=match($path){'/products','/favorites'=>['category','q','brand','sort','stock','sale','minPrice','maxPrice','page'],'/services','/pricing','/faq'=>['q','page'],'/news'=>['q','section','page'],'/checkout'=>['buyNow','quantity','coupon'],'/account'=>['tab','page','status'],default=>preg_match('~^/news/[1-9][0-9]*$~D',$path)?['commentPage']:[]};
             $params=[];
             foreach($allowed as$key)if(isset($query[$key])){$value=Input::text($query,$key,in_array($key,['q'],true)?100:180);if($value!=='')$params[$key]=$value;}
             $number=Input::integer($params['page']??1,1,1000000);if($number===1)unset($params['page']);else$params['page']=(string)$number;
+            if(isset($params['commentPage'])) { $commentPage=Input::integer($params['commentPage'],1,1000000); if($commentPage===1)unset($params['commentPage']);else$params['commentPage']=(string)$commentPage; }
             $canonical=$path.($params?'?'.http_build_query($params,'','&',PHP_QUERY_RFC3986):'');$page['query']=$params;$page['route']=$canonical;$page['canonicalPath']=$canonical;
             $index=!array_diff(array_keys($params),['category','page']);$keywords='';$title='';$description='';
             if($path==='/'){
@@ -60,6 +61,7 @@ final readonly class PublicController
                 $page['heading']=$product['name'];$description=$product['description']?:$product['name'].' — '.implode(', ',$product['specs']);
             }elseif(preg_match('~^/news/([1-9][0-9]{0,17})$~D',$path,$m)){
                 $article=$this->app->articles->get((int)$m[1]);$page['article']=$article;$page['template']='public/article';$page['mode']='article';
+                $canonical=$path;
                 $page['heading']=$article['title'];$title=$article['seoTitle']?:$article['title'];$description=$article['metaDescription']?:($article['summary']?:$article['body']);$keywords=$article['keywords'];
             }elseif($path==='/about'){
                 $page['heading']=$p['about-title']?:'Giới thiệu '.$brand;$page['intro']=$p['about-intro'];$page['items']=$this->app->site->listing('company',['perPage'=>100])['items'];$description=$page['intro'];

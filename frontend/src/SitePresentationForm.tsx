@@ -8,6 +8,7 @@ import { api } from "./service"
 import { useRemoteList } from "./useRemoteData"
 import type { Content } from "./data"
 import RemotePager from "./RemotePager"
+import usePortalFilter from "./tailadmin/usePortalFilter"
 import { Title } from "./ui"
 import { ImagePlus, Images, Trash2, Save, RotateCcw, ExternalLink, Check } from "lucide-react"
 
@@ -40,7 +41,7 @@ export default function SitePresentationForm() {
   const [files,setFiles]=useState<Record<string,File>>({})
   const [previews,setPreviews]=useState<Record<string,string>>({})
   const [error,setError]=useState("")
-  const [page,setPage]=useState(1)
+  const [page,setPage]=usePortalFilter("mediaPage",1)
   const [pending,setPending]=useState(0)
   const [inputVersion,setInputVersion]=useState(0)
   const serial=useRef(0)
@@ -129,7 +130,7 @@ export default function SitePresentationForm() {
       <p className="muted">Chọn ảnh để sử dụng. Ảnh chỉ được cập nhật trên website sau khi lưu.</p>
       <div className="presentation-media-grid">{media.items.filter(item=>item.image).map(item=><button type="button" key={item.id} className={mediaTarget&&values[mediaTarget]===item.image?'selected':''} onClick={()=>{if(mediaTarget)selectImage(mediaTarget,item.image);setMediaTarget(null)}}><img src={item.image} alt={item.title} /><span>{item.title}</span>{mediaTarget&&values[mediaTarget]===item.image&&<Check size={18} />}</button>)}</div>
       {!media.loading&&!media.error&&!media.items.length&&<p>Thư viện chưa có ảnh. Bạn có thể tải ảnh mới tại vị trí cần chỉnh.</p>}
-      <RemotePager pagination={media.pagination} onPage={setPage} loading={media.loading} error={media.error} onRetry={media.retry} />
+      <RemotePager queryKey="mediaPage" pagination={media.pagination} onPage={setPage} loading={media.loading} error={media.error} onRetry={media.retry} />
     </Modal>
   </>
 }

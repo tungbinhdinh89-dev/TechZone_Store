@@ -192,3 +192,32 @@ textarea.ta-input { min-height: 110px; resize: vertical; }
  .presentation-savebar .ta-button { flex: 1; padding-inline: 10px; }
  .presentation-media-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+@media(max-width:640px) {
+ .ta-header { gap: 8px; }
+ .ta-header-left { gap: 8px; flex: 1; }
+ .ta-header h1 { font-size: 14px; }
+ .ta-close,.ta-icon-button { min-width: 44px; min-height: 44px; }
+ .ta-portal .ta-input,.ta-dialog .ta-input { font-size: 16px; min-height: 46px; }
+ .ta-portal .admin-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+ .ta-portal .admin-toolbar > * { width: 100%; min-width: 0; }
+ .ta-portal .table-scroll { border: 1px solid #eaecf0; border-radius: 10px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+ .ta-portal .table-scroll::before { content: "Vuốt ngang để xem đầy đủ bảng →"; display: block; position: sticky; left: 0; padding: 10px 12px; font-size: 12px; color: #475467; background: #f9fafb; border-bottom: 1px solid #eaecf0; }
+ .ta-portal .table-scroll table { min-width: 680px; }
+ .ta-portal .table-scroll td, .ta-portal .table-scroll th { padding: 14px 12px; }
+ .member-actions .ta-button, .member-actions .ta-icon-button { min-height: 44px; }
+ .member-actions .ta-icon-button { min-width: 44px; }
+ .ta-dialog { max-height: calc(100dvh - 24px); width: calc(100vw - 24px); }
+ .ta-dialog .form-actions > button { flex: 1; min-height: 46px; }
+ .ta-footer { line-height: 1.7; }
+ .presentation-tabs button { min-height: 48px; }
+ .presentation-savebar { position: static; }
+ .presentation-upload { min-height: 44px; }
+ .presentation-image-actions .ta-button { min-height: 44px; }
+}
+
+/* Shared SPA links keep the portal's navigation sizing and active states. */
+.ta-sidebar .ta-brand { padding: 0 12px 28px; font-size: 24px; font-weight: 750; color: #2459df; line-height: 1.5; border-radius: 0; }
+.ta-sidebar .ta-nav-link { min-height: 44px; padding: 10px 12px; border-radius: 8px; color: #475467; font-weight: 500; }
+.ta-sidebar .ta-nav-link:hover { background: #f2f4f7; }
+.ta-sidebar .ta-nav-link[aria-current=page] { background: #eef3ff; color: #2459df; }

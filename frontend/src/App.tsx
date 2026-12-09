@@ -1,5 +1,5 @@
 import { Form } from "./fields"
-import { useEffect, useState, lazy, Suspense } from "react"
+import { useEffect, useRef, useState, lazy, Suspense } from "react"
 import { ThemeProvider, Button, IconButton, useTheme } from "@figma/astraui"
 import { InputField } from "./fields"
 import {
@@ -66,6 +66,16 @@ function Header({ route }: { route: string }) {
   const [query, setQuery] = useState("")
   const [mobile, setMobile] = useState(false)
   const [categoryMenu, setCategoryMenu] = useState(false)
+  const header = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!mobile && !categoryMenu) return
+    const close = () => { setMobile(false); setCategoryMenu(false) }
+    const outside = (event: PointerEvent) => { if (!header.current?.contains(event.target as Node)) close() }
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") close() }
+    document.addEventListener("pointerdown", outside)
+    document.addEventListener("keydown", escape)
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape) }
+  }, [mobile, categoryMenu])
   useEffect(() => {
     setMobile(false)
     setCategoryMenu(false)
@@ -74,7 +84,7 @@ function Header({ route }: { route: string }) {
   const setting = (id: string, fallback: string) =>
     db.presentation?.[id] || fallback
   return (
-    <header className="site-header">
+    <header className="site-header" ref={header}>
       <div className="top-strip">
         <div className="container top-strip-inner">
           <span className="flex items-center gap-md">
@@ -136,6 +146,7 @@ function Header({ route }: { route: string }) {
                 <NavLink to="/account"><Package size={17} /> Đơn hàng của tôi</NavLink>
                 <NavLink to="/account?tab=profile"><User size={17} /> Thông tin cá nhân</NavLink>
                 <NavLink to="/account?tab=favorites"><Heart size={17} /> Sản phẩm yêu thích</NavLink>
+                {user.role === "ADMIN" && <NavLink to="/admin"><Settings size={17} /> Trang quản trị</NavLink>}
                 <button type="button" onClick={() => sync(async () => { await api.logout(); go("/") })}><LogOut size={17} /> Đăng xuất</button>
               </nav>
             </details>
@@ -161,8 +172,10 @@ function Header({ route }: { route: string }) {
             className="mobile-menu"
             variant="subtle"
             icon={<Menu />}
-            aria-label="Mở menu"
-            onClick={() => setMobile(!mobile)}
+            aria-label={mobile ? "Đóng menu" : "Mở menu"}
+            aria-expanded={mobile}
+            aria-controls="store-navigation"
+            onClick={() => { setMobile(!mobile); setCategoryMenu(false) }}
           />
         </div>
       </div>
@@ -173,17 +186,20 @@ function Header({ route }: { route: string }) {
               className="category-nav"
               iconStart={<Menu size={19} />}
               iconEnd={<ChevronDown size={15} />}
-              onClick={() => setCategoryMenu(!categoryMenu)}
+              aria-expanded={categoryMenu}
+              aria-controls="store-categories"
+              onClick={() => { setCategoryMenu(!categoryMenu); setMobile(false) }}
             >
               Danh mục sản phẩm
             </Button>
             {categoryMenu && (
-              <div className="category-dropdown">
+              <div className="category-dropdown" id="store-categories">
                 <CategoryList />
               </div>
             )}
           </div>
           <nav
+            id="store-navigation"
             className={`nav-links ${mobile ? "is-open" : ""}`}
             aria-label="Điều hướng chính"
           >
@@ -204,6 +220,7 @@ function Header({ route }: { route: string }) {
                 {name}
               </NavLink>
             ))}
+            <NavLink to="/account" className="mobile-account-link"><User size={18} /> Tài khoản của tôi</NavLink>
           </nav>
           <NavLink to="/products?sale=1" className="nav-sale">
             <Zap size={15} fill="currentColor" /> Ưu đãi hôm nay
@@ -338,7 +355,7 @@ function Home() {
         <aside className="hero-categories">
           <CategoryList />
         </aside>
-        <div className="hero-banner">
+        <div className={`hero-banner ${presentation['hero-image'] ? '' : 'hero-banner-no-image'}`}>
           <div className="hero-grid" />
           <div className="hero-copy">
             <span className="hero-eyebrow">
@@ -723,6 +740,7 @@ function Shell() {
   return <><SeoMetadata route={route} /><ShellContent route={route} /></>
 }
 function ShellContent({route}:{route:string}) {
+  const { setAuth, setRegister, setAuthError } = useShop()
   if (route.startsWith("/admin"))
     return (
       <Suspense
@@ -752,6 +770,8 @@ function ShellContent({route}:{route:string}) {
       >
         {path === "/" ? (
           <Home />
+        ) : ['/login','/register','/regiester'].includes(path) ? (
+          <main className="container page"><section className="surface form-stack auth-entry"><h1 className="text-title">{path === '/login' ? 'Đăng nhập TechZone' : 'Tạo tài khoản TechZone'}</h1><p className="muted">Quản lý thông tin cá nhân, lưu giỏ hàng và theo dõi đơn hàng của bạn.</p><Button onClick={()=>{setRegister(path!=='/login');setAuthError("");setAuth(true)}}>{path === '/login' ? 'Đăng nhập' : 'Đăng ký tài khoản'}</Button><NavLink to="/products">Tiếp tục xem sản phẩm <ArrowRight size={16} /></NavLink></section></main>
         ) : isStore ? (
           <StorePages route={route} />
         ) : (

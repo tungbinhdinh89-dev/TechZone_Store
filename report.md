@@ -285,10 +285,10 @@ Viewport mô phỏng chỉ chứng minh responsive ở kích thước đó; nế
 
 | Vai trò | Username / email đăng nhập | Password | Trang truy cập |
 | --- | --- | --- | --- |
-| Quản trị demo | `admin@demo.techzone.test` | Lưu tại máy demo | Đăng nhập tại `/login`, sau đó mở `/api/admin` |
-| Thành viên demo | `member01@demo.techzone.test` | Lưu tại máy demo | Đăng nhập tại `/login`, sau đó mở `/account` |
+| Quản trị demo | `admin@demo.techzone.test` | `TechZoneAdmin!2026` | Đăng nhập tại `/login`, sau đó mở `/api/admin` |
+| Thành viên demo | `member01@demo.techzone.test` | `TechZoneMember!2026` | Đăng nhập tại `/login`, sau đó mở `/account` |
 
-Mật khẩu chỉ được giữ trong bản report nội bộ tại máy demo. Đây là thông tin tài khoản riêng cho buổi demo; không phải tài khoản quản trị thật hoặc mật khẩu kết nối database. Việc kiểm tra trên xác nhận hash, quyền và trạng thái trong DB; chưa thay thế kiểm thử đăng nhập qua trình duyệt.
+Đây là thông tin tài khoản riêng cho buổi demo, được ghi theo yêu cầu; không phải tài khoản quản trị thật hoặc mật khẩu kết nối database. Việc kiểm tra trên xác nhận hash, quyền và trạng thái trong DB; chưa thay thế kiểm thử đăng nhập qua trình duyệt.
 
 Theo thông báo được cung cấp, hạn LMS là **hết thứ Sáu, 11/12/2026**. Cả nhóm cần có mặt; in và nộp quyển báo cáo **trước khi demo**. Chưa có ngày/giờ báo cáo cụ thể trong nội dung cung cấp, không suy ra lịch demo chính là ngày hạn nộp.
 

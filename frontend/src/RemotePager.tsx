@@ -8,12 +8,13 @@ import { currentRoute, publicHref, withQuery } from "./routing"
 // The package ships a CommonJS wrapper; normalize its default export for Vite.
 const PaginationControl = (ReactPaginate as unknown as { default?: typeof ReactPaginate }).default ?? ReactPaginate
 
-export default function RemotePager({ pagination, onPage, loading = false, error = "", onRetry }: {
+export default function RemotePager({ pagination, onPage, loading = false, error = "", onRetry, queryKey = "page" }: {
   pagination: Pagination
   onPage: (page: number) => void
   loading?: boolean
   error?: string
   onRetry?: () => void
+  queryKey?: string
 }) {
   const portal = usePortal()
   if (!loading && !error && pagination.totalPages <= 1) return null
@@ -40,7 +41,7 @@ export default function RemotePager({ pagination, onPage, loading = false, error
         disabledClassName="is-disabled"
         selectedPageRel={null}
         disableInitialCallback
-        hrefBuilder={value => publicHref(withQuery(route, { page: value }))}
+        hrefBuilder={value => publicHref(withQuery(route, { [queryKey]: value }))}
         onClick={() => loading ? false : undefined}
         onPageChange={({ selected }) => { if (!loading) onPage(selected + 1) }}
       />

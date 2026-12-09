@@ -7,7 +7,7 @@ import { ValidationError } from "./validation"
 import { checkoutConflicts } from "./checkout-quote"
 import useCheckoutQuote from "./useCheckoutQuote"
 import CheckoutQuoteReview from "./CheckoutQuoteReview"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRemoteList, useRemoteItem } from "./useRemoteData"
 import RemotePager from "./RemotePager"
 import PasswordForm from "./PasswordForm"
@@ -79,6 +79,25 @@ function Catalog({
   const query = params.get('q') ?? ''
   const inStock = params.get('stock') === '1'
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const filters = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!filtersOpen) return
+    const previousOverflow = document.body.style.overflow
+    const previousFocus = document.activeElement as HTMLElement | null
+    document.body.style.overflow = "hidden"
+    filters.current?.querySelector<HTMLElement>("button,input,select")?.focus()
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFiltersOpen(false)
+      if (event.key === "Tab") {
+        const nodes = Array.from(filters.current?.querySelectorAll<HTMLElement>("button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href]") ?? [])
+        const first = nodes[0], last = nodes.at(-1)
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+      }
+    }
+    document.addEventListener("keydown", keydown)
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", keydown); previousFocus?.focus() }
+  }, [filtersOpen])
   const page = Number(params.get('page')||1)
   const liked = api.favorites(db)
   const categories = db.categories
@@ -118,7 +137,9 @@ function Catalog({
         <p>Khám phá những lựa chọn xứng đáng cho cấu hình của bạn.</p>
       </div>
       <div className="catalog-layout">
-        <aside className={`filter-panel ${filtersOpen ? "filter-open" : ""}`}>
+        {filtersOpen && <button className="filter-backdrop" type="button" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={()=>setFiltersOpen(false)} />}
+        <aside ref={filters} id="catalog-filters" aria-label="Bộ lọc sản phẩm" role={filtersOpen ? "dialog" : undefined} aria-modal={filtersOpen ? true : undefined} className={`filter-panel ${filtersOpen ? "filter-open" : ""}`}>
+          <button type="button" className="filter-close" aria-label="Đóng bộ lọc sản phẩm" onClick={()=>setFiltersOpen(false)}>Đóng ✕</button>
           <div className="section-title">
             <strong className="flex items-center gap-md">
               <SlidersHorizontal size={17} /> Bộ lọc
@@ -184,6 +205,7 @@ function Catalog({
               Liên hệ TechZone <ArrowRight size={14} />
             </NavLink>
           </div>
+          <Button className="filter-apply" onClick={()=>setFiltersOpen(false)}>Xem {remote.pagination.total} sản phẩm</Button>
         </aside>
         <section className="catalog-results">
           <div className="catalog-toolbar">
@@ -193,6 +215,8 @@ function Catalog({
             <Button
               variant="neutral"
               className="filter-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="catalog-filters"
               iconStart={<SlidersHorizontal size={16} />}
               onClick={() => setFiltersOpen(!filtersOpen)}
             >
@@ -244,7 +268,7 @@ function Catalog({
               )}
             </div>
           )}
-          {remote.error && <p role="alert">{remote.error}</p>}
+          {remote.error && <div role="alert"><p>{remote.error}</p><Button variant="neutral" onClick={remote.retry}>Thử lại</Button></div>}
           {remote.loading && <p role="status">Đang tải sản phẩm…</p>}
           {products.length ? (
             <>
@@ -266,13 +290,13 @@ function Catalog({
               </div>
               <RemotePager pagination={remote.pagination} onPage={value => go(withQuery(route, { page: value }))} loading={remote.loading} error={remote.error} onRetry={remote.retry} />
             </>
-          ) : (
+          ) : !remote.loading && !remote.error ? (
             <Empty
               title="Chưa tìm thấy sản phẩm"
               body="Thử thay đổi từ khóa hoặc bỏ bớt bộ lọc."
               action={<Button onClick={reset}>Xóa bộ lọc</Button>}
             />
-          )}
+          ) : null}
         </section>
       </div>
     </main>
@@ -982,30 +1006,34 @@ export function OrderCard({
     </article>
   )
 }
-function AccountFavorites() {
+function AccountFavorites({ route }: { route: string }) {
   const { db, sync } = useShop()
-  const [page, setPage] = useState(1)
+  const page = Number(new URLSearchParams(route.split("?")[1]).get("page") ?? 1)
+  const setPage = (page: number) => go(withQuery(route, { page }))
   const remote = useRemoteList<Product>("products", { favorites: 1, page, perPage: 8 })
   return <>
     <Title>Sản phẩm yêu thích</Title>
     {remote.items.length > 0 ? <div className="product-grid account-favorites-grid">{remote.items.map(product => <ProductCard key={product.id} product={product} liked={api.favorites(db).includes(product.id)} add={() => sync(() => api.addToCart(product.id))} favorite={() => sync(() => api.favorite(product.id))} />)}</div> : !remote.loading && !remote.error && <Empty title="Chưa có sản phẩm yêu thích" body="Nhấn biểu tượng trái tim trên sản phẩm để lưu vào danh sách của bạn." action={<NavigationButton to={"/products"}>Khám phá sản phẩm</NavigationButton>} />}
-    <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} />
+    <RemotePager pagination={remote.pagination} onPage={setPage} loading={remote.loading} error={remote.error} onRetry={remote.retry} />
   </>
 }
 function Account({ orderId, route }: { orderId?: string; route: string }) {
   const { db, user, sync, act, setAuth, busy } = useShop()
-  const requestedTab = new URLSearchParams(route.split("?")[1]).get("tab")
+  const params = new URLSearchParams(route.split("?")[1])
+  const requestedTab = params.get("tab")
   const tab = route.split("?")[0] === "/favorites" ? "favorites" : requestedTab === "profile" || requestedTab === "favorites" ? requestedTab : "orders"
   const setTab = (next: string) => go(next === "orders" ? "/account" : `/account?tab=${next}`)
   const [name, setName] = useState(user?.name ?? "")
   const [phone, setPhone] = useState(user?.phone ?? "")
   const [address, setAddress] = useState(user?.address ?? "")
-  const [status, setStatus] = useState("all")
-  const [page, setPage] = useState(1)
+  const status = params.get("status") ?? "all"
+  const page = Number(params.get("page") ?? 1)
+  const setStatus = (status: string) => go(withQuery(route, { status: status === "all" ? null : status, page: null }))
+  const setPage = (page: number) => go(withQuery(route, { page }))
   const remote = useRemoteList<Order>(
     "orders",
     { page, status: status === "all" ? "" : status },
-    Boolean(user) && tab === "orders",
+    Boolean(user) && tab === "orders" && !orderId,
   )
   const detail = useRemoteItem<Order>("orders", user ? orderId : undefined)
   if (!user)
@@ -1042,6 +1070,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
           />
           <Button
             variant="subtle"
+            aria-pressed={tab === "orders"}
             className={tab === "orders" ? "selected" : ""}
             onClick={() => setTab("orders")}
             iconStart={<Package size={18} />}
@@ -1050,6 +1079,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
           </Button>
           <Button
             variant="subtle"
+            aria-pressed={tab === "profile"}
             className={tab === "profile" ? "selected" : ""}
             onClick={() => setTab("profile")}
             iconStart={<User size={18} />}
@@ -1059,6 +1089,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
           <Button
             variant="subtle"
             iconStart={<Heart size={18} />}
+            aria-pressed={tab === "favorites"}
             className={tab === "favorites" ? "selected" : ""}
             onClick={() => setTab("favorites")}
           >
@@ -1089,7 +1120,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                 action={
                   <SelectField
                     value={status}
-                    onChange={value => { setStatus(value); setPage(1) }}
+                    onChange={setStatus}
                     options={[
                       { value: "all", label: "Tất cả trạng thái" },
                       ...Object.entries(orderLabels).map(([value, label]) => ({
@@ -1130,7 +1161,7 @@ function Account({ orderId, route }: { orderId?: string; route: string }) {
                 />
               )}
             </>
-          ) : tab === "favorites" ? <AccountFavorites /> : (
+          ) : tab === "favorites" ? <AccountFavorites route={route} /> : (
             <div className="profile-layout">
             <AvatarForm />
             <div className="profile-details-grid">

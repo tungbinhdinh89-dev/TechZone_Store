@@ -29,7 +29,7 @@ import { PortalContext } from "./PortalContext"
 import { Button, IconButton } from "./controls"
 import { useShop } from "../shop-context"
 import { api } from "../service"
-import { go } from "../ui"
+import { go, NavLink } from "../ui"
 import UserAvatar from "../UserAvatar"
 
 export const portalGroups = [
@@ -164,9 +164,9 @@ function LayoutContent({
         aria-label="Menu quản trị"
         inert={!isMobileOpen && window.innerWidth < 1024}
       >
-        <a
+        <NavLink
           className="ta-brand"
-          href="/api/admin/dashboard"
+          to="/admin/dashboard"
           aria-label="TechZone - Tổng quan"
         >
           <Zap size={28} fill="currentColor" />
@@ -176,14 +176,14 @@ function LayoutContent({
               TRANG QUẢN TRỊ
             </span>
           </span>
-        </a>
+        </NavLink>
         <nav aria-label="Chức năng quản trị">
           {portalGroups.map((group) => (
             <div key={group.label}>
               <h2 className="ta-menu-title">{group.label}</h2>
               {group.items.map(({ id, label, icon: Icon }) => (
-                <a
-                  href={`/api/admin/${id}`}
+                <NavLink
+                  to={`/admin/${id}`}
                   className="ta-nav-link"
                   aria-label={label}
                   aria-current={section === id ? "page" : undefined}
@@ -197,7 +197,7 @@ function LayoutContent({
                       {db.metrics.pendingOrders}
                     </span>
                   )}
-                </a>
+                </NavLink>
               ))}
             </div>
           ))}

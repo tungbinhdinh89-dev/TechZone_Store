@@ -37,7 +37,7 @@ function CartDetail({id,onClose}:{id:string;onClose:()=>void}) {
 }
 
 export default function CartAdmin() {
-  const [page,setPage]=usePortalFilter("page",1),[query,setQuery]=useState(""),[status,setStatus]=useState(""),[selected,setSelected]=useState<string|null>(null)
+  const [page,setPage]=usePortalFilter("page",1),[query,setQuery]=usePortalFilter("q",""),[status,setStatus]=usePortalFilter("status",""),[selected,setSelected]=useState<string|null>(null)
   const remote=useRemoteList<Cart>("carts",{admin:1,q:query,status,page})
   return <>
     <Title sub="Giỏ hàng đã lưu của thành viên; không bao gồm giỏ Guest trong session.">Quản trị giỏ hàng</Title>

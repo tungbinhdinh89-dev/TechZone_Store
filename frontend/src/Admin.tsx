@@ -672,7 +672,7 @@ function UsersPage() {
   const [lockingMember,setLockingMember] = useState<User | null>(null)
   const [editingMember,setEditingMember] = useState<User | null>(null)
   const [deletingMember,setDeletingMember] = useState<User | null>(null)
-  const [memberStatus,setMemberStatus] = useState("")
+  const [memberStatus,setMemberStatus] = usePortalFilter("status","")
   const [resetMember, setResetMember] = useState<string | null>(null)
   const { db, act, busy, user } = useShop()
   const [query, setQuery] = usePortalFilter("q","")

@@ -12,7 +12,7 @@ const root=dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 // Optional tooling must be available before creating any test DB fixtures/processes.
 const require=createRequire(join(root,'frontend/package.json'))
 const {chromium}=createRequire(join(process.env.SEO_BROWSER_ROOT||join(root,'.tools/portal-browser'),'package.json'))('playwright')
-const output=join(root,'frontend/tests/evidence/seo-87')
+const output=process.env.AUDIT_EVIDENCE_DIR ? join(process.env.AUDIT_EVIDENCE_DIR,'seo') : join(root,'frontend/tests/evidence/seo-87')
 await mkdir(output,{recursive:true});await mkdir(join(root,'backend/public/assets'),{recursive:true});await cp(join(root,'frontend/public'),join(root,'backend/public/assets'),{recursive:true})
 const local=join(root,'.tools/php',process.platform==='win32'?'php.exe':'bin/php')
 const php=process.env.PHP_BINARY || (existsSync(local)?local:'php')
