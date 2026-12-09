@@ -228,3 +228,52 @@ textarea.ta-input { min-height: 110px; resize: vertical; }
 .dashboard-period-tabs button { border: 0; background: transparent; color: #475467; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 6px; min-height: 30px; cursor: pointer; }
 .dashboard-period-tabs button:hover { color: #111b30; }
 .dashboard-period-tabs button.is-active { background: #fff; color: #2455d9; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+
+/* Dark theme for Admin Portal */
+:root[data-theme="dark"] .ta-portal { background: #0b1120; color: #e2e8f0; }
+:root[data-theme="dark"] .ta-sidebar,
+:root[data-theme="dark"] .ta-header,
+:root[data-theme="dark"] .ta-footer,
+:root[data-theme="dark"] .ta-portal .surface,
+:root[data-theme="dark"] .ta-portal .metric-card,
+:root[data-theme="dark"] .ta-card,
+:root[data-theme="dark"] .ta-user-dropdown,
+:root[data-theme="dark"] .ta-dialog,
+:root[data-theme="dark"] .presentation-savebar { background: #111827; border-color: #1f2937; color: #e2e8f0; }
+:root[data-theme="dark"] .ta-card h2,
+:root[data-theme="dark"] .ta-header h1,
+:root[data-theme="dark"] .ta-portal .metric-card strong,
+:root[data-theme="dark"] .ta-dialog h2,
+:root[data-theme="dark"] .presentation-group-heading h2 { color: #f8fafc; }
+:root[data-theme="dark"] .ta-card > div:last-child,
+:root[data-theme="dark"] .ta-dialog-header,
+:root[data-theme="dark"] .ta-sidebar-footer,
+:root[data-theme="dark"] .ta-pagination,
+:root[data-theme="dark"] .presentation-group-heading { border-color: #1f2937; }
+:root[data-theme="dark"] .ta-sidebar .ta-brand { color: #60a5fa; }
+:root[data-theme="dark"] .ta-sidebar .ta-nav-link { color: #cbd5e1; }
+:root[data-theme="dark"] .ta-sidebar .ta-nav-link:hover { background: #1e293b; color: #f8fafc; }
+:root[data-theme="dark"] .ta-sidebar .ta-nav-link[aria-current=page] { background: #172554; color: #60a5fa; }
+:root[data-theme="dark"] .ta-nav-count { background: #172554; color: #60a5fa; }
+:root[data-theme="dark"] .ta-menu-title,
+:root[data-theme="dark"] .ta-user-menu small,
+:root[data-theme="dark"] .ta-footer,
+:root[data-theme="dark"] .ta-card p { color: #94a3b8; }
+:root[data-theme="dark"] .ta-user-dropdown a,
+:root[data-theme="dark"] .ta-user-dropdown button { color: #e2e8f0; }
+:root[data-theme="dark"] .ta-user-dropdown a:hover { background: #1e293b; }
+:root[data-theme="dark"] .ta-close { background: #1e293b; color: #e2e8f0; }
+:root[data-theme="dark"] .ta-input { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+:root[data-theme="dark"] .ta-field label { color: #cbd5e1; }
+:root[data-theme="dark"] .ta-button.ta-button-neutral { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+:root[data-theme="dark"] .ta-button.ta-button-neutral:hover { background: #334155; }
+:root[data-theme="dark"] .ta-portal .data-table th { background: #0f172a; color: #94a3b8; }
+:root[data-theme="dark"] .ta-portal .data-table td { border-color: #1f2937; }
+:root[data-theme="dark"] .dashboard-period-tabs { background: #1e293b; }
+:root[data-theme="dark"] .dashboard-period-tabs button { color: #94a3b8; }
+:root[data-theme="dark"] .dashboard-period-tabs button.is-active { background: #111827; color: #60a5fa; }
+:root[data-theme="dark"] .presentation-tabs { background: #1e293b; }
+:root[data-theme="dark"] .presentation-tabs button { color: #94a3b8; }
+:root[data-theme="dark"] .presentation-tabs button[aria-selected=true] { background: #111827; color: #60a5fa; }
+:root[data-theme="dark"] .presentation-image-editor { background: #0f172a; border-color: #334155; }
+:root[data-theme="dark"] .presentation-image-preview { background: #1e293b; border-color: #334155; }

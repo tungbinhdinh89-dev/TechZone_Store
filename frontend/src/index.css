@@ -4,7 +4,7 @@
 @import "./tailadmin/portal.css";
 
 /* TechZone Design System: Friendly E-commerce tokens on Astra primitives. */
-:root, :root.dark {
+:root {
   --tz-blue: #2455d9;
   --tz-blue-hover: #1948c7;
   --tz-blue-soft: #eef3ff;
@@ -1237,3 +1237,85 @@ footer { background: var(--tz-white); }
 }
 
 .auth-entry { max-width: 520px; margin: 24px auto; }
+
+/* Language & theme switcher buttons */
+.pref-controls { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.pref-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--tz-border); background: var(--tz-white); color: var(--tz-ink); font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.pref-btn:hover { background: var(--tz-blue-soft); border-color: var(--tz-blue); color: var(--tz-blue); }
+.pref-btn-icon { width: 36px; padding: 6px; }
+@media (max-width: 640px) {
+  .pref-controls { gap: 4px; }
+  .pref-btn { min-height: 36px; padding: 5px 8px; font-size: 11px; }
+  .pref-btn-icon { width: 36px; padding: 5px; }
+}
+
+/* Dark theme tokens and surface overrides */
+:root[data-theme="dark"] {
+  --tz-blue: #3b82f6;
+  --tz-blue-hover: #60a5fa;
+  --tz-blue-soft: #172554;
+  --tz-navy: #f8fafc;
+  --tz-ink: #f1f5f9;
+  --tz-slate: #94a3b8;
+  --tz-muted: #64748b;
+  --tz-canvas: #0b1120;
+  --tz-white: #111827;
+  --tz-border: #1f2937;
+  --tz-green: #22c55e;
+  --tz-green-soft: #052e16;
+  --tz-red: #f87171;
+  --tz-red-soft: #450a0a;
+  --tz-amber: #fbbf24;
+  --tz-amber-soft: #451a03;
+  --tz-purple-soft: #2e1065;
+  --tz-shadow: 0 8px 32px rgba(0, 0, 0, .45);
+  --tz-shadow-overlay: 0 16px 48px rgba(0, 0, 0, .65);
+  --surface-bg: var(--tz-white);
+  --surface-secondary-bg: #1e293b;
+  --surface-hover: #1e293b;
+  --text-primary: var(--tz-ink);
+  --text-secondary: var(--tz-slate);
+  --text-tertiary: var(--tz-muted);
+  --border-primary: var(--tz-border);
+  --border-secondary: #334155;
+  --input-bg: #0f172a;
+  --bg-faint: #1e293b;
+  --bg-subtle: var(--tz-blue-soft);
+  --bg-hover: #1e293b;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .top-strip { background: #020617; color: #94a3b8; border-bottom: 1px solid #1e293b; }
+:root[data-theme="dark"] .top-links strong { color: #f8fafc; }
+:root[data-theme="dark"] .category-nav { background: #1e293b; color: #f8fafc; }
+:root[data-theme="dark"] .category-nav:hover { background: #334155; }
+:root[data-theme="dark"] .header-user-menu summary { border-color: #1e3a8a; }
+:root[data-theme="dark"] .header-user-dropdown { border-color: #1e3a8a; }
+:root[data-theme="dark"] .product-image-button,
+:root[data-theme="dark"] .cart-product-col > .product-visual { background: #1e293b; }
+:root[data-theme="dark"] .product-image-button:hover { background: #263348; }
+:root[data-theme="dark"] .product-specs > span { color: #cbd5e1; background: #1e293b; border-color: #334155; }
+:root[data-theme="dark"] .product-stock-badge { background: #052e16; color: #4ade80; }
+:root[data-theme="dark"] .product-stock-badge.out { background: #450a0a; color: #fca5a5; }
+:root[data-theme="dark"] .add-cart-cta:disabled { background: #1e293b; border-color: #334155; color: #64748b; }
+:root[data-theme="dark"] .promo-monitor { background: linear-gradient(115deg, #172554, #111827); }
+:root[data-theme="dark"] .deals-section { background: #0f172a; border-color: #1e3a8a; }
+:root[data-theme="dark"] .clock-part { background: #1e293b; color: #f8fafc; }
+:root[data-theme="dark"] .build-banner { background: #0f172a; border: 1px solid #1e293b; }
+:root[data-theme="dark"] .newsletter { background: #0f172a; }
+:root[data-theme="dark"] .newsletter form > div > div { background: #111827; }
+:root[data-theme="dark"] .navigation-button-neutral,
+:root[data-theme="dark"] .pagination-controls a,
+:root[data-theme="dark"] .pagination > .text-link,
+:root[data-theme="dark"] .notification,
+:root[data-theme="dark"] .avatar-options { background: #111827; color: #f1f5f9; border-color: #334155; }
+:root[data-theme="dark"] .pagination-controls .is-current a { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+:root[data-theme="dark"] .filter-category-list > button { color: #cbd5e1; }
+:root[data-theme="dark"] .filter-category-list > .selected { color: #60a5fa; background: #172554; }
+:root[data-theme="dark"] .purchase-step.is-done .purchase-step-badge { border-color: #166534; }
+:root[data-theme="dark"] .chart-bar.is-empty { background: #334155; }
+:root[data-theme="dark"] .admin-locked-code { border-color: #7f1d1d; }
+:root[data-theme="dark"] .order-status-badge[data-status=pending] { color: #fcd34d; background: #451a03; border-color: #78350f; }
+:root[data-theme="dark"] .order-status-badge[data-status=confirmed] { color: #93c5fd; background: #172554; border-color: #1e40af; }
+:root[data-theme="dark"] .order-status-badge[data-status=shipping] { color: #d8b4fe; background: #3b0764; border-color: #6b21a8; }
+:root[data-theme="dark"] .order-status-badge[data-status=completed] { color: #86efac; background: #052e16; border-color: #166534; }
+:root[data-theme="dark"] .order-status-badge[data-status=cancelled] { color: #fca5a5; background: #450a0a; border-color: #991b1b; }
