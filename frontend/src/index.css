@@ -55,10 +55,10 @@
   --text-primary: var(--tz-ink);
   --text-secondary: var(--tz-slate);
   --text-tertiary: var(--tz-muted);
-  --border-primary: var(--tz-border);
+  --border-primary: #d0d5dd;
   --border-secondary: var(--tz-border);
   --border-selected: var(--tz-blue);
-  --input-bg: var(--tz-canvas);
+  --input-bg: #ffffff;
   --bg-faint: var(--tz-canvas);
   --bg-subtle: var(--tz-blue-soft);
   --bg-hover: var(--tz-blue-soft);
@@ -1262,6 +1262,14 @@ footer { background: var(--tz-white); }
 }
 
 .auth-entry { max-width: 520px; margin: 24px auto; }
+
+/* Standardize editable vs disabled inputs across storefront */
+.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select) { background: var(--tz-white); border-color: #d0d5dd; }
+.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select):disabled,
+.page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select):read-only { background: var(--tz-canvas); color: var(--tz-muted); border-color: var(--tz-border); }
+:root[data-theme="dark"] .page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select) { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+:root[data-theme="dark"] .page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select):disabled,
+:root[data-theme="dark"] .page :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select):read-only { background: #1e293b; color: #64748b; border-color: #1f2937; }
 
 /* Language & theme switcher buttons */
 .pref-controls { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
