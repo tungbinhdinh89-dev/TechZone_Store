@@ -1,6 +1,6 @@
 // Adapted from TailAdmin Free src/layout/{AppLayout,AppSidebar,AppHeader,Backdrop}.tsx.
 // React Router Outlet/nav replaced with TechZone's clean routes and PHP session.
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
   LayoutGrid,
   Package,
@@ -18,12 +18,13 @@ import {
   Zap,
   Menu,
   X,
-  LogOut,
   ExternalLink,
   ChevronDown,
+  ChevronRight,
   RefreshCw,
   Sun,
   Moon,
+  Layers,
 } from "lucide-react"
 import { usePreferences, type TranslationKey } from "../preferences"
 import { SidebarProvider, useSidebar } from "./upstream/SidebarContext"
@@ -35,40 +36,89 @@ import { api } from "../service"
 import { go, NavLink } from "../ui"
 import UserAvatar from "../UserAvatar"
 
-export const portalGroups = [
+type NavItem = { id: string; label: string; icon: typeof LayoutGrid }
+type AccordionGroup = {
+  id: string
+  labelVi: string
+  labelEn: string
+  icon: typeof LayoutGrid
+  items: NavItem[]
+}
+
+export const portalAccordionGroups: AccordionGroup[] = [
   {
-    label: "Cửa hàng",
+    id: "sales",
+    labelVi: "Bán hàng",
+    labelEn: "Sales",
+    icon: ShoppingCart,
     items: [
-      { id: "dashboard", label: "Tổng quan", icon: LayoutGrid },
-      { id: "products", label: "Sản phẩm", icon: Package },
-      { id: "categories", label: "Danh mục", icon: LayoutGrid },
       { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
       { id: "carts", label: "Giỏ hàng", icon: ShoppingCart },
-      { id: "users", label: "Thành viên", icon: Users },
     ],
   },
   {
-    label: "Nội dung",
+    id: "catalog",
+    labelVi: "Danh mục & Sản phẩm",
+    labelEn: "Catalog",
+    icon: Package,
+    items: [
+      { id: "products", label: "Sản phẩm", icon: Package },
+      { id: "categories", label: "Danh mục", icon: Layers },
+    ],
+  },
+  {
+    id: "customers",
+    labelVi: "Khách hàng",
+    labelEn: "Customers",
+    icon: Users,
+    items: [
+      { id: "users", label: "Thành viên", icon: Users },
+      { id: "contacts", label: "Liên hệ", icon: Mail },
+    ],
+  },
+  {
+    id: "editorial",
+    labelVi: "Nội dung & Tin tức",
+    labelEn: "Content",
+    icon: FileText,
     items: [
       { id: "articles", label: "Bài viết & SEO", icon: FileText },
       { id: "comments", label: "Bình luận", icon: MessageCircle },
-      { id: "contacts", label: "Liên hệ", icon: Mail },
       { id: "faqs", label: "Câu hỏi thường gặp", icon: HelpCircle },
     ],
   },
   {
-    label: "Website",
+    id: "care",
+    labelVi: "Dịch vụ & Bảng giá",
+    labelEn: "Services & Pricing",
+    icon: Wrench,
+    items: [
+      { id: "services", label: "Dịch vụ", icon: Wrench },
+      { id: "pricing", label: "Bảng giá", icon: DollarSign },
+    ],
+  },
+  {
+    id: "website",
+    labelVi: "Giao diện Website",
+    labelEn: "Website",
+    icon: Image,
     items: [
       { id: "presentation", label: "Trang chủ, logo & banner", icon: Image },
       { id: "company", label: "Giới thiệu", icon: Globe },
-      { id: "services", label: "Dịch vụ", icon: Wrench },
-      { id: "pricing", label: "Bảng giá", icon: DollarSign },
       { id: "media", label: "Thư viện ảnh", icon: Image },
-      { id: "settings", label: "Cấu hình & giao hàng", icon: Settings },
     ],
   },
 ]
-export const portalItems = portalGroups.flatMap((group) => group.items)
+
+export const portalItems: NavItem[] = [
+  { id: "dashboard", label: "Tổng quan", icon: LayoutGrid },
+  ...portalAccordionGroups.flatMap((group) => group.items),
+  { id: "settings", label: "Cấu hình & giao hàng", icon: Settings },
+]
+
+function groupForSection(section: string): string | null {
+  return portalAccordionGroups.find((g) => g.items.some((item) => item.id === section))?.id ?? null
+}
 
 function LayoutContent({
   section,
@@ -81,14 +131,16 @@ function LayoutContent({
     useSidebar()
   const { user, db, act, busy } = useShop()
   const { lang, toggleLang, theme, toggleTheme, t } = usePreferences()
+  const [openGroup, setOpenGroup] = useState<string | null>(() => groupForSection(section) ?? "sales")
   const aside = useRef<HTMLElement>(null),
     toggle = useRef<HTMLButtonElement>(null),
     previous = useRef(section)
-  const groupKeys: Record<string, TranslationKey> = {
-    "Cửa hàng": "admin.groupStore",
-    "Nội dung": "admin.groupContent",
-    Website: "admin.groupWebsite",
-  }
+
+  useEffect(() => {
+    const activeGroup = groupForSection(section)
+    if (activeGroup) setOpenGroup(activeGroup)
+  }, [section])
+
   const itemLabel = (id: string, fallback: string) =>
     t(`admin.nav.${id}` as TranslationKey) || fallback
   const foundItem = portalItems.find((item) => item.id === section)
@@ -181,7 +233,7 @@ function LayoutContent({
           to="/admin/dashboard"
           aria-label="TechZone - Tổng quan"
         >
-          <Zap size={28} fill="currentColor" />
+          <Zap size={24} fill="currentColor" />
           <span>
             TechZone
             <span className="text-xs block font-medium text-gray-500">
@@ -189,47 +241,88 @@ function LayoutContent({
             </span>
           </span>
         </NavLink>
-        <nav aria-label="Chức năng quản trị">
-          {portalGroups.map((group) => (
-            <div key={group.label}>
-              <h2 className="ta-menu-title">{groupKeys[group.label] ? t(groupKeys[group.label]) : group.label}</h2>
-              {group.items.map(({ id, label, icon: Icon }) => {
-                const translated = itemLabel(id, label)
-                return (
-                <NavLink
-                  to={`/admin/${id}`}
-                  className="ta-nav-link"
-                  aria-label={translated}
-                  aria-current={section === id ? "page" : undefined}
-                  key={id}
-                  title={translated}
+        <nav aria-label="Chức năng quản trị" className="ta-accordion-nav">
+          <NavLink
+            to="/admin/dashboard"
+            className="ta-nav-link"
+            aria-label={itemLabel("dashboard", "Tổng quan")}
+            aria-current={section === "dashboard" ? "page" : undefined}
+            title={itemLabel("dashboard", "Tổng quan")}
+          >
+            <LayoutGrid size={18} />
+            <span className="ta-nav-label">{itemLabel("dashboard", "Tổng quan")}</span>
+          </NavLink>
+
+          {portalAccordionGroups.map((group) => {
+            const GroupIcon = group.icon
+            const isOpen = openGroup === group.id
+            const hasActive = group.items.some((item) => item.id === section)
+            const groupLabel = lang === "en" ? group.labelEn : group.labelVi
+            const groupBadge = group.id === "sales" && db.metrics.pendingOrders > 0 ? db.metrics.pendingOrders : 0
+            return (
+              <div key={group.id} className={`ta-accordion-group ${isOpen ? "is-open" : ""}`}>
+                <button
+                  type="button"
+                  className={`ta-accordion-trigger ${hasActive ? "has-active" : ""}`}
+                  aria-expanded={isOpen}
+                  aria-controls={`ta-group-${group.id}`}
+                  onClick={() => setOpenGroup(isOpen ? null : group.id)}
+                  title={groupLabel}
                 >
-                  <Icon size={20} />
-                  <span className="ta-nav-label">{translated}</span>
-                  {id === "orders" && db.metrics.pendingOrders > 0 && (
-                    <span className="ta-nav-count">
-                      {db.metrics.pendingOrders}
-                    </span>
-                  )}
-                </NavLink>
-                )
-              })}
-            </div>
-          ))}
+                  <GroupIcon size={18} />
+                  <span className="ta-nav-label">{groupLabel}</span>
+                  {groupBadge > 0 && <span className="ta-nav-count">{groupBadge}</span>}
+                  <span className="ta-accordion-chevron ta-nav-label">
+                    {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                  </span>
+                </button>
+                <div
+                  id={`ta-group-${group.id}`}
+                  className="ta-accordion-panel"
+                  hidden={!isOpen}
+                >
+                  {group.items.map(({ id, label }) => {
+                    const translated = itemLabel(id, label)
+                    return (
+                      <NavLink
+                        to={`/admin/${id}`}
+                        className="ta-nav-link ta-sub-link"
+                        aria-label={translated}
+                        aria-current={section === id ? "page" : undefined}
+                        key={id}
+                        title={translated}
+                      >
+                        <span className="ta-sub-dot" aria-hidden="true" />
+                        <span className="ta-nav-label">{translated}</span>
+                        {id === "orders" && db.metrics.pendingOrders > 0 && (
+                          <span className="ta-nav-count">
+                            {db.metrics.pendingOrders}
+                          </span>
+                        )}
+                      </NavLink>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+
+          <NavLink
+            to="/admin/settings"
+            className="ta-nav-link"
+            aria-label={itemLabel("settings", "Cấu hình & giao hàng")}
+            aria-current={section === "settings" ? "page" : undefined}
+            title={itemLabel("settings", "Cấu hình & giao hàng")}
+          >
+            <Settings size={18} />
+            <span className="ta-nav-label">{itemLabel("settings", "Cấu hình & giao hàng")}</span>
+          </NavLink>
         </nav>
         <div className="ta-sidebar-footer">
           <a className="ta-nav-link" href="/">
-            <ExternalLink size={20} />
+            <ExternalLink size={18} />
             <span className="ta-nav-label">{t("admin.viewStore")}</span>
           </a>
-          <Button
-            variant="subtle"
-            iconStart={<LogOut size={18} />}
-            disabled={busy}
-            onClick={logout}
-          >
-            <span className="ta-nav-label">{t("nav.logout")}</span>
-          </Button>
         </div>
       </aside>
       <div className="ta-main" inert={isMobileOpen}>
