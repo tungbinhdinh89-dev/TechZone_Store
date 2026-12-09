@@ -878,6 +878,146 @@ function ShippingSettings() {
     </Form>
   )
 }
+function StoreContactSettings() {
+  const { db, act, busy } = useShop()
+  const p = db.presentation ?? {}
+  const [phone, setPhone] = useState(p["setting-phone"] ?? "")
+  const [email, setEmail] = useState(p["setting-email"] ?? "")
+  const [address, setAddress] = useState(p["setting-address"] ?? "")
+  const [hours, setHours] = useState(p["setting-hours"] ?? "")
+  return (
+    <Form
+      validationAction="admin-presentation-save"
+      className="surface form-stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void act(
+          () =>
+            api.savePresentation({
+              "setting-phone": phone,
+              "setting-email": email,
+              "setting-address": address,
+              "setting-hours": hours,
+            }),
+          "Đã lưu thông tin cửa hàng.",
+        )
+      }}
+    >
+      <Title sub="Thông tin liên hệ hiển thị ở thanh trên cùng, chân trang và trang Liên hệ.">
+        Thông tin cửa hàng
+      </Title>
+      <div className="form-two">
+        <InputField
+          name="setting-phone"
+          label="Số hotline"
+          value={phone}
+          onChange={setPhone}
+          placeholder="1800 6868"
+        />
+        <InputField
+          name="setting-email"
+          label="Email hỗ trợ"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          placeholder="hello@techzone.vn"
+        />
+      </div>
+      <div className="form-two">
+        <InputField
+          name="setting-hours"
+          label="Giờ làm việc"
+          value={hours}
+          onChange={setHours}
+          placeholder="08:30 – 21:00, Thứ 2 – Chủ nhật"
+        />
+        <InputField
+          name="setting-address"
+          label="Địa chỉ cửa hàng"
+          value={address}
+          onChange={setAddress}
+          placeholder="123 Nguyễn Văn Linh, Quận 7, TP. HCM"
+        />
+      </div>
+      <div className="form-actions">
+        <Button type="submit" disabled={busy}>
+          Lưu thông tin cửa hàng
+        </Button>
+      </div>
+    </Form>
+  )
+}
+function PromoTimingSettings() {
+  const { db, act, busy } = useShop()
+  const existingHero = db.content.settings.find((entry) => entry.id === "hero-price")
+  const existingSale = db.content.settings.find((entry) => entry.id === "sale-ends-at")
+  const toLocalInput = (iso: string) => {
+    const parsed = Date.parse(iso)
+    if (!Number.isFinite(parsed)) return ""
+    const d = new Date(parsed)
+    const pad = (n: number) => String(n).padStart(2, "0")
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+  const [heroPrice, setHeroPrice] = useState(existingHero?.body ?? "18990000")
+  const [saleEnds, setSaleEnds] = useState(() => toLocalInput(existingSale?.body ?? ""))
+  return (
+    <Form
+      validationAction="admin-content-save"
+      className="surface form-stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void act(async () => {
+          await api.saveContent("settings", {
+            id: "hero-price",
+            title: existingHero?.title || "Giá banner",
+            body: String(Math.max(0, Number(heroPrice) || 0)),
+            extra: "",
+            image: "",
+            status: "published",
+            createdAt: existingHero?.createdAt || "",
+          })
+          if (saleEnds) {
+            await api.saveContent("settings", {
+              id: "sale-ends-at",
+              title: existingSale?.title || "Thời điểm kết thúc ưu đãi",
+              body: new Date(saleEnds).toISOString(),
+              extra: "",
+              image: "",
+              status: "published",
+              createdAt: existingSale?.createdAt || "",
+            })
+          }
+        }, "Đã lưu cấu hình khuyến mãi trang chủ.")
+      }}
+    >
+      <Title sub="Thiết lập giá nổi bật trên banner chính và đồng hồ đếm ngược khuyến mãi.">
+        Khuyến mãi & Banner trang chủ
+      </Title>
+      <div className="form-two">
+        <InputField
+          name="heroPrice"
+          label="Giá khởi điểm hiển thị trên banner (₫)"
+          type="number"
+          min={0}
+          value={heroPrice}
+          onChange={setHeroPrice}
+        />
+        <InputField
+          name="saleEndsAt"
+          label="Thời điểm kết thúc đồng hồ ưu đãi"
+          type="datetime-local"
+          value={saleEnds}
+          onChange={setSaleEnds}
+        />
+      </div>
+      <div className="form-actions">
+        <Button type="submit" disabled={busy}>
+          Lưu cấu hình khuyến mãi
+        </Button>
+      </div>
+    </Form>
+  )
+}
 function CMS({ group }: { group: CmsGroup }) {
   const { db, act, busy } = useShop()
   const [query, setQuery] = usePortalFilter("q","")
@@ -885,6 +1025,9 @@ function CMS({ group }: { group: CmsGroup }) {
   const [editing, setEditing] = useState<Content | null>(null)
   const [deleting, setDeleting] = useState<Content | null>(null)
   const [page, setPage] = usePortalFilter("page",1)
+  const [settingsTab, setSettingsTab] = useState<"store" | "shipping" | "advanced">(() =>
+    query || status || page > 1 ? "advanced" : "store",
+  )
   const remote = useRemoteList<Content>(group, {
     admin: 1,
     q: query,
@@ -904,18 +1047,24 @@ function CMS({ group }: { group: CmsGroup }) {
     services: "Thông tin chi phí",
     pricing: "Giá dịch vụ (số tiền ₫)",
   }
+  const showRawTable = group !== "settings" || settingsTab === "advanced"
   return (
     <>
       <Title
         sub={
-          isInbox
-            ? group === "comments" ? "Bình luận của thành viên tự động hiển thị. Xóa bình luận vi phạm khi cần." : "Xem nội dung và cập nhật trạng thái xử lý."
-            : "Nội dung được đồng bộ trực tiếp với cửa hàng."
+          group === "settings"
+            ? "Quản lý thông tin cửa hàng, phí vận chuyển và cấu hình hệ thống."
+            : isInbox
+              ? group === "comments" ? "Bình luận của thành viên tự động hiển thị. Xóa bình luận vi phạm khi cần." : "Xem nội dung và cập nhật trạng thái xử lý."
+              : "Nội dung được đồng bộ trực tiếp với cửa hàng."
         }
         action={
           !isInbox && (
             <Button
-              onClick={() => setEditing({ ...emptyContent })}
+              onClick={() => {
+                if (group === "settings") setSettingsTab("advanced")
+                setEditing({ ...emptyContent })
+              }}
               iconStart={<Plus size={16} />}
             >
               Thêm {cmsGroups[group].toLowerCase()}
@@ -925,8 +1074,35 @@ function CMS({ group }: { group: CmsGroup }) {
       >
         {cmsGroups[group]} ({remote.pagination.total})
       </Title>
-      {group === "settings" && <ShippingSettings />}
-      <div className="surface">
+      {group === "settings" && (
+        <div className="presentation-tabs" role="tablist" aria-label="Nhóm cài đặt cửa hàng">
+          {(
+            [
+              ["store", "Thông tin cửa hàng"],
+              ["shipping", "Giao hàng & Khuyến mãi"],
+              ["advanced", `Cấu hình nâng cao (${remote.pagination.total})`],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={settingsTab === id}
+              onClick={() => setSettingsTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {group === "settings" && settingsTab === "store" && <StoreContactSettings />}
+      {group === "settings" && settingsTab === "shipping" && (
+        <>
+          <ShippingSettings />
+          <PromoTimingSettings />
+        </>
+      )}
+      {showRawTable && <div className="surface">
         <div className="admin-toolbar">
           <InputField name="q" maxLength={100}
             aria-label="Tìm nội dung"
@@ -1073,13 +1249,13 @@ function CMS({ group }: { group: CmsGroup }) {
             }
           />
         )}
-      </div>
-      <RemotePager
+      </div>}
+      {showRawTable && <RemotePager
         pagination={remote.pagination}
         onPage={setPage}
         loading={remote.loading}
         error={remote.error} onRetry={remote.retry}
-      />
+      />}
       <Modal
         isOpen={!!editing}
         onClose={() => setEditing(null)}
