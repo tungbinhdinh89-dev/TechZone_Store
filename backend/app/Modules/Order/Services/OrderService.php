@@ -15,6 +15,41 @@ final readonly class OrderService
 {
     public function __construct(private PDO $pdo,private OrderRepository $orders,private CartService $cart,private CatalogService $catalog,private SiteService $site,private UserService $users){}
     public function coupons():array{return array_map(static fn($c)=>['code'=>$c['code'],'basisPoints'=>(int)$c['basis_points'],'maxDiscount'=>$c['max_discount']],$this->orders->coupons());}
+    public function couponListing(array $query=[]):array
+    {
+        $this->users->requireAdmin();
+        $page=$this->orders->couponListing($query);
+        $page['items']=array_map(static fn($c)=>[
+            'id'=>(string)$c['id'],
+            'code'=>$c['code'],
+            'basisPoints'=>(int)$c['basis_points'],
+            'maxDiscount'=>(string)$c['max_discount'],
+            'active'=>(bool)$c['active'],
+            'createdAt'=>str_replace(' ','T',$c['created_at']).'Z',
+        ],$page['items']);
+        return $page;
+    }
+    public function saveCoupon(array $data):int
+    {
+        $this->users->requireAdmin();
+        $idText=Input::text($data,'id',20);
+        $id=$idText!==''?Input::id($idText):null;
+        if($id!==null&&!$this->orders->findCoupon($id))throw new ApiException('Không tìm thấy mã giảm giá.',404);
+        $code=strtoupper(Input::text($data,'code',40,3));
+        if(!preg_match('/^[A-Z0-9_-]{3,40}$/D',$code))throw new ApiException('Mã giảm giá chỉ gồm chữ in hoa, số, gạch ngang hoặc gạch dưới (3–40 ký tự).',422,['code'=>'Mã giảm giá chỉ gồm chữ in hoa, số, - hoặc _ (3–40 ký tự).']);
+        $basisPoints=Input::integer($data['basisPoints']??null,1,10000);
+        $maxDiscount=Money::decimal(Money::minor($data['maxDiscount']??'0'));
+        $active=(bool)($data['active']??true);
+        $existing=$this->orders->findCouponByCode($code);
+        if($existing&&(int)$existing['id']!==$id)throw new ApiException('Mã giảm giá này đã tồn tại.',422,['code'=>'Mã giảm giá này đã tồn tại.']);
+        return $this->orders->saveCoupon($id,$code,$basisPoints,$maxDiscount,$active);
+    }
+    public function deleteCoupon(int $id):void
+    {
+        $this->users->requireAdmin();
+        if(!$this->orders->findCoupon($id))throw new ApiException('Không tìm thấy mã giảm giá.',404);
+        $this->orders->deleteCoupon($id);
+    }
     /** Authoritative read-only quote using the same money rules and locks as checkout. */
     public function quote(array $data):array
     {

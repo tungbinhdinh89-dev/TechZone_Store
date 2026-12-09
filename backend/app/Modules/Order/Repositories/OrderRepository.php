@@ -8,6 +8,36 @@ final readonly class OrderRepository
 {
     public function __construct(private PDO $pdo){}
     public function coupons():array{return $this->pdo->query('SELECT code,basis_points,max_discount FROM coupons WHERE active=1 ORDER BY id')->fetchAll();}
+    public function couponListing(array $q):array
+    {
+        $w='1=1';$p=[];
+        if(($q['status']??'')==='active'){$w.=' AND active=1';}
+        elseif(($q['status']??'')==='inactive'){$w.=' AND active=0';}
+        $pattern=Page::pattern(Input::text($q,'q',100));
+        $w.=" AND code LIKE ? ESCAPE '!'";$p[]=$pattern;
+        return Page::query($this->pdo,"SELECT * FROM coupons WHERE $w ORDER BY id DESC","SELECT COUNT(*) FROM coupons WHERE $w",$p,$q);
+    }
+    public function findCoupon(int $id):?array
+    {
+        $s=$this->pdo->prepare('SELECT * FROM coupons WHERE id=?');$s->execute([$id]);return $s->fetch()?:null;
+    }
+    public function findCouponByCode(string $code):?array
+    {
+        $s=$this->pdo->prepare('SELECT * FROM coupons WHERE code=?');$s->execute([$code]);return $s->fetch()?:null;
+    }
+    public function saveCoupon(?int $id,string $code,int $basisPoints,string $maxDiscount,bool $active):int
+    {
+        if($id!==null){
+            $this->pdo->prepare('UPDATE coupons SET code=?,basis_points=?,max_discount=?,active=? WHERE id=?')->execute([$code,$basisPoints,$maxDiscount,$active?1:0,$id]);
+            return $id;
+        }
+        $this->pdo->prepare('INSERT INTO coupons(code,basis_points,max_discount,active) VALUES(?,?,?,?)')->execute([$code,$basisPoints,$maxDiscount,$active?1:0]);
+        return (int)$this->pdo->lastInsertId();
+    }
+    public function deleteCoupon(int $id):void
+    {
+        $this->pdo->prepare('DELETE FROM coupons WHERE id=?')->execute([$id]);
+    }
     /** The unique insert waits for a concurrent transaction using the same user/key. */
     public function claimIntent(int $user,string $key,string $payload):array
     {

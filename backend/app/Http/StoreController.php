@@ -45,7 +45,7 @@ final readonly class StoreController
     public function listing(string $resource): Response
     {
         $admin = ($_GET['admin'] ?? '') === '1';
-        if ($admin || in_array($resource,['contacts','users','categories'],true)) $this->app->users->requireAdmin();
+        if ($admin || in_array($resource,['contacts','users','categories','coupons'],true)) $this->app->users->requireAdmin();
         return Response::json($this->listData($resource,$_GET,$admin));
     }
 
@@ -76,6 +76,7 @@ final readonly class StoreController
             'categories'=>$this->app->catalog->categoryListing($query),
             'orders'=>$this->app->orders->listing($query,$admin),
             'carts'=>$this->app->cart->listing($query),
+            'coupons'=>$this->app->orders->couponListing($query),
             'company','services','pricing','settings','media'=>$this->app->site->listing($resource,$query,$admin),
             default=>throw new ApiException('Không tìm thấy dữ liệu.',404),
         };
@@ -154,6 +155,8 @@ final readonly class StoreController
                 if (array_diff(array_keys($data),['id']) !== []) throw new ApiException('Chỉ gửi mã tài khoản cần xóa.');
                 $this->app->users->delete(Input::id($data['id']??null));break;
             case 'admin-order-status':$this->app->orders->status($data);break;
+            case 'admin-coupon-save':$this->app->orders->saveCoupon($data);break;
+            case 'admin-coupon-delete':$this->app->orders->deleteCoupon(Input::id($data['id']??null));break;
             case 'admin-shipping':$this->app->site->saveShipping($data);break;
             case 'admin-content-save':$this->saveContent($data,(int)$actor['id']);break;
             case 'admin-content-delete':$this->deleteContent($data);break;
