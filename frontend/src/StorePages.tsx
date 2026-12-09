@@ -125,16 +125,19 @@ function Catalog({
   return (
     <main className="container page">
       <Breadcrumb name={favorites ? "Sản phẩm yêu thích" : "Sản phẩm"} />
-      <div className="catalog-banner">
-        <span className="eyebrow">CHÍNH HÃNG · GIÁ TỐT · TƯ VẤN TẬN TÂM</span>
+      <div className="catalog-header">
         <h1>
           {favorites
-            ? "Những lựa chọn bạn yêu thích."
+            ? "Sản phẩm yêu thích"
             : category
               ? categories.find((c) => c.id === category)?.name
-              : "Nâng cấp từng linh kiện. Bứt phá mọi trải nghiệm."}
+              : params.get("sale") === "1"
+                ? "Ưu đãi hôm nay"
+                : "Danh sách sản phẩm"}
         </h1>
-        <p>Khám phá những lựa chọn xứng đáng cho cấu hình của bạn.</p>
+        <p className="muted">
+          {remote.pagination.total} sản phẩm chính hãng, cập nhật tồn kho theo thời gian thực.
+        </p>
       </div>
       <div className="catalog-layout">
         {filtersOpen && <button className="filter-backdrop" type="button" aria-label="Đóng bộ lọc" tabIndex={-1} onClick={()=>setFiltersOpen(false)} />}
@@ -148,36 +151,6 @@ function Catalog({
               Đặt lại
             </Button>
           </div>
-          <div className="filter-group">
-            <strong>Danh mục</strong>
-            <Button
-              variant="subtle"
-              className={!category ? "selected" : ""}
-              onClick={() => change('category', "")}
-            >
-              Tất cả sản phẩm
-            </Button>
-            {categories.map((c) => (
-              <Button
-                key={c.id}
-                variant="subtle"
-                className={category === c.id ? "selected" : ""}
-                onClick={() => change('category', c.id)}
-              >
-                {c.short}
-                <ChevronRight size={13} />
-              </Button>
-            ))}
-          </div>
-          <SelectField
-            label="Thương hiệu"
-            value={brand}
-            onChange={(v) => change('brand', v)}
-            options={[
-              { value: "", label: "Tất cả thương hiệu" },
-              ...brands.map((b) => ({ value: b, label: b })),
-            ]}
-          />
           <SelectField
             label="Khoảng giá"
             value={price}
@@ -189,6 +162,15 @@ function Catalog({
               { value: "over5", label: "Trên 5 triệu" },
             ]}
           />
+          <SelectField
+            label="Thương hiệu"
+            value={brand}
+            onChange={(v) => change('brand', v)}
+            options={[
+              { value: "", label: "Tất cả thương hiệu" },
+              ...brands.map((b) => ({ value: b, label: b })),
+            ]}
+          />
           <Checkbox
             key={String(inStock)}
             defaultChecked={inStock}
@@ -197,6 +179,29 @@ function Catalog({
             }}
             label="Chỉ hiển thị còn hàng"
           />
+          <details className="filter-group filter-categories" open>
+            <summary><strong>Danh mục</strong></summary>
+            <div className="filter-category-list">
+              <Button
+                variant="subtle"
+                className={!category ? "selected" : ""}
+                onClick={() => change('category', "")}
+              >
+                Tất cả sản phẩm
+              </Button>
+              {categories.map((c) => (
+                <Button
+                  key={c.id}
+                  variant="subtle"
+                  className={category === c.id ? "selected" : ""}
+                  onClick={() => change('category', c.id)}
+                >
+                  {c.short}
+                  <ChevronRight size={13} />
+                </Button>
+              ))}
+            </div>
+          </details>
           <div className="filter-help">
             <HeadsetMessage />
             <strong>Cần chọn cấu hình?</strong>
@@ -228,7 +233,7 @@ function Catalog({
                 value={query}
                 onChange={(v) => replaceRoute(withQuery(route,{q:v,page:null}))}
                 prefix={<Search size={16} />}
-                placeholder="Tìm sản phẩm..."
+                placeholder="Tìm theo tên, mã linh kiện..."
               />
             </div>
             <SelectField
@@ -242,7 +247,7 @@ function Catalog({
               ]}
             />
           </div>
-          {(category || brand || price !== "all" || query) && (
+          {(category || brand || price !== "all" || query || inStock) && (
             <div className="filter-tags">
               {category && (
                 <Badge
@@ -257,6 +262,20 @@ function Catalog({
                   label={brand}
                   removable
                   onRemove={() => change('brand', "")}
+                />
+              )}
+              {price !== "all" && (
+                <Badge
+                  label={price === "under2" ? "Dưới 2 triệu" : price === "2to5" ? "2 – 5 triệu" : "Trên 5 triệu"}
+                  removable
+                  onRemove={() => change('price', "all")}
+                />
+              )}
+              {inStock && (
+                <Badge
+                  label="Còn hàng"
+                  removable
+                  onRemove={() => change('stock', "")}
                 />
               )}
               {query && (
