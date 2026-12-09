@@ -51,6 +51,7 @@ import {
   DollarSign,
   Globe,
   Wrench,
+  Percent,
 } from "lucide-react"
 import { useShop } from "./shop-context"
 import { usePreferences } from "./preferences"
@@ -388,6 +389,7 @@ function Products() {
   const [category, setCategory] = usePortalFilter("category","")
   const [status, setStatus] = usePortalFilter("status","")
   const [editing, setEditing] = useState<Product | null>(null)
+  const [discounting, setDiscounting] = useState<Product | null>(null)
   const [deleting, setDeleting] = useState<Product | null>(null)
   const remote = useRemoteList<Product>("products", {
     admin: 1,
@@ -399,6 +401,19 @@ function Products() {
   const products = remote.items
   function field<K extends keyof Product>(key: K, value: Product[K]) {
     setEditing((p) => (p ? { ...p, [key]: value } : null))
+  }
+  function applyDiscountPercent(target: Product, pct: number): Product {
+    const clean = Math.max(0, Math.min(95, Number.isFinite(pct) ? pct : 0))
+    const base = target.oldPrice > target.price ? target.oldPrice : (target.oldPrice || target.price)
+    if (clean === 0) {
+      return { ...target, price: base, oldPrice: base }
+    }
+    const discounted = Math.max(0, Math.round((base * (100 - clean)) / 100))
+    return { ...target, oldPrice: base, price: discounted }
+  }
+  function discountPercentOf(p: Pick<Product, "price" | "oldPrice">): number {
+    if (p.oldPrice <= p.price || p.oldPrice <= 0) return 0
+    return Math.round((1 - p.price / p.oldPrice) * 100)
   }
   return (
     <>
@@ -459,9 +474,12 @@ function Products() {
                   <TableCell>{categories.find(c => c.id === p.category)?.short ?? categoryName(p.category)}</TableCell>
                   <TableCell>
                     <strong>{money(p.price)}</strong>
-                    <small>
-                      <del>{money(p.oldPrice)}</del>
-                    </small>
+                    {p.oldPrice > p.price && (
+                      <small className="product-discount-cell">
+                        <del>{money(p.oldPrice)}</del>{" "}
+                        <Badge label={`-${discountPercentOf(p)}%`} variant="danger" />
+                      </small>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge
@@ -474,6 +492,13 @@ function Products() {
                   <TableCell><Badge label={p.status === "hidden" ? "Đang ẩn" : p.status === "discontinued" ? "Ngừng bán" : "Đang bán"} variant={p.status === "active" ? "success" : "secondary"} /></TableCell>
                   <TableCell>
                     <div className="flex gap-md">
+                      <IconButton
+                        variant="subtle"
+                        aria-label={`Giảm giá ${p.name}`}
+                        title="Thiết lập giảm giá riêng"
+                        icon={<Percent size={16} />}
+                        onClick={() => setDiscounting(structuredClone(p))}
+                      />
                       <IconButton
                         variant="subtle"
                         aria-label={`Sửa ${p.name}`}
@@ -554,17 +579,8 @@ function Products() {
               />
             </div>
             <div className="form-two">
-              <InputField name="price"
-                label="Giá bán (₫)"
-                type="number"
-                min={0}
-                step={0.01}
-                required
-                value={String(editing.price)}
-                onChange={(v) => field("price", Number(v))}
-              />
               <InputField name="oldPrice"
-                label="Giá niêm yết (₫)"
+                label="Giá gốc / Niêm yết (₫)"
                 type="number"
                 min={0}
                 step={0.01}
@@ -572,6 +588,36 @@ function Products() {
                 value={String(editing.oldPrice)}
                 onChange={(v) => field("oldPrice", Number(v))}
               />
+              <InputField name="price"
+                label="Giá bán sau giảm (₫)"
+                type="number"
+                min={0}
+                step={0.01}
+                required
+                value={String(editing.price)}
+                onChange={(v) => field("price", Number(v))}
+              />
+            </div>
+            <div className="discount-helper-box">
+              <div className="discount-presets">
+                <span>Giảm giá nhanh:</span>
+                {[0, 5, 10, 15, 20, 30].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    className={discountPercentOf(editing) === pct ? "is-active" : ""}
+                    onClick={() => setEditing((prev) => (prev ? applyDiscountPercent(prev, pct) : null))}
+                  >
+                    {pct === 0 ? "Không giảm" : `-${pct}%`}
+                  </button>
+                ))}
+              </div>
+              {editing.oldPrice > editing.price && (
+                <p className="fine">
+                  Đang giảm <strong>{discountPercentOf(editing)}%</strong> (tiết kiệm{" "}
+                  <strong>{money(editing.oldPrice - editing.price)}</strong>) · Tự động hiển thị ở mục Khuyến mãi.
+                </p>
+              )}
             </div>
             <InputField name="stock"
               label="Số lượng tồn kho"
@@ -633,6 +679,89 @@ function Products() {
               </Button>
               <Button type="submit" disabled={busy}>
                 Lưu sản phẩm
+              </Button>
+            </div>
+          </Form>
+        )}
+      </Modal>
+      <Modal
+        isOpen={!!discounting}
+        onClose={() => setDiscounting(null)}
+        title={`Giảm giá riêng · ${discounting?.name ?? ""}`}
+        className="tz-modal"
+      >
+        {discounting && (
+          <Form
+            validationAction="admin-product-save"
+            className="form-stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void act(async () => {
+                await api.saveProduct(discounting)
+                setDiscounting(null)
+              }, discounting.oldPrice > discounting.price ? "Đã áp dụng giảm giá cho sản phẩm." : "Đã gỡ giảm giá sản phẩm.")
+            }}
+          >
+            <div className="form-two">
+              <InputField
+                name="oldPrice"
+                label="Giá gốc / Niêm yết (₫)"
+                type="number"
+                min={0}
+                step={0.01}
+                required
+                value={String(discounting.oldPrice)}
+                onChange={(v) => setDiscounting((prev) => (prev ? { ...prev, oldPrice: Number(v) } : null))}
+              />
+              <InputField
+                name="discountPercent"
+                label="Phần trăm giảm (%)"
+                type="number"
+                min={0}
+                max={95}
+                step={1}
+                value={String(discountPercentOf(discounting))}
+                onChange={(v) => setDiscounting((prev) => (prev ? applyDiscountPercent(prev, Number(v)) : null))}
+              />
+            </div>
+            <div className="discount-helper-box">
+              <div className="discount-presets">
+                <span>Chọn nhanh:</span>
+                {[0, 5, 10, 15, 20, 30, 50].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    className={discountPercentOf(discounting) === pct ? "is-active" : ""}
+                    onClick={() => setDiscounting((prev) => (prev ? applyDiscountPercent(prev, pct) : null))}
+                  >
+                    {pct === 0 ? "Bỏ giảm" : `-${pct}%`}
+                  </button>
+                ))}
+              </div>
+              <InputField
+                name="price"
+                label="Giá bán sau giảm (₫)"
+                type="number"
+                min={0}
+                step={0.01}
+                required
+                value={String(discounting.price)}
+                onChange={(v) => setDiscounting((prev) => (prev ? { ...prev, price: Number(v) } : null))}
+              />
+              {discounting.oldPrice > discounting.price ? (
+                <p className="fine">
+                  Khách hàng tiết kiệm <strong>{money(discounting.oldPrice - discounting.price)}</strong> (-{discountPercentOf(discounting)}%). Sản phẩm sẽ tự động xuất hiện trong trang <strong>Khuyến mãi</strong>.
+                </p>
+              ) : (
+                <p className="fine">Sản phẩm hiện đang bán theo giá gốc (không giảm giá).</p>
+              )}
+            </div>
+            <div className="form-actions">
+              <Button type="button" variant="neutral" onClick={() => setDiscounting(null)}>
+                Hủy
+              </Button>
+              <Button type="submit" disabled={busy}>
+                Lưu giảm giá
               </Button>
             </div>
           </Form>

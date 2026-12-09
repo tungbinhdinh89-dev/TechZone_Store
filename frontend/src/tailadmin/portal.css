@@ -293,3 +293,15 @@ textarea.ta-input { min-height: 110px; resize: vertical; }
 :root[data-theme="dark"] .presentation-tabs button[aria-selected=true] { background: #111827; color: #60a5fa; }
 :root[data-theme="dark"] .presentation-image-editor { background: #0f172a; border-color: #334155; }
 :root[data-theme="dark"] .presentation-image-preview { background: #1e293b; border-color: #334155; }
+
+/* Per-product discount helper inside Admin Products */
+.product-discount-cell { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+.discount-helper-box { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.discount-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #475467; }
+.discount-presets button { border: 1px solid #d0d5dd; background: #fff; color: #344054; border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.discount-presets button:hover { border-color: #2455d9; color: #2455d9; background: #eef3ff; }
+.discount-presets button.is-active { background: #2455d9; border-color: #2455d9; color: #fff; }
+:root[data-theme="dark"] .discount-helper-box { background: #0f172a; border-color: #1f2937; }
+:root[data-theme="dark"] .discount-presets { color: #94a3b8; }
+:root[data-theme="dark"] .discount-presets button { background: #111827; border-color: #334155; color: #e2e8f0; }
+:root[data-theme="dark"] .discount-presets button.is-active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
