@@ -124,6 +124,10 @@ export type Content = {
 
   extra: string
 
+  price?: string
+
+  priceLabel?: string
+
   image: string
 
   status: "published" | "pending" | "hidden" | "new" | "read" | "resolved"
