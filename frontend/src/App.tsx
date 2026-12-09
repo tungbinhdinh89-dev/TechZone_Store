@@ -178,11 +178,15 @@ function Header({ route }: { route: string }) {
                 <ChevronDown size={14} />
               </summary>
               <nav className="header-user-dropdown" aria-label="Tài khoản của bạn">
-                <NavLink to="/account"><Package size={17} /> {t("nav.myOrders")}</NavLink>
-                <NavLink to="/account?tab=profile"><User size={17} /> {t("nav.profile")}</NavLink>
-                <NavLink to="/account?tab=favorites"><Heart size={17} /> {t("nav.favorites")}</NavLink>
-                {user.role === "ADMIN" && <NavLink to="/admin"><Settings size={17} /> {t("nav.adminPortal")}</NavLink>}
-                <button type="button" onClick={() => sync(async () => { await api.logout(); go("/") })}><LogOut size={17} /> {t("nav.logout")}</button>
+                <div className="header-user-profile">
+                  <strong>{user.name}</strong>
+                  <small>{user.role === "ADMIN" ? t("admin.roleLabel") : "Thành viên TechZone"}</small>
+                </div>
+                <NavLink to="/account?tab=profile"><User size={16} /> {t("nav.myAccount")}</NavLink>
+                <NavLink to="/account"><Package size={16} /> {t("nav.myOrders")}</NavLink>
+                <NavLink to="/account?tab=favorites"><Heart size={16} /> {t("nav.favorites")}</NavLink>
+                {user.role === "ADMIN" && <NavLink to="/admin"><Settings size={16} /> {t("nav.adminPortal")}</NavLink>}
+                <button type="button" className="header-user-logout" onClick={() => sync(async () => { await api.logout(); go("/") })}><LogOut size={16} /> {t("nav.logout")}</button>
               </nav>
             </details>
           ) : (

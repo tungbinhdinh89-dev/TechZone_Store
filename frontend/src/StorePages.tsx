@@ -753,30 +753,59 @@ function Checkout({ route }: { route: string }) {
   }
   const items = pricing.current?.items.map(item => ({ productId: String(item.productId), quantity: item.quantity })) ?? []
   const quote = { subtotal: Number(pricing.current?.subtotal ?? 0), discount: Number(pricing.current?.discount ?? 0), shipping: Number(pricing.current?.shipping ?? 0), total: Number(pricing.current?.total ?? 0) }
-  if (success)
+  if (success) {
+    const confirmedTotal = Number(intent?.quote?.total ?? quote.total ?? 0)
     return (
       <main className="container page">
-        <PurchaseSteps step={3} />
-        <div className="checkout-success">
-          <CheckCircle size={64} strokeWidth={1.2} />
-          <h1 className="text-title">
-            Đặt hàng thành công!
-          </h1>
-          <p>
-            Đơn hàng <strong>{success}</strong> đã được tiếp nhận.
-          </p>
-          <p className="muted">
-            Chúng tôi sẽ liên hệ xác nhận trước khi giao hàng. Thanh toán khi
-            nhận hàng (COD).
-          </p>
-          {refreshError && <div role="alert"><p>{refreshError} Mã đơn đã được xác nhận; không cần đặt lại.</p><Button disabled={busy} onClick={() => void act(async () => { await api.refresh(); setRefreshError(""); if(intent)saveCheckoutIntent({...intent,orderId:success,refreshError:""}) })}>Thử tải lại dữ liệu</Button></div>}
-          <NavigationButton to={`/order/${success}`}>
-            Xem chi tiết đơn hàng <ArrowRight size={16} />
-          </NavigationButton>
-          <Button onClick={() => { if(user)clearCheckoutIntent(user.id); go('/products') }}>Tiếp tục mua sắm — bắt đầu đơn mới</Button>
+        <div className="checkout-success-wrap">
+          <PurchaseSteps step={3} />
+          <div className="checkout-success">
+            <span className="checkout-success-icon" aria-hidden="true">
+              <CheckCircle size={40} strokeWidth={1.7} />
+            </span>
+            <h1 className="text-title">
+              Đặt hàng thành công!
+            </h1>
+            <p className="muted">
+              Cảm ơn bạn đã mua sắm tại TechZone.
+            </p>
+            <div className="checkout-success-summary">
+              <div>
+                <span>Mã đơn hàng</span>
+                <strong className="checkout-order-code">#{success}</strong>
+              </div>
+              {confirmedTotal > 0 && (
+                <div>
+                  <span>Tổng thanh toán</span>
+                  <strong className="checkout-order-total">{money(confirmedTotal)}</strong>
+                </div>
+              )}
+              <div>
+                <span>Thanh toán</span>
+                <strong>Khi nhận hàng (COD)</strong>
+              </div>
+              <div>
+                <span>Trạng thái</span>
+                <span className="order-status-badge" data-status="pending">Chờ xác nhận</span>
+              </div>
+            </div>
+            <p className="fine">
+              TechZone sẽ liên hệ với bạn để xác nhận đơn hàng trước khi giao.
+            </p>
+            {refreshError && <div role="alert"><p>{refreshError} Mã đơn đã được xác nhận; không cần đặt lại.</p><Button disabled={busy} onClick={() => void act(async () => { await api.refresh(); setRefreshError(""); if(intent)saveCheckoutIntent({...intent,orderId:success,refreshError:""}) })}>Thử tải lại dữ liệu</Button></div>}
+            <div className="checkout-success-actions">
+              <NavigationButton to={`/order/${success}`}>
+                Xem chi tiết đơn hàng <ArrowRight size={16} />
+              </NavigationButton>
+              <Button variant="neutral" onClick={() => { if(user)clearCheckoutIntent(user.id); go('/products') }}>
+                Tiếp tục mua sắm
+              </Button>
+            </div>
+          </div>
         </div>
       </main>
     )
+  }
   if (recovery.error) return <main className="container page"><p role="alert">{recovery.error}</p><NavLink to="/account?tab=orders">Kiểm tra đơn hàng của tôi</NavLink></main>
   if (intent && user && recovering) return <main className="container page"><section className="surface form-stack"><h1>Kiểm tra kết quả đặt hàng</h1><p role="alert">Chưa xác nhận được phản hồi đặt hàng trước. Thử lại bên dưới sẽ dùng cùng mã và nội dung; hệ thống chỉ lưu một đơn.</p><p>Người nhận: {intent.values.name}. {intent.values.buyNow ? `Mua ngay — số lượng ${intent.values.buyNow.quantity}` : 'Thanh toán giỏ hàng đã gửi.'}</p><Button disabled={busy} onClick={() => void act(() => submitIntent(intent))}>{busy ? 'Đang kiểm tra...' : 'Thử lại cùng đơn hàng'}</Button><NavLink to="/account?tab=orders">Đơn hàng của tôi</NavLink></section></main>
   if (selectionError)
