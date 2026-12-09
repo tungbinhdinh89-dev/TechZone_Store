@@ -228,7 +228,7 @@ function Dashboard({ navigate }: { navigate: (s: Section) => void }) {
           >
             <span className="metric-top">
               {title}
-              <Icon size={21} />
+              <Icon size={16} strokeWidth={1.6} />
             </span>
             <strong>{value}</strong>
             <span className="muted">{note}</span>

@@ -305,3 +305,425 @@ textarea.ta-input { min-height: 110px; resize: vertical; }
 :root[data-theme="dark"] .discount-presets { color: #94a3b8; }
 :root[data-theme="dark"] .discount-presets button { background: #111827; border-color: #334155; color: #e2e8f0; }
 :root[data-theme="dark"] .discount-presets button.is-active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+
+/* ==========================================================================
+   shadcn/ui Zinc Theme for Admin Portal (monochrome, crisp borders, refined icons)
+   ========================================================================== */
+.ta-portal {
+  --sh-bg: #fafafa;
+  --sh-surface: #ffffff;
+  --sh-muted: #f4f4f5;
+  --sh-border: #e4e4e7;
+  --sh-input: #d4d4d8;
+  --sh-fg: #09090b;
+  --sh-fg-muted: #71717a;
+  --sh-primary: #18181b;
+  --sh-primary-hover: #27272a;
+  --sh-primary-fg: #fafafa;
+  --sh-ring: rgba(24, 24, 27, 0.16);
+  background: var(--sh-bg);
+  color: var(--sh-fg);
+}
+:root[data-theme="dark"] .ta-portal {
+  --sh-bg: #09090b;
+  --sh-surface: #09090b;
+  --sh-muted: #18181b;
+  --sh-border: #27272a;
+  --sh-input: #3f3f46;
+  --sh-fg: #fafafa;
+  --sh-fg-muted: #a1a1aa;
+  --sh-primary: #fafafa;
+  --sh-primary-hover: #e4e4e7;
+  --sh-primary-fg: #18181b;
+  --sh-ring: rgba(250, 250, 250, 0.18);
+  background: var(--sh-bg);
+  color: var(--sh-fg);
+}
+
+/* Monochrome crisp sidebar & header */
+.ta-portal .ta-sidebar,
+.ta-portal .ta-header,
+.ta-portal .ta-footer {
+  background: var(--sh-surface);
+  border-color: var(--sh-border);
+  color: var(--sh-fg);
+}
+.ta-portal .ta-sidebar .ta-brand {
+  color: var(--sh-fg);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  padding: 2px 8px 18px;
+}
+.ta-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--sh-primary);
+  color: var(--sh-primary-fg);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ta-brand-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sh-fg-muted);
+  letter-spacing: 0.04em;
+}
+.ta-portal .ta-sidebar .ta-nav-link,
+.ta-portal .ta-accordion-trigger {
+  color: var(--sh-fg-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+.ta-portal .ta-sidebar .ta-nav-link svg,
+.ta-portal .ta-accordion-trigger svg {
+  color: var(--sh-fg-muted);
+}
+.ta-portal .ta-sidebar .ta-nav-link:hover,
+.ta-portal .ta-accordion-trigger:hover {
+  background: var(--sh-muted);
+  color: var(--sh-fg);
+}
+.ta-portal .ta-sidebar .ta-nav-link:hover svg,
+.ta-portal .ta-accordion-trigger:hover svg {
+  color: var(--sh-fg);
+}
+.ta-portal .ta-sidebar .ta-nav-link[aria-current=page],
+.ta-portal .ta-accordion-trigger.has-active {
+  background: var(--sh-muted);
+  color: var(--sh-fg);
+  font-weight: 600;
+}
+.ta-portal .ta-sidebar .ta-nav-link[aria-current=page] svg,
+.ta-portal .ta-accordion-trigger.has-active svg {
+  color: var(--sh-fg);
+}
+.ta-portal .ta-accordion-panel {
+  border-left-color: var(--sh-border);
+}
+.ta-portal .ta-sub-dot {
+  background: var(--sh-input);
+}
+.ta-portal .ta-sub-link[aria-current=page] .ta-sub-dot {
+  background: var(--sh-fg);
+}
+.ta-portal .ta-nav-count {
+  background: var(--sh-muted);
+  color: var(--sh-fg);
+  border: 1px solid var(--sh-border);
+  font-size: 11px;
+  font-weight: 600;
+}
+.ta-portal .ta-sidebar-footer {
+  border-top-color: var(--sh-border);
+}
+.ta-portal .ta-close {
+  background: transparent;
+  border: 1px solid var(--sh-border);
+  border-radius: 6px;
+  color: var(--sh-fg-muted);
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.ta-portal .ta-close:hover {
+  background: var(--sh-muted);
+  color: var(--sh-fg);
+}
+.ta-portal .ta-breadcrumb span,
+.ta-portal .ta-user-menu small,
+.ta-portal .ta-footer {
+  color: var(--sh-fg-muted);
+}
+.ta-portal .ta-header h1 {
+  color: var(--sh-fg);
+  font-weight: 600;
+}
+.ta-portal .pref-btn {
+  background: var(--sh-surface);
+  border-color: var(--sh-border);
+  color: var(--sh-fg-muted);
+  border-radius: 6px;
+  min-height: 34px;
+}
+.ta-portal .pref-btn:hover {
+  background: var(--sh-muted);
+  border-color: var(--sh-input);
+  color: var(--sh-fg);
+}
+
+/* Surfaces, Dashboard Cards & Chart (shadcn/ui style) */
+.ta-portal .surface,
+.ta-portal .metric-card,
+.ta-portal .ta-card {
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  color: var(--sh-fg);
+}
+.ta-portal .admin-welcome {
+  background: transparent;
+  border: 0;
+  padding: 0 0 4px;
+  box-shadow: none;
+}
+.ta-portal .admin-welcome .eyebrow {
+  color: var(--sh-fg-muted);
+  letter-spacing: 0.08em;
+}
+.ta-portal .admin-welcome h1 {
+  color: var(--sh-fg);
+  font-size: 24px;
+  letter-spacing: -0.025em;
+  margin: 4px 0;
+}
+.ta-portal .metric-card {
+  padding: 20px;
+  gap: 8px;
+}
+.ta-portal .metric-top {
+  color: var(--sh-fg-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.ta-portal .metric-top svg {
+  color: var(--sh-fg-muted);
+}
+.ta-portal .metric-card strong {
+  color: var(--sh-fg);
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.ta-portal .ta-card h2 {
+  color: var(--sh-fg);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ta-portal .ta-card p {
+  color: var(--sh-fg-muted);
+  font-size: 13px;
+}
+.ta-portal .ta-card > div:last-child {
+  border-top-color: var(--sh-border);
+}
+.ta-portal .chart-bar.is-active {
+  background: var(--sh-primary);
+  border-radius: 4px 4px 0 0;
+}
+.ta-portal .chart-bar.is-empty {
+  background: var(--sh-border);
+}
+.ta-portal .dashboard-period-tabs {
+  background: var(--sh-muted);
+  border: 1px solid var(--sh-border);
+  border-radius: 7px;
+  padding: 2px;
+}
+.ta-portal .dashboard-period-tabs button {
+  color: var(--sh-fg-muted);
+  border-radius: 5px;
+}
+.ta-portal .dashboard-period-tabs button.is-active {
+  background: var(--sh-surface);
+  color: var(--sh-fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* Buttons & Monochrome Icon Actions (no rainbow pastel boxes) */
+.ta-portal .ta-button,
+.ta-dialog .ta-button {
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  min-height: 36px;
+  box-shadow: none;
+}
+.ta-portal .ta-button.ta-button-primary,
+.ta-dialog .ta-button.ta-button-primary {
+  background: var(--sh-primary);
+  color: var(--sh-primary-fg);
+  border: 1px solid var(--sh-primary);
+}
+.ta-portal .ta-button.ta-button-primary:hover,
+.ta-dialog .ta-button.ta-button-primary:hover {
+  background: var(--sh-primary-hover);
+  border-color: var(--sh-primary-hover);
+}
+.ta-portal .ta-button.ta-button-neutral,
+.ta-dialog .ta-button.ta-button-neutral {
+  background: var(--sh-surface);
+  color: var(--sh-fg);
+  border: 1px solid var(--sh-border);
+}
+.ta-portal .ta-button.ta-button-neutral:hover,
+.ta-dialog .ta-button.ta-button-neutral:hover {
+  background: var(--sh-muted);
+}
+.ta-portal .ta-button-ghost,
+.ta-dialog .ta-button-ghost {
+  background: transparent!important;
+  color: var(--sh-fg-muted)!important;
+  border: 1px solid transparent!important;
+}
+.ta-portal .ta-button-ghost:hover,
+.ta-dialog .ta-button-ghost:hover {
+  background: var(--sh-muted)!important;
+  color: var(--sh-fg)!important;
+}
+.ta-portal .ta-icon-button {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0!important;
+  border-radius: 6px;
+  background: transparent!important;
+  color: var(--sh-fg-muted)!important;
+  border: 1px solid transparent!important;
+}
+.ta-portal .ta-icon-button:hover {
+  background: var(--sh-muted)!important;
+  color: var(--sh-fg)!important;
+  border-color: var(--sh-border)!important;
+}
+.ta-portal .ta-icon-button.ta-icon-danger:hover {
+  background: #fef2f2!important;
+  color: #dc2626!important;
+  border-color: #fecaca!important;
+}
+:root[data-theme="dark"] .ta-portal .ta-icon-button.ta-icon-danger:hover {
+  background: #450a0a!important;
+  color: #f87171!important;
+  border-color: #7f1d1d!important;
+}
+.ta-portal .ta-button.ta-action-warning,
+.ta-portal .ta-button.ta-action-success,
+.ta-portal .ta-button.ta-action-edit,
+.ta-portal .ta-button.ta-action-password {
+  background: var(--sh-surface)!important;
+  color: var(--sh-fg)!important;
+  border: 1px solid var(--sh-border)!important;
+}
+.ta-portal .ta-button.ta-action-warning:hover,
+.ta-portal .ta-button.ta-action-success:hover,
+.ta-portal .ta-button.ta-action-edit:hover,
+.ta-portal .ta-button.ta-action-password:hover {
+  background: var(--sh-muted)!important;
+}
+.ta-portal .ta-button.ta-action-danger {
+  background: var(--sh-surface)!important;
+  color: #dc2626!important;
+  border: 1px solid var(--sh-border)!important;
+}
+.ta-portal .ta-button.ta-action-danger:hover {
+  background: #fef2f2!important;
+  border-color: #fecaca!important;
+}
+
+/* Restrained shadcn Badges */
+.ta-portal .ta-badge > span {
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-muted)!important;
+  color: var(--sh-fg)!important;
+}
+.ta-portal .ta-badge-success > span {
+  background: transparent!important;
+  color: #15803d!important;
+  border-color: #bbf7d0;
+}
+.ta-portal .ta-badge-warning > span {
+  background: transparent!important;
+  color: #b45309!important;
+  border-color: #fde68a;
+}
+.ta-portal .ta-badge-danger > span,
+.ta-portal .ta-badge-error > span {
+  background: transparent!important;
+  color: #dc2626!important;
+  border-color: #fecaca;
+}
+:root[data-theme="dark"] .ta-portal .ta-badge-success > span { color: #4ade80!important; border-color: #166534; }
+:root[data-theme="dark"] .ta-portal .ta-badge-warning > span { color: #fbbf24!important; border-color: #78350f; }
+:root[data-theme="dark"] .ta-portal .ta-badge-danger > span,
+:root[data-theme="dark"] .ta-portal .ta-badge-error > span { color: #f87171!important; border-color: #7f1d1d; }
+
+/* Tables, Tabs, Inputs, Dialogs */
+.ta-portal .data-table th {
+  background: var(--sh-muted);
+  color: var(--sh-fg-muted);
+  font-size: 12px;
+  font-weight: 500;
+  border-bottom: 1px solid var(--sh-border);
+}
+.ta-portal .data-table td {
+  border-bottom: 1px solid var(--sh-border);
+  color: var(--sh-fg);
+}
+.ta-portal .data-table tbody tr:hover {
+  background: var(--sh-muted);
+}
+.ta-portal .ta-input,
+.ta-dialog .ta-input {
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-input);
+  border-radius: 6px;
+  min-height: 38px;
+  color: var(--sh-fg);
+  box-shadow: none;
+}
+.ta-portal .ta-input:focus,
+.ta-dialog .ta-input:focus {
+  outline: 2px solid var(--sh-ring);
+  border-color: var(--sh-fg);
+}
+.ta-portal .presentation-tabs {
+  background: var(--sh-muted);
+  border: 1px solid var(--sh-border);
+  border-radius: 8px;
+  padding: 4px;
+}
+.ta-portal .presentation-tabs button {
+  color: var(--sh-fg-muted);
+  border-radius: 6px;
+  min-height: 36px;
+}
+.ta-portal .presentation-tabs button[aria-selected=true] {
+  background: var(--sh-surface);
+  color: var(--sh-fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.ta-portal .ta-pagination {
+  border-top-color: var(--sh-border);
+}
+.ta-portal .ta-pagination button[aria-current=page] {
+  background: var(--sh-primary)!important;
+  color: var(--sh-primary-fg)!important;
+  border-color: var(--sh-primary)!important;
+}
+.ta-portal .discount-helper-box {
+  background: var(--sh-muted);
+  border-color: var(--sh-border);
+}
+.ta-portal .discount-presets button {
+  background: var(--sh-surface);
+  border-color: var(--sh-border);
+  color: var(--sh-fg);
+}
+.ta-portal .discount-presets button.is-active {
+  background: var(--sh-primary);
+  border-color: var(--sh-primary);
+  color: var(--sh-primary-fg);
+}

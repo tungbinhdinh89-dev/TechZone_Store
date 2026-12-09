@@ -37,9 +37,9 @@ export function IconButton({
 }: ComponentProps<typeof Astra.IconButton>) {
   const portal = usePortal()
   const label = String(props["aria-label"] ?? "")
-  const tone = label.startsWith("Xóa") ? "ta-action-danger" : /^(Sửa|Chỉnh sửa)/.test(label) ? "ta-action-edit" : ""
+  const tone = label.startsWith("Xóa") ? "ta-icon-danger" : ""
   return portal ? (
-    <Button {...props} title={props.title ?? label} className={`ta-icon-button ${tone} ${props.className ?? ""}`}>
+    <Button {...props} variant="subtle" title={props.title ?? label} className={`ta-icon-button ${tone} ${props.className ?? ""}`}>
       {icon}
     </Button>
   ) : (

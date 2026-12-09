@@ -235,10 +235,12 @@ function LayoutContent({
           to="/admin/dashboard"
           aria-label="TechZone - Tổng quan"
         >
-          <Zap size={24} fill="currentColor" />
+          <span className="ta-brand-mark" aria-hidden="true">
+            <Zap size={15} strokeWidth={2} />
+          </span>
           <span>
             TechZone
-            <span className="text-xs block font-medium text-gray-500">
+            <span className="ta-brand-sub">
               {t("admin.portalSubtitle")}
             </span>
           </span>
@@ -251,7 +253,7 @@ function LayoutContent({
             aria-current={section === "dashboard" ? "page" : undefined}
             title={itemLabel("dashboard", "Tổng quan")}
           >
-            <LayoutGrid size={18} />
+            <LayoutGrid size={16} strokeWidth={1.6} />
             <span className="ta-nav-label">{itemLabel("dashboard", "Tổng quan")}</span>
           </NavLink>
 
@@ -271,11 +273,11 @@ function LayoutContent({
                   onClick={() => setOpenGroup(isOpen ? null : group.id)}
                   title={groupLabel}
                 >
-                  <GroupIcon size={18} />
+                  <GroupIcon size={16} strokeWidth={1.6} />
                   <span className="ta-nav-label">{groupLabel}</span>
                   {groupBadge > 0 && <span className="ta-nav-count">{groupBadge}</span>}
                   <span className="ta-accordion-chevron ta-nav-label">
-                    {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                    {isOpen ? <ChevronDown size={14} strokeWidth={1.6} /> : <ChevronRight size={14} strokeWidth={1.6} />}
                   </span>
                 </button>
                 <div
@@ -316,13 +318,13 @@ function LayoutContent({
             aria-current={section === "settings" ? "page" : undefined}
             title={itemLabel("settings", "Cấu hình & giao hàng")}
           >
-            <Settings size={18} />
+            <Settings size={16} strokeWidth={1.6} />
             <span className="ta-nav-label">{itemLabel("settings", "Cấu hình & giao hàng")}</span>
           </NavLink>
         </nav>
         <div className="ta-sidebar-footer">
           <a className="ta-nav-link" href="/">
-            <ExternalLink size={18} />
+            <ExternalLink size={16} strokeWidth={1.6} />
             <span className="ta-nav-label">{t("admin.viewStore")}</span>
           </a>
         </div>
