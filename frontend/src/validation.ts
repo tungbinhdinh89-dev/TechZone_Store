@@ -81,7 +81,14 @@ export function validateAction(action: string, data: unknown): void {
       if(group==='articles')for(const[key,max]of[['summary',3000],['keywords',255],['seoTitle',200],['metaDescription',320]] as const)if(r[key]!==undefined)text(key,0,max,r)
       break
     }
-    case 'admin-user-delete':case 'admin-user-toggle':case 'admin-product-delete':case 'admin-category-delete':id();break
+    case 'admin-coupon-save':{
+      if(d.id!==undefined&&d.id!=='')id()
+      const code=String(d.code??'').trim().toUpperCase()
+      if(!/^[A-Z0-9_-]{3,40}$/.test(code))errors.code='Mã giảm giá chỉ gồm chữ in hoa, số, - hoặc _ (3–40 ký tự).'
+      integer('basisPoints',1,10000);money('maxDiscount')
+      break
+    }
+    case 'admin-user-delete':case 'admin-user-toggle':case 'admin-product-delete':case 'admin-category-delete':case 'admin-coupon-delete':id();break
     case 'admin-content-delete':choice('group',['articles','comments','contacts','faqs','company','services','pricing','settings','media']);text('id',1,100);break
   }
   if(Object.keys(errors).length)throw new ValidationError(action,errors)

@@ -10,6 +10,7 @@ import PasswordForm from "./PasswordForm"
 import MemberEditor from "./MemberEditor"
 import CategoryAdmin from "./CategoryAdmin"
 import CartAdmin from "./CartAdmin"
+import CouponAdmin from "./CouponAdmin"
 import SitePresentationForm from "./SitePresentationForm"
 import { Table, TableHeader, TableBody, TableRow, TableCell } from "./tailadmin/Table"
 import {
@@ -67,7 +68,7 @@ import {
 import { Empty, go, ProductImage, Title, categoryName } from "./ui"
 import { OrderCard } from "./StorePages"
 
-type Section = "dashboard" | "products" | "categories" | "orders" | "carts" | "users" | "presentation" | CmsGroup
+type Section = "dashboard" | "products" | "categories" | "orders" | "carts" | "coupons" | "users" | "presentation" | CmsGroup
 const contentIcons = {
   articles: FileText,
   comments: MessageCircle,
@@ -1396,7 +1397,7 @@ export default function Admin({ route }: { route: string }) {
   const section: Section =
     initial &&
       (initial in cmsGroups ||
-        ["products", "categories", "orders", "carts", "users", "presentation", "dashboard"].includes(initial))
+        ["products", "categories", "orders", "carts", "coupons", "users", "presentation", "dashboard"].includes(initial))
       ? initial
       : "dashboard"
   function navigate(next: Section) {
@@ -1436,7 +1437,7 @@ export default function Admin({ route }: { route: string }) {
     )
   return <AppLayout section={section}>
     <div key={section} className="ta-page">
-    {section === "dashboard" ? <Dashboard navigate={navigate}/> : section === "products" ? <Products/> : section === "categories" ? <CategoryAdmin/> : section === "orders" ? <Orders/> : section === "carts" ? <CartAdmin/> : section === "presentation" ? <SitePresentationForm/> : section === "users" ? <UsersPage/> : <CMS key={section} group={section}/>}
+    {section === "dashboard" ? <Dashboard navigate={navigate}/> : section === "products" ? <Products/> : section === "categories" ? <CategoryAdmin/> : section === "orders" ? <Orders/> : section === "carts" ? <CartAdmin/> : section === "coupons" ? <CouponAdmin/> : section === "presentation" ? <SitePresentationForm/> : section === "users" ? <UsersPage/> : <CMS key={section} group={section}/>}
     </div>
   </AppLayout>
 }

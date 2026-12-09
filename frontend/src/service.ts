@@ -365,6 +365,14 @@ export const api = {
     return mutate("admin-shipping", { fee, freeFrom })
   },
 
+  saveCoupon(coupon: { id?: string; code: string; basisPoints: number; maxDiscount: number; active: boolean }) {
+    return mutate("admin-coupon-save", coupon)
+  },
+
+  deleteCoupon(id: string) {
+    return mutate("admin-coupon-delete", { id })
+  },
+
   comment(articleId: string, body: string) {
     return mutate("comment", { articleId, body })
   },

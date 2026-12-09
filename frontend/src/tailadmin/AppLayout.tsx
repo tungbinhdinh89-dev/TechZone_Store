@@ -25,6 +25,7 @@ import {
   Sun,
   Moon,
   Layers,
+  Percent,
 } from "lucide-react"
 import { usePreferences, type TranslationKey } from "../preferences"
 import { SidebarProvider, useSidebar } from "./upstream/SidebarContext"
@@ -54,6 +55,7 @@ export const portalAccordionGroups: AccordionGroup[] = [
     items: [
       { id: "orders", label: "Đơn hàng", icon: ShoppingCart },
       { id: "carts", label: "Giỏ hàng", icon: ShoppingCart },
+      { id: "coupons", label: "Mã giảm giá & Chiết khấu", icon: Percent },
     ],
   },
   {
