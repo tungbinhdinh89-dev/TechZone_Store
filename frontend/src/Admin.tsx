@@ -1163,23 +1163,36 @@ export default function Admin({ route }: { route: string }) {
   }
   if (user?.role !== "ADMIN")
     return (
-      <div className="admin-locked">
-        <ShieldCheck size={56} strokeWidth={1.2} />
-        <h1 className="text-title">
-          Khu vực quản trị TechZone
-        </h1>
-        <p className="muted">
-          {user
-            ? "Tài khoản của bạn không có quyền truy cập khu vực này."
-            : "Vui lòng đăng nhập bằng tài khoản quản trị viên."}
-        </p>
-        {!user && (
-          <Button onClick={() => setAuth(true)}>Đăng nhập quản trị</Button>
-        )}
-        <Button variant="neutral" onClick={() => go("/")}>
-          <ArrowLeft size={16} /> Về cửa hàng
-        </Button>
-      </div>
+      <main className="admin-locked">
+        <div className="admin-locked-card">
+          <span className="admin-locked-code">{user ? "403" : "401"}</span>
+          <h1 className="text-title">
+            {user ? "Bạn không có quyền truy cập" : "Vui lòng đăng nhập quản trị"}
+          </h1>
+          <p className="muted">
+            {user
+              ? "Tài khoản của bạn không có quyền truy cập khu vực quản trị TechZone."
+              : "Vui lòng đăng nhập bằng tài khoản quản trị viên để tiếp tục."}
+          </p>
+          <div className="admin-locked-actions">
+            <Button onClick={() => go("/")}>
+              <ArrowLeft size={16} /> Quay về trang chủ
+            </Button>
+            <Button
+              variant="neutral"
+              onClick={() => {
+                if (user) {
+                  void api.logout().finally(() => setAuth(true))
+                } else {
+                  setAuth(true)
+                }
+              }}
+            >
+              {user ? "Đăng nhập bằng tài khoản khác" : "Đăng nhập quản trị"}
+            </Button>
+          </div>
+        </div>
+      </main>
     )
   return <AppLayout section={section}>
     <div key={section} className="ta-page">
