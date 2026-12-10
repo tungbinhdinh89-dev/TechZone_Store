@@ -46,6 +46,7 @@ export function validateAction(action: string, data: unknown): void {
     case 'contact':text('name',2,150);email();text('body',10,20000);break
     case 'newsletter':email();break
     case 'comment':id('articleId');text('body',1,10000);break
+    case 'product-review':id('productId');integer('rating',1,5);text('body',1,10000);break
     case 'checkout-buy-now':case 'checkout':
       if(d.idempotencyKey!==undefined&&(typeof d.idempotencyKey!=='string'||!/^[a-zA-Z0-9_-]{32,80}$/.test(d.idempotencyKey)))errors.idempotencyKey='Mã xác nhận đặt hàng không hợp lệ.'
       if(action==='checkout-buy-now'){id('productId');integer('quantity',1,10000)}

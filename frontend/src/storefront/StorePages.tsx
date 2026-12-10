@@ -41,6 +41,8 @@ import {
   ChevronRight,
   Check,
   Lock,
+  Star,
+  MessageCircle,
 } from "lucide-react"
 import { api } from "../shared/api/service"
 import { useShop } from "../shared/state/shop-context"
@@ -48,6 +50,7 @@ import { usePreferences } from "../shared/state/preferences"
 import {
   money,
   orderLabels,
+  type Content,
   type Order,
   type OrderStatus,
   type Product,
@@ -325,11 +328,23 @@ function HeadsetMessage() {
   return <ShoppingCart size={24} />
 }
 function ProductDetail({ id }: { id: string }) {
-  const { db, act, sync, busy } = useShop()
+  const { db, user, setAuth, act, sync, busy } = useShop()
   const detail = useRemoteItem<Product>("products", id)
   const product = detail.item
   const [quantity, setQuantity] = useState(1)
   const [tab, setTab] = useState("specs")
+  const [reviewPage, setReviewPage] = useState(1)
+  const [rating, setRating] = useState(5)
+  const [reviewBody, setReviewBody] = useState("")
+  const reviews = useRemoteList<Content>(
+    "comments",
+    { productId: id, page: reviewPage, perPage: 6 },
+    Boolean(product),
+  )
+  const ratedItems = reviews.items.filter((r) => typeof r.rating === "number" && r.rating >= 1)
+  const averageRating = ratedItems.length
+    ? (ratedItems.reduce((sum, r) => sum + (r.rating ?? 0), 0) / ratedItems.length).toFixed(1)
+    : null
   if (!product)
     return (
       <main className="container page">
@@ -368,6 +383,11 @@ function ProductDetail({ id }: { id: string }) {
             <span className={product.stock ? "text-success" : "text-danger"}>
               {product.stock ? `Còn ${product.stock} sản phẩm` : "Tạm hết hàng"}
             </span>
+            {averageRating && (
+              <span className="review-meta-rating">
+                <Star size={14} fill="currentColor" /> {averageRating}/5 ({reviews.pagination.total} đánh giá)
+              </span>
+            )}
           </div>
           <div className="detail-price">
             <span>{money(product.price)}</span>
@@ -479,6 +499,115 @@ function ProductDetail({ id }: { id: string }) {
               ? product.description || "Mô tả sản phẩm đang được cập nhật."
               : "Bảo hành chính hãng 36 tháng theo điều kiện của nhà sản xuất. Hỗ trợ đổi sản phẩm lỗi kỹ thuật trong 7 ngày sau khi kiểm tra.\n\nVui lòng giữ hóa đơn, tem và số serial. Các trường hợp hư hỏng do tác động vật lý, vào nước hoặc tự ý sửa chữa không thuộc phạm vi bảo hành."}
           </p>
+        )}
+      </section>
+      <section className="surface product-reviews" aria-label="Đánh giá và bình luận sản phẩm">
+        <div className="review-header">
+          <div>
+            <h2 className="text-heading">Đánh giá &amp; bình luận sản phẩm</h2>
+            <p className="muted">
+              {reviews.pagination.total > 0
+                ? `${reviews.pagination.total} đánh giá từ khách hàng${averageRating ? ` · Trung bình ${averageRating}/5 sao` : ""}`
+                : "Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ trải nghiệm sử dụng."}
+            </p>
+          </div>
+          {averageRating && (
+            <div className="review-score-pill">
+              <Star size={18} fill="currentColor" />
+              <strong>{averageRating}</strong>
+              <span>/ 5</span>
+            </div>
+          )}
+        </div>
+        {reviews.items.length > 0 && (
+          <div className="review-list">
+            {reviews.items.map((r) => (
+              <article className="comment review-item" key={r.id}>
+                <div className="review-item-head">
+                  <strong>{r.title}</strong>
+                  {typeof r.rating === "number" && r.rating > 0 && (
+                    <span className="star-row" aria-label={`${r.rating} trên 5 sao`}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          size={14}
+                          fill={star <= (r.rating ?? 0) ? "currentColor" : "none"}
+                        />
+                      ))}
+                    </span>
+                  )}
+                  <span className="muted">
+                    {new Date(r.createdAt).toLocaleDateString("vi-VN")}
+                  </span>
+                </div>
+                <p>{r.body}</p>
+              </article>
+            ))}
+          </div>
+        )}
+        <RemotePager
+          pagination={reviews.pagination}
+          onPage={setReviewPage}
+          queryKey="reviewPage"
+          loading={reviews.loading}
+          error={reviews.error}
+          onRetry={reviews.retry}
+        />
+        {user ? (
+          <Form
+            validationAction="product-review"
+            className="form-stack review-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void act(async () => {
+                await api.reviewProduct(product.id, rating, reviewBody)
+                setReviewBody("")
+                setRating(5)
+                setReviewPage(1)
+              }, "Đã gửi đánh giá sản phẩm.")
+            }}
+          >
+            <div className="star-picker-group">
+              <span>Đánh giá của bạn:</span>
+              <div className="star-picker" role="radiogroup" aria-label="Chọn số sao đánh giá">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    role="radio"
+                    aria-checked={rating === star}
+                    aria-label={`${star} sao`}
+                    className={`star-btn ${star <= rating ? "is-filled" : ""}`}
+                    onClick={() => setRating(star)}
+                  >
+                    <Star size={20} fill={star <= rating ? "currentColor" : "none"} />
+                  </button>
+                ))}
+                <span className="fine">{rating} / 5 sao</span>
+              </div>
+            </div>
+            <TextareaField
+              name="body"
+              label="Nhận xét về sản phẩm"
+              required
+              rows={3}
+              value={reviewBody}
+              onChange={setReviewBody}
+              placeholder="Chia sẻ trải nghiệm thực tế về hiệu năng, độ ổn định, đóng gói..."
+            />
+            <Button
+              type="submit"
+              disabled={busy}
+              iconStart={<MessageCircle size={16} />}
+            >
+              Gửi đánh giá
+            </Button>
+          </Form>
+        ) : (
+          <div className="comment-login">
+            <p>Đăng nhập để viết đánh giá và bình luận về sản phẩm này.</p>
+            <Button onClick={() => setAuth(true)}>Đăng nhập để đánh giá</Button>
+          </div>
         )}
       </section>
       <section className="featured-section">

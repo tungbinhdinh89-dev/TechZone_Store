@@ -141,6 +141,7 @@ final readonly class StoreController
             case 'checkout':$result=$this->app->orders->checkout($data);break;
             case 'checkout-buy-now':$result=$this->app->orders->checkout($data,true);break;
             case 'comment':$this->app->comments->create($data);break;
+            case 'product-review':$this->app->comments->createProductReview($data);break;
             case 'contact':$this->app->contacts->create($data);break;
             case 'newsletter':$this->app->contacts->subscribe($data);break;
             case 'admin-product-save':$this->app->catalog->save($data);break;

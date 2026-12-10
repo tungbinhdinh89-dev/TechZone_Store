@@ -377,6 +377,10 @@ export const api = {
     return mutate("comment", { articleId, body })
   },
 
+  reviewProduct(productId: string, rating: number, body: string) {
+    return mutate("product-review", { productId, rating, body })
+  },
+
   contact(name: string, email: string, body: string) {
     return mutate("contact", { name, email, body })
   },

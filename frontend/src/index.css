@@ -1315,6 +1315,23 @@ footer { background: var(--tz-white); }
 .tz-rt-quote { margin: 12px 0; padding: 10px 14px; border-left: 3px solid var(--tz-blue); background: var(--tz-blue-soft); border-radius: 0 8px 8px 0; color: var(--tz-slate); }
 .tz-rt-hr { border: 0; border-top: 1px solid var(--tz-border); margin: 16px 0; }
 .tz-rt-link { color: var(--tz-blue); text-decoration: underline; }
+/* Product reviews section */
+.product-reviews { margin-top: 24px; display: flex; flex-direction: column; gap: 18px; }
+.review-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.review-header h2 { margin: 0 0 4px; }
+.review-header p { margin: 0; font-size: 13px; }
+.review-score-pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--tz-amber-soft); color: var(--tz-amber); font-size: 14px; }
+.review-score-pill strong { font-size: 18px; color: var(--tz-navy); }
+.review-meta-rating { display: inline-flex; align-items: center; gap: 4px; color: var(--tz-amber); font-weight: 600; }
+.review-list { display: flex; flex-direction: column; gap: 10px; }
+.review-item { border: 1px solid var(--tz-border); margin-bottom: 0; }
+.review-item-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.star-row { display: inline-flex; align-items: center; gap: 2px; color: #f59e0b; }
+.review-form { padding-top: 12px; border-top: 1px solid var(--tz-border); }
+.star-picker-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; font-weight: 500; }
+.star-picker { display: inline-flex; align-items: center; gap: 4px; }
+.star-btn { padding: 4px; border: 0; background: transparent; color: #cbd5e1; display: grid; place-items: center; border-radius: 6px; }
+.star-btn.is-filled, .star-btn:hover { color: #f59e0b; }
 :root[data-theme="dark"] .tz-wysiwyg-shell { border-color: #334155; background: #0f172a; }
 :root[data-theme="dark"] .tz-wysiwyg-toolbar { background: #18181b; border-color: #27272a; }
 :root[data-theme="dark"] .tz-wysiwyg-preview { background: #0f172a; border-color: #27272a; }

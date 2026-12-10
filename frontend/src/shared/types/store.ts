@@ -116,6 +116,8 @@ export type Content = {
   metaDescription?: string
   slug?: string
   publishedAt?: string | null
+  productId?: string | null
+  rating?: number | null
   id: string
 
   title: string

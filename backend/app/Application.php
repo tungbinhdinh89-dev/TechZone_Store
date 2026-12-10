@@ -43,7 +43,7 @@ final readonly class Application
         $this->cart = new CartService($pdo, new CartRepository($pdo), $this->catalog, $this->users);
         $this->orders = new OrderService($pdo, new OrderRepository($pdo), $this->cart, $this->catalog, $this->site, $this->users);
         $this->articles = new ArticleService(new ArticleRepository($pdo));
-        $this->comments = new CommentService(new CommentRepository($pdo), $this->users, $this->articles);
+        $this->comments = new CommentService(new CommentRepository($pdo), $this->users, $this->articles, $this->catalog);
         $this->contacts = new ContactService(new ContactRepository($pdo));
         $this->faqs = new FaqService(new FaqRepository($pdo));
     }
