@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { withQuery, replaceRoute } from "../shared/utils/routing"
 import { useRemoteList, useRemoteItem } from "../shared/state/useRemoteData"
 import RemotePager from "../shared/components/RemotePager"
+import RichTextContent from "../shared/components/RichTextContent"
 import { parseServiceSearch, serviceSearchRoute } from "./services/service-search"
 import { Button, Badge } from "@figma/astraui"
 import { InputField, TextareaField } from "../shared/components/FormFields"
@@ -109,7 +110,7 @@ function News({ id, route }: { id?: string; route: string }) {
             />
           )}
           {article.summary && <p className="prose article-summary">{article.summary}</p>}
-          <div className="prose article-body">{article.body}</div>
+          <RichTextContent text={article.body} className="prose article-body" />
           <div className="article-signoff">
             <ShieldCheck size={24} />
             <div>

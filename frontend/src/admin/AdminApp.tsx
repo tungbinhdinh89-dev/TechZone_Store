@@ -4,6 +4,7 @@ import ComponentCard from "./ui/tailadmin/upstream/ComponentCard"
 import { Form } from "../shared/components/FormFields"
 import { useState, type CSSProperties } from "react"
 import ImageDropzone from "../shared/components/ImageDropzone"
+import RichTextEditor from "./ui/RichTextEditor"
 import { useRemoteList } from "../shared/state/useRemoteData"
 import RemotePager from "../shared/components/RemotePager"
 import OrderStatusBadge from "../shared/components/OrderStatusBadge"
@@ -1414,13 +1415,24 @@ function CMS({ group }: { group: CmsGroup }) {
               maxLength={group === "articles" ? 200 : undefined}
               onChange={(v) => field("title", v)}
             />
-            <TextareaField name="body"
-              label={group === "faqs" ? "Câu trả lời" : "Nội dung"}
-              required
-              rows={7}
-              value={editing.body}
-              onChange={(v) => field("body", v)}
-            />
+            {group === "articles" ? (
+              <RichTextEditor
+                name="body"
+                label="Nội dung bài viết"
+                required
+                rows={9}
+                value={editing.body}
+                onChange={(v) => field("body", v)}
+              />
+            ) : (
+              <TextareaField name="body"
+                label={group === "faqs" ? "Câu trả lời" : "Nội dung"}
+                required
+                rows={7}
+                value={editing.body}
+                onChange={(v) => field("body", v)}
+              />
+            )}
             {group === "articles" && <>
               <TextareaField name="summary" label="Mô tả ngắn" description="Hiển thị ở danh sách và đầu bài viết; tối đa 3000 ký tự." maxLength={3000} value={editing.summary ?? ""} onChange={value=>field("summary",value)} />
               <InputField name="keywords" label="Từ khóa" description="Phân cách bằng dấu phẩy; tối đa 255 ký tự." maxLength={255} value={editing.keywords ?? ""} onChange={value=>field("keywords",value)} />
