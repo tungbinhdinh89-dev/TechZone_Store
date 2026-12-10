@@ -1,0 +1,33 @@
+{
+    "exported_at_utc": "2026-12-10T14:52:29+00:00",
+    "mysql_version": "8.4.13",
+    "restore": "PASS",
+    "row_counts": {
+        "articles": 5,
+        "auth_attempts": 0,
+        "cart_items": 0,
+        "carts": 0,
+        "categories": 11,
+        "checkout_intents": 0,
+        "comments": 0,
+        "contacts": 0,
+        "coupons": 1,
+        "data_seeds": 1,
+        "faqs": 5,
+        "newsletter_subscribers": 0,
+        "order_items": 0,
+        "orders": 0,
+        "pages": 1,
+        "product_images": 300,
+        "products": 300,
+        "schema_migrations": 19,
+        "services": 8,
+        "site_media": 4,
+        "site_settings": 49,
+        "user_favorites": 0,
+        "users": 12
+    },
+    "foreign_keys": "PASS",
+    "demo_passwords": "PASS",
+    "sha256": "91278f196f592deb0202999a28193dd516da662f80330a222b8538df2ee8a3f5"
+}

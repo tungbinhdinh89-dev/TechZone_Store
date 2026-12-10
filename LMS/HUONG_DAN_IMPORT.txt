@@ -1,0 +1,46 @@
+TECHZONE - DU LIEU MYSQL NOP LMS
+Ngay xuat: 10/12/2026
+
+1. Tep techzone_database.sql gom cau truc 23 bang va du lieu demo.
+   MySQL 8.0.16+ (khuyen nghi MySQL 8.4), charset utf8mb4.
+   Du lieu thuc te luc xuat: 300 san pham, 11 danh muc, 5 bai viet,
+   5 FAQ, 8 dich vu, 12 tai khoan; 19 ban ghi schema_migrations.
+   Don hang, gio hang, binh luan va lien he hien dang rong.
+   So lieu nay co the khac bao cao cu; verification.json ghi so lieu ban xuat.
+
+2. Import bang phpMyAdmin:
+   - Tao database MOI, RONG ten techzone_lms, collation utf8mb4_0900_ai_ci.
+   - Chon database techzone_lms > Import > chon techzone_database.sql > Go.
+   - Khong import vao database dang co du lieu. File khong chua CREATE DATABASE,
+     USE, DROP DATABASE hay DROP TABLE.
+
+   Hoac dung MySQL CLI (nhap mat khau khi duoc hoi):
+     mysql -u root -p
+     CREATE DATABASE techzone_lms CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+     USE techzone_lms;
+     SOURCE C:/duong-dan/LMS/techzone_database.sql;
+
+3. Cau hinh backend/.env ket noi database vua import:
+   DB_DATABASE=techzone_lms
+   Dien DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD theo may cham bai.
+   Khong can seed lai. Xem backend/README.md de cai dependencies va chay app.
+
+4. Tai khoan CHI DANH CHO DEMO trong ban export:
+   Admin:  admin@demo.techzone.test / TechZoneAdmin!2026
+   Member: member01@demo.techzone.test / TechZoneMember!2026
+   Dang nhap tai /login, admin truy cap /api/admin.
+   Ten/email user da duoc doi thanh du lieu demo, bo phone/address/avatar,
+   thay toan bo password hash bang mat khau demo va bo lich su auth_attempts.
+   Cac thay doi nay chi ap dung trong file xuat, khong sua database nguon.
+   File khong chua thong tin ket noi database.
+
+5. SQL chi luu duong dan anh, khong chua file anh.
+   Can nop kem ma nguon va cac asset frontend/public, backend/public/assets
+   va file upload duoc noi dung tham chieu trong backend/public/uploads neu co.
+   Khong kem .env, vendor, node_modules hay .tools vao goi ma nguon nop bai.
+
+6. Da thu import file SQL vao database tach biet co hau to _test tren
+   MySQL 8.4.13; kiem so dong tat ca bang, khoa ngoai va password_verify
+   cho tat ca tai khoan demo deu PASS. Database thu da duoc don sau kiem tra.
+   verification.json luu ket qua va SHA-256 cua file SQL.
+   Chua kiem thu lai giao dien/trinh duyet voi database import.
