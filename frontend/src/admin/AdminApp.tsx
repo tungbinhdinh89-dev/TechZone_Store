@@ -3,6 +3,7 @@ import AppLayout from "./layout/AdminLayout"
 import ComponentCard from "./ui/tailadmin/upstream/ComponentCard"
 import { Form } from "../shared/components/FormFields"
 import { useState, type CSSProperties } from "react"
+import ImageDropzone from "../shared/components/ImageDropzone"
 import { useRemoteList } from "../shared/state/useRemoteData"
 import RemotePager from "../shared/components/RemotePager"
 import OrderStatusBadge from "../shared/components/OrderStatusBadge"
@@ -635,14 +636,12 @@ function Products() {
               placeholder="Chọn ảnh tải lên bên dưới"
               readOnly
             />
-            <input
-              aria-label="Tải ảnh sản phẩm"
-              type="file"
+            <ImageDropzone
+              label="Tải ảnh sản phẩm"
               multiple
-              accept="image/jpeg,image/png,image/webp"
               disabled={busy}
-              onChange={(event) => {
-                const files = Array.from(event.target.files ?? [])
+              hint="JPG, PNG, WebP · Tối đa 12 ảnh sản phẩm (5 MB/ảnh)"
+              onFiles={(files) => {
                 if (files.length) void act(async () => {
                   const images = [...(editing.images ?? (editing.image ? [editing.image] : []))]
                   if (images.length + files.length > 12) throw new Error("Tối đa 12 ảnh sản phẩm.")
@@ -1448,13 +1447,12 @@ function CMS({ group }: { group: CmsGroup }) {
               />
             )}
             {["articles", "media", "company"].includes(group) && (
-              <input
-                aria-label="Tải ảnh nội dung"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
+              <ImageDropzone
+                label="Tải ảnh nội dung"
                 disabled={busy}
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
+                hint="Kéo thả hoặc chọn ảnh minh họa (JPG, PNG, WebP · Tối đa 5 MB)"
+                onFiles={(files) => {
+                  const file = files[0]
                   if (file)
                     void act(async () => field("image", await api.upload(file)))
                 }}

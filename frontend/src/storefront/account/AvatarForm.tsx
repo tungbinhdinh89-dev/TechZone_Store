@@ -14,6 +14,7 @@ export default function AvatarForm() {
   const [preview, setPreview] = useState("")
   const [error, setError] = useState("")
   const [checking, setChecking] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const selection = useRef(0)
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
@@ -55,7 +56,15 @@ export default function AvatarForm() {
     } finally { if (version === selection.current) setChecking(false) }
   }
   if (!user) return null
-  return <Form validationAction={"avatar-upload"} className="surface form-stack avatar-form" aria-busy={checking || busy} onSubmit={async event => {
+  return <Form
+    validationAction={"avatar-upload"}
+    className={`surface form-stack avatar-form ${dragging ? "is-dragging" : ""}`}
+    aria-busy={checking || busy}
+    onDragEnter={(e) => { e.preventDefault(); if (!busy && !checking) setDragging(true) }}
+    onDragOver={(e) => { e.preventDefault(); if (!busy && !checking) setDragging(true) }}
+    onDragLeave={(e) => { e.preventDefault(); if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
+    onDrop={(e) => { e.preventDefault(); setDragging(false); if (!busy && !checking) void choose(e.dataTransfer.files?.[0]) }}
+    onSubmit={async event => {
     event.preventDefault()
     if (!file || checking || busy) return
     setError("")
@@ -82,7 +91,7 @@ export default function AvatarForm() {
       </div>
       <div className="profile-avatar-copy">
         <h2 className="text-heading">Ảnh đại diện</h2>
-        <p className="fine">JPG, PNG hoặc WebP · Tối đa 5 MB · 2048 × 2048 px</p>
+        <p className="fine">Kéo thả ảnh vào khung này hoặc bấm chọn · JPG, PNG, WebP · Tối đa 5 MB</p>
         <div className="avatar-inline-actions">
           <Button
             type="button"
