@@ -413,7 +413,7 @@ function Home() {
         ? `ƯU ĐÃI GIẢM ${Math.round(((item.oldPrice - item.price) / item.oldPrice) * 100)}%`
         : `SẢN PHẨM NỔI BẬT · ${item.brand.toUpperCase()}`,
       title: item.name,
-      description: item.specs.slice(0, 3).join(" · ") || item.description.slice(0, 120),
+      description: item.specs.slice(0, 3).join(" · ") || (item.description ?? "").slice(0, 120),
       priceLabel: "Giá ưu đãi",
       price: item.price,
       oldPrice: item.oldPrice > item.price ? item.oldPrice : 0,

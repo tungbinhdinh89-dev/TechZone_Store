@@ -33,7 +33,8 @@ const backup=fixture('presentation-backup')
 const images=JSON.parse(fixture('avatar-images'))
 const png=Buffer.from(images.png,'base64')
 const configs=[['Chrome',chromium,{channel:'chrome'}],...(process.env.PORTAL_NAVIGATION_ONLY||process.env.PORTAL_CHROME_ONLY?[]:[['Edge',chromium,{channel:'msedge'}],['Firefox',firefox,{}]])]
-const modules=['dashboard','products','categories','orders','carts','users','articles','comments','contacts','faqs','presentation','company','services','pricing','media','settings']
+const modules=['dashboard','products','categories','orders','carts','coupons','users','articles','comments','contacts','faqs','presentation','company','services','pricing','media','settings']
+const sectionGroup={orders:'sales',carts:'sales',coupons:'sales',products:'catalog',categories:'catalog',users:'customers',contacts:'customers',articles:'editorial',comments:'editorial',faqs:'editorial',services:'care',pricing:'care',presentation:'website',company:'website',media:'website'}
 async function apiClient(context){
  let state=await(await context.request.get(base+'/api/store')).json(),csrf=state.data.csrfToken
  return {async post(action,body={},expected=200){if(action==='checkout'||action==='checkout-buy-now')body={idempotencyKey:randomBytes(24).toString('hex'),...body};const response=await context.request.post(base+'/api/store/'+action,{headers:{'X-CSRF-Token':csrf},data:body});const payload=await response.json();assert.equal(response.status(),expected,action+': '+payload.message);if(payload.data?.csrfToken)csrf=payload.data.csrfToken;return payload.data},async state(){return(await(await context.request.get(base+'/api/store')).json()).data}}
@@ -45,19 +46,20 @@ try{
   active=await engine.launch({headless:true,...options})
   report.browsers.push({name,version:active.version()})
   const context=await active.newContext({viewport:{width:1280,height:900}}),admin=await apiClient(context)
-  const guestPage=await context.newPage();const denied=await guestPage.goto(base+'/api/admin');assert.equal(denied.status(),401);await guestPage.close()
+  const guestPage=await context.newPage();const denied=await guestPage.goto(base+'/admin');assert.equal(denied.status(),401);await guestPage.close()
   await admin.post('login',{email:data.email,password:data.password})
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);page.setDefaultNavigationTimeout(15000);page.on('pageerror',error=>errors.push(error.message))
-  const route=async section=>{await page.goto(base+'/api/admin/'+section);await page.locator('.ta-portal').waitFor();await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'});await page.locator('.ta-header h1').waitFor()}
+  const route=async section=>{await page.goto(base+'/admin/'+section);await page.locator('.ta-portal').waitFor();await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'});await page.locator('.ta-header h1').waitFor()}
+  const navClick=async section=>{const g=sectionGroup[section];if(g){const trigger=page.locator(`button.ta-accordion-trigger[aria-controls="ta-group-${g}"]`);if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.click()}await page.locator(`a.ta-nav-link[href="/admin/${section}"]`).click()}
   const shot=async file=>{await page.screenshot({path:join(evidence,file),fullPage:true})}
   if(process.env.PORTAL_NAVIGATION_ONLY){
    await route('products');await page.getByRole('button',{name:'Trang sau',exact:true}).click()
    assert.equal(new URL(page.url()).searchParams.get('page'),'2')
    await page.reload();await page.locator('.ta-pagination').getByText(/Trang 2\//).waitFor()
    await page.getByRole('textbox',{name:'Tìm sản phẩm'}).fill(prefix)
-   await page.locator('a.ta-nav-link[href="/api/admin/categories"]').click();await page.locator('a[aria-current="page"][href="/api/admin/categories"]').waitFor()
+   await navClick('categories');await page.locator('a[aria-current="page"][href="/admin/categories"]').waitFor()
    await page.goBack();await page.getByRole('textbox',{name:'Tìm sản phẩm'}).waitFor();assert.equal(await page.getByRole('textbox',{name:'Tìm sản phẩm'}).inputValue(),prefix)
-   await page.goto(base+'/api/admin/products?q='+prefix);await page.getByRole('textbox',{name:'Tìm sản phẩm'}).fill('');await page.reload();assert.equal(await page.getByRole('textbox',{name:'Tìm sản phẩm'}).inputValue(),'')
+   await page.goto(base+'/admin/products?q='+prefix);await page.getByRole('textbox',{name:'Tìm sản phẩm'}).fill('');await page.reload();assert.equal(await page.getByRole('textbox',{name:'Tìm sản phẩm'}).inputValue(),'')
    checked('Chrome: SQL page 2/refresh, reset page on search, Back restores filter, clearing direct-URL query survives refresh PASS')
    await context.close();await active.close();active=null;continue
   }
@@ -72,8 +74,8 @@ try{
   await page.setViewportSize({width:1280,height:900})
   // Menu navigation keeps the exact sidebar DOM node and never reloads the document.
   await page.evaluate(()=>{window.__portalSidebar=document.querySelector('.ta-sidebar')})
-  for(const section of modules){await page.locator('a.ta-nav-link[href="/api/admin/'+section+'"]').click();await page.waitForFunction(section=>!!document.querySelector('a.ta-nav-link[href="/api/admin/'+section+'"][aria-current="page"]'),section);await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'});assert.ok(await page.evaluate(()=>window.__portalSidebar===document.querySelector('.ta-sidebar')));assert.ok(await page.locator('.ta-content').innerText())}
-  checked(name+': 16 menu routes render without document reload/sidebar replacement PASS')
+  for(const section of modules){await navClick(section);await page.waitForFunction(section=>!!document.querySelector('a.ta-nav-link[href="/admin/'+section+'"][aria-current="page"]'),section);await page.locator('.ta-content [aria-busy="true"]').waitFor({state:'hidden'});assert.ok(await page.evaluate(()=>window.__portalSidebar===document.querySelector('.ta-sidebar')));assert.ok(await page.locator('.ta-content').innerText())}
+  checked(name+': 17 menu routes via Accordion render without document reload/sidebar replacement PASS')
   await route('products')
   await page.getByRole('textbox',{name:'Tìm sản phẩm'}).fill(prefix)
   await page.waitForURL(/q=/)
@@ -114,7 +116,7 @@ try{
     if(group==='media'){await dialog.getByLabel('Tải ảnh nội dung').setInputFiles({name:'review.png',mimeType:'image/png',buffer:png});await page.waitForFunction(()=>!!document.querySelector('dialog input[name="image"]')?.value)}
     await save('Lưu nội dung');await page.getByRole('textbox',{name:'Tìm nội dung'}).fill(prefix+group)
     await page.getByRole('button',{name:'Chỉnh sửa '+prefix+group,exact:true}).click();await dialog.locator('[name="body"]').fill('Updated portal test body');await save('Lưu nội dung')
-    await page.reload();await page.getByRole('button',{name:'Xóa '+prefix+group,exact:true}).click();await save('Xác nhận xóa')
+    await page.reload();if(group==='settings')await page.getByRole('tab',{name:/^Cấu hình nâng cao/}).click();await page.getByRole('button',{name:'Xóa '+prefix+group,exact:true}).click();await save('Xác nhận xóa')
     checked('Chrome: '+group+' UI create/edit/reload/delete PASS')
    }
    // CMS banner references the uploaded file, not just a media-library record.
@@ -160,6 +162,7 @@ try{
   const memberContext=await active.newContext(),member=await apiClient(memberContext)
   const memberValues={name:'Portal member',email:prefix+name.toLowerCase()+'member@example.invalid',password:data.password,passwordConfirmation:data.password}
   await member.post('register',memberValues);await member.post('login',memberValues)
+  assert.equal((await memberContext.request.get(base+'/admin')).status(),403)
   assert.equal((await memberContext.request.get(base+'/api/admin')).status(),403)
   for(const resource of ['products','categories','orders','carts','users','articles','comments','contacts','faqs','company','services','pricing','settings','media']){
     assert.equal((await memberContext.request.get(base+'/api/store/list/'+resource+'?admin=1')).status(),403)
