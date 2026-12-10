@@ -10,6 +10,7 @@ import {
   Phone,
   MapPin,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Menu,
   Zap,
@@ -379,7 +380,58 @@ function Home() {
   const categories = db.categories
   const liked = api.favorites(db)
   const [tab, setTab] = useState("all")
-  const presentation=db.presentation ?? {}
+  const [slide, setSlide] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [parallax, setParallax] = useState({ x: 0, y: 0 })
+  const presentation = db.presentation ?? {}
+  const heroBasePrice = Number(
+    db.content.settings.find((entry) => entry.id === "hero-price")?.body ?? 0,
+  )
+  const spotlightProducts = db.products
+    .filter((p) => p.status === "active" && p.image && (p.oldPrice > p.price || p.featured))
+    .slice(0, 2)
+  const heroSlides = [
+    {
+      id: "cms-hero",
+      theme: "hero-slide-0",
+      eyebrow: presentation["hero-eyebrow"] || "PC GAMING THẾ HỆ MỚI",
+      title: presentation["hero-title"] || "Banner đang cập nhật",
+      description: presentation["hero-description"] || "",
+      priceLabel: "Chỉ từ",
+      price: heroBasePrice,
+      oldPrice: 0,
+      ctaUrl: presentation["hero-cta-url"] || "/products",
+      ctaLabel: presentation["hero-cta-label"] || "Khám phá ngay",
+      image: presentation["hero-image"] || "",
+      imageAlt: presentation["hero-title"] || "Banner cửa hàng",
+      guarantee: "Bảo hành 36 tháng",
+    },
+    ...spotlightProducts.map((item, idx) => ({
+      id: `product-${item.id}`,
+      theme: idx === 0 ? "hero-slide-1" : "hero-slide-2",
+      eyebrow: item.oldPrice > item.price
+        ? `ƯU ĐÃI GIẢM ${Math.round(((item.oldPrice - item.price) / item.oldPrice) * 100)}%`
+        : `SẢN PHẨM NỔI BẬT · ${item.brand.toUpperCase()}`,
+      title: item.name,
+      description: item.specs.slice(0, 3).join(" · ") || item.description.slice(0, 120),
+      priceLabel: "Giá ưu đãi",
+      price: item.price,
+      oldPrice: item.oldPrice > item.price ? item.oldPrice : 0,
+      ctaUrl: `/products/${item.id}`,
+      ctaLabel: "Xem chi tiết",
+      image: item.image,
+      imageAlt: item.name,
+      guarantee: "Chính hãng 100%",
+    })),
+  ]
+  const activeSlide = heroSlides[slide % heroSlides.length] ?? heroSlides[0]
+  useEffect(() => {
+    if (paused || heroSlides.length <= 1) return
+    const timer = setInterval(() => {
+      setSlide((prev) => (prev + 1) % heroSlides.length)
+    }, 6000)
+    return () => clearInterval(timer)
+  }, [paused, heroSlides.length])
   const [seconds, setSeconds] = useState(
     () =>
       Math.max(
@@ -416,37 +468,47 @@ function Home() {
         <aside className="hero-categories">
           <CategoryList />
         </aside>
-        <div className={`hero-banner ${presentation['hero-image'] ? '' : 'hero-banner-no-image'}`}>
+        <div
+          className={`hero-banner ${activeSlide.theme} ${activeSlide.image ? "" : "hero-banner-no-image"}`}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Banner khuyến mãi và sản phẩm nổi bật"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => { setPaused(false); setParallax({ x: 0, y: 0 }) }}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect()
+            const x = ((e.clientX - rect.left) / rect.width - 0.5) * 14
+            const y = ((e.clientY - rect.top) / rect.height - 0.5) * 10
+            setParallax({ x, y })
+          }}
+        >
           <div className="hero-grid" />
-          <div className="hero-copy">
+          <div className="hero-copy hero-slide-anim" key={activeSlide.id}>
             <span className="hero-eyebrow">
               <span />{" "}
-              {presentation['hero-eyebrow']}
+              {activeSlide.eyebrow}
             </span>
             <h1 className="hero-title">
-              {presentation['hero-title'] || 'Banner đang cập nhật'}
+              {activeSlide.title}
             </h1>
-            <p>
-              {presentation['hero-description']}
-            </p>
+            {activeSlide.description && <p>{activeSlide.description}</p>}
             <div className="hero-price">
-              Chỉ từ{" "}
-              <strong>
-                {money(
-                  Number(
-                    db.content.settings.find(
-                      (entry) => entry.id === "hero-price",
-                    )?.body ?? 0,
-                  ),
-                )}
-              </strong>
+              {activeSlide.priceLabel}{" "}
+              <strong>{money(activeSlide.price)}</strong>
+              {activeSlide.oldPrice > 0 && (
+                <del className="hero-old-price">{money(activeSlide.oldPrice)}</del>
+              )}
             </div>
-            {presentation['hero-cta-url'] && presentation['hero-cta-label'] && <NavigationButton
-              to={presentation['hero-cta-url']}
-              iconEnd={<ArrowRight size={16} />}
-            >
-              {presentation['hero-cta-label']}
-            </NavigationButton>}
+            {activeSlide.ctaUrl && activeSlide.ctaLabel && (
+              <NavigationButton
+                to={activeSlide.ctaUrl}
+                iconEnd={<ArrowRight size={16} />}
+              >
+                {activeSlide.ctaLabel}
+              </NavigationButton>
+            )}
             <div className="hero-logos">
               <span>
                 intel<span className="logo-reg">®</span>
@@ -455,16 +517,55 @@ function Home() {
                 NVIDIA<span>GEFORCE RTX</span>
               </span>
               <span className="hero-guarantee">
-                <ShieldCheck size={16} /> Bảo hành 36 tháng
+                <ShieldCheck size={16} /> {activeSlide.guarantee}
               </span>
             </div>
           </div>
-          {presentation['hero-image'] && <img
-            className="hero-pc"
-            src={presentation['hero-image']}
-            alt={presentation['hero-title'] || 'Banner cửa hàng'}
-          />}
-          <div className="hero-orbit" />
+          {activeSlide.image && (
+            <img
+              key={`${activeSlide.id}-img`}
+              className="hero-pc hero-slide-anim"
+              src={activeSlide.image}
+              alt={activeSlide.imageAlt}
+              style={{ transform: `translate3d(${parallax.x.toFixed(1)}px, ${parallax.y.toFixed(1)}px, 0)` }}
+            />
+          )}
+          <div
+            className="hero-orbit"
+            style={{ transform: `translate3d(${(-parallax.x * 0.6).toFixed(1)}px, ${(-parallax.y * 0.6).toFixed(1)}px, 0)` }}
+          />
+          {heroSlides.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="hero-arrow hero-arrow-prev"
+                aria-label="Slide trước"
+                onClick={() => setSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                className="hero-arrow hero-arrow-next"
+                aria-label="Slide tiếp theo"
+                onClick={() => setSlide((prev) => (prev + 1) % heroSlides.length)}
+              >
+                <ChevronRight size={18} />
+              </button>
+              <div className="hero-pagination" aria-label="Chọn slide banner">
+                {heroSlides.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={idx === slide % heroSlides.length ? "selected" : ""}
+                    aria-label={`Slide ${idx + 1}: ${s.title}`}
+                    aria-current={idx === slide % heroSlides.length ? "true" : undefined}
+                    onClick={() => setSlide(idx)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
         {promotions.length > 0 && <div className="hero-promos">
           {promotions.map(kind => {
