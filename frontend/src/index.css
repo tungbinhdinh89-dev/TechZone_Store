@@ -1114,9 +1114,9 @@ footer { background: var(--tz-white); }
 }
 
 /* Keep CMS hero copy and product artwork in separate, readable regions. */
-.hero-banner { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; background: radial-gradient(ellipse at 95% 70%, #493583 0%, transparent 58%), #101226; }
+.hero-banner { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; background: radial-gradient(ellipse at 95% 70%, #493583 0%, transparent 58%), #101226; }
 .hero-banner .hero-copy { grid-column: 1; grid-row: 1; min-width: 0; padding: 28px 0 28px 28px; pointer-events: auto; }
-.hero-banner .hero-title { color: #fff; font-size: clamp(24px, 4.2cqi, 38px); line-height: 1.18; letter-spacing: -.8px; margin-block: 14px; overflow-wrap: anywhere; text-wrap: balance; }
+.hero-banner .hero-title { color: #fff; font-size: clamp(24px, 2.6vw, 38px); line-height: 1.18; letter-spacing: -.8px; margin-block: 14px; overflow-wrap: anywhere; text-wrap: balance; }
 .hero-banner .hero-copy > p { color: #dce4f5; max-width: none; font-size: 14px; line-height: 1.65; }
 .hero-banner .hero-eyebrow { color: #d8ceff; font-size: 11px; line-height: 1.6; letter-spacing: 1px; }
 .hero-banner .hero-pc { position: relative; inset: auto; grid-column: 2; grid-row: 1; width: 100%; height: 100%; max-height: 360px; min-height: 0; padding: 18px 18px 24px 10px; object-fit: contain; z-index: 2; align-self: center; }
@@ -1127,9 +1127,9 @@ footer { background: var(--tz-white); }
 .hero-banner .hero-corner-label { color: #ccc5ed; opacity: 1; font-size: 10px; letter-spacing: 1.5px; bottom: 14px; }
 .hero-banner-no-image { grid-template-columns: minmax(0, 1fr); }
 .hero-banner-no-image .hero-copy { padding-right: 32px; }
-@container (max-width: 620px) {
+@media (max-width: 680px) {
  .hero-banner .hero-copy { grid-column: 1 / -1; padding: 28px 28px 8px; }
- .hero-banner .hero-title { font-size: clamp(27px, 6.5cqi, 36px); }
+ .hero-banner .hero-title { font-size: clamp(26px, 6vw, 34px); }
  .hero-banner .hero-pc { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 240px; max-height: none; padding: 8px 28px 32px; }
  .hero-banner .hero-logos { margin-top: 20px; }
  .hero-banner .hero-guarantee { display: none; }

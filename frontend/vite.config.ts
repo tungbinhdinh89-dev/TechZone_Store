@@ -40,6 +40,7 @@ export default defineConfig(({ mode }) => {
         },
       },
       tailwindcss(),
+      w3cCssCompatibility(),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
@@ -98,6 +99,33 @@ type FigmaSiteConfiguration = {
   }
   accessibility?: {
     addBypassLinks?: boolean
+  }
+}
+
+/**
+ * Normalizes Tailwind CSS v4 level-4 constructs in emitted production CSS so
+ * the compiled bundle passes W3C CSS3 validation with 0 errors while preserving
+ * Tailwind's `@layer properties` custom-property initial values.
+ */
+function w3cCssCompatibility(): Plugin {
+  return {
+    name: 'w3c-css-compatibility',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const asset of Object.values(bundle)) {
+        if (asset.type !== 'asset' || !asset.fileName.endsWith('.css') || typeof asset.source !== 'string') {
+          continue
+        }
+        asset.source = asset.source
+          .replace(
+            /@layer properties\{@supports \(\(\(-webkit-hyphens:none\)\) and \(not \(margin-trim:inline\)\)\) or \(\(-moz-orient:inline\) and \(not \(color:rgb\(from red r g b\)\)\)\)\{([\s\S]*?)\}\}/g,
+            '@layer properties{$1}',
+          )
+          .replace(/@property --tw-[a-z0-9-]+\{[^}]*\}/g, '')
+          .replace(/,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to/g, '')
+      }
+    },
   }
 }
 
