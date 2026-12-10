@@ -38,6 +38,7 @@ import { money } from "./shared/types/store"
 import { go, NavLink, NavigationButton, Title, ProductCard, categoryIcons } from "./shared/components/ui"
 import { currentRoute } from "./shared/utils/routing"
 import SeoMetadata from "./shared/components/SeoMetadata"
+import PageSpinner from "./shared/components/PageSpinner"
 const StorePages = lazy(() => import("./storefront/StorePages"))
 const ContentPages = lazy(() => import("./storefront/ContentPages"))
 const Admin = lazy(() => import("./admin/AdminApp"))
@@ -897,15 +898,28 @@ function Shell() {
 }
 function ShellContent({route}:{route:string}) {
   const { setAuth, setRegister, setAuthError } = useShop()
+  const { t } = usePreferences()
+  const [routeLoading, setRouteLoading] = useState(false)
+  const prevRouteRef = useRef(route)
+  useEffect(() => {
+    if (prevRouteRef.current === route) return
+    prevRouteRef.current = route
+    setRouteLoading(true)
+    const timer = window.setTimeout(() => setRouteLoading(false), 260)
+    return () => window.clearTimeout(timer)
+  }, [route])
   if (route.startsWith("/admin"))
     return (
-      <Suspense
-        fallback={
-          <div className="admin-locked">Đang tải trang quản trị...</div>
-        }
-      >
-        <Admin route={route} />
-      </Suspense>
+      <>
+        {routeLoading && <PageSpinner overlay label={t("common.loading")} />}
+        <Suspense
+          fallback={
+            <PageSpinner fullscreen label="Đang tải trang quản trị..." />
+          }
+        >
+          <Admin route={route} />
+        </Suspense>
+      </>
     )
   const path = route.split("?")[0]
   const isStore =
@@ -916,12 +930,11 @@ function ShellContent({route}:{route:string}) {
     path.startsWith("/order/")
   return (
     <>
+      {routeLoading && <PageSpinner overlay label={t("common.loading")} />}
       <Header route={route} />
       <Suspense
         fallback={
-          <div className="container page" role="status">
-            <div className="empty">Đang tải nội dung...</div>
-          </div>
+          <PageSpinner label={t("common.loading")} />
         }
       >
         {path === "/" ? (

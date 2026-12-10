@@ -7,11 +7,21 @@
     <meta name="description" content="TechZone – Linh kiện máy tính chính hãng, PC gaming và dịch vụ công nghệ tận tâm." />
     <meta name="theme-color" content="#2459df" />
     <title>TechZone — Công nghệ cho mọi đam mê</title>
+    <style>
+      @keyframes tz-boot-spin { to { transform: rotate(360deg); } }
+      .tz-boot-loader { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f4f6fa; color: #475467; font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 600; }
+      .tz-boot-spinner { width: 42px; height: 42px; border-radius: 50%; border: 3.5px solid #e2e8f0; border-top-color: #2455d9; border-right-color: #2455d9; animation: tz-boot-spin 0.75s linear infinite; }
+    </style>
     <!-- figma:head-end -->
   </head>
   <body>
     <!-- figma:body-start -->
-    <div id="root"></div>
+    <div id="root">
+      <div class="tz-boot-loader" role="status" aria-live="polite">
+        <span class="tz-boot-spinner" aria-hidden="true"></span>
+        <span>Đang tải TechZone…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- figma:body-end -->
   </body>

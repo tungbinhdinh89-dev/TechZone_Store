@@ -8,6 +8,7 @@ import { ShopContext } from "./shop-context"
 import { currentRoute } from "../utils/routing"
 import { retireCompletedCheckoutIntent } from "../../storefront/checkout/checkout-intent"
 import Notification from "../components/Notification"
+import PageSpinner from "../components/PageSpinner"
 import useShopState from "./useShopState"
 
 export default function ShopProvider({ children }: { children: ReactNode }) {
@@ -94,25 +95,21 @@ export default function ShopProvider({ children }: { children: ReactNode }) {
   return (
     <ShopContext.Provider value={shop}>
       {!shop.db.ready ? (
-        <div className="container page" role="status">
-          <h1>
-            {shop.db.error
-              ? "Chưa thể tải dữ liệu cửa hàng"
-              : "Đang tải cửa hàng…"}
-          </h1>
-          {shop.db.error && (
-            <>
-              <p role="alert">{shop.db.error}</p>
-              <Button
-                onClick={() => {
-                  void api.refresh().catch(() => {})
-                }}
-              >
-                Thử lại
-              </Button>
-            </>
-          )}
-        </div>
+        shop.db.error ? (
+          <div className="container page" role="status">
+            <h1>Chưa thể tải dữ liệu cửa hàng</h1>
+            <p role="alert">{shop.db.error}</p>
+            <Button
+              onClick={() => {
+                void api.refresh().catch(() => {})
+              }}
+            >
+              Thử lại
+            </Button>
+          </div>
+        ) : (
+          <PageSpinner fullscreen heading label="Đang tải cửa hàng…" />
+        )
       ) : (
         <>
           {shop.db.error && (

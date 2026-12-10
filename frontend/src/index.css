@@ -1464,3 +1464,80 @@ footer { background: var(--tz-white); }
 :root[data-theme="dark"] .order-status-badge[data-status=shipping] { color: #d8b4fe; background: #3b0764; border-color: #6b21a8; }
 :root[data-theme="dark"] .order-status-badge[data-status=completed] { color: #86efac; background: #052e16; border-color: #166534; }
 :root[data-theme="dark"] .order-status-badge[data-status=cancelled] { color: #fca5a5; background: #450a0a; border-color: #991b1b; }
+
+/* Page load & route transition spin loader */
+@keyframes tz-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tz-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.tz-page-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 45vh;
+  padding: 40px 16px;
+}
+.tz-page-loader--fullscreen {
+  min-height: 100vh;
+  background: var(--tz-canvas);
+}
+.tz-page-loader--overlay {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  z-index: 90;
+  background: rgba(244, 246, 250, 0.72);
+  pointer-events: none;
+  animation: tz-fade-in 0.14s ease-out;
+}
+.tz-page-loader-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 28px;
+  border-radius: 14px;
+  background: var(--tz-white);
+  border: 1px solid var(--tz-border);
+  box-shadow: var(--tz-shadow);
+}
+.tz-spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3.5px solid var(--tz-border);
+  border-top-color: var(--tz-blue);
+  border-right-color: var(--tz-blue);
+  animation: tz-spin 0.75s linear infinite;
+}
+.tz-page-loader-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tz-slate);
+}
+:root[data-theme="dark"] .tz-page-loader--overlay {
+  background: rgba(11, 17, 32, 0.72);
+}
+:root[data-theme="dark"] .tz-spinner {
+  border-color: #334155;
+  border-top-color: var(--tz-blue);
+  border-right-color: var(--tz-blue);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tz-spinner {
+    animation-duration: 1.8s;
+  }
+  .tz-page-loader--overlay {
+    animation: none;
+  }
+}
