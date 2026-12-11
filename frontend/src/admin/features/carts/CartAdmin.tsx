@@ -1,5 +1,6 @@
 import usePortalFilter from "../../hooks/usePortalFilter"
 import { useState } from "react"
+import { Loader2 } from "lucide-react"
 import { Button, Modal, SelectField } from "../../ui/AdminControls"
 import { InputField } from "../../../shared/components/FormFields"
 import { useShop } from "../../../shared/state/shop-context"
@@ -20,7 +21,7 @@ function CartDetail({id,onClose}:{id:string;onClose:()=>void}) {
   const {item,error}=useRemoteItem<Detail>("carts",id)
   const next: Record<Status,Status[]> = {unprocessed:["processing"],processing:["processed","unprocessed"],processed:["unprocessed"]}
   return <Modal isOpen onClose={onClose} title={`Giỏ hàng #${id}`} size="large" className="tz-modal">
-    {error ? <p role="alert">{error}</p> : !item ? <p role="status">Đang tải giỏ hàng…</p> : <div className="form-stack">
+    {error ? <p role="alert">{error}</p> : !item ? <div className="ta-inline-spin" role="status"><Loader2 size={16} className="ta-spin" aria-hidden="true" /><span>Đang tải giỏ hàng…</span></div> : <div className="form-stack">
       <p><strong>{item.owner?.name || `Thành viên #${item.userId}`}</strong> · {item.owner?.email}</p>
       <p>Trạng thái: <strong>{labels[item.status]}</strong> · Phiên bản {item.version}</p>
       <p className="muted">Cập nhật: {new Date(item.updatedAt).toLocaleString("vi-VN")}{item.processedBy && ` · Admin #${item.processedBy}`}</p>

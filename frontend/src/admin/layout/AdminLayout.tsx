@@ -26,6 +26,7 @@ import {
   Moon,
   Layers,
   Percent,
+  Loader2,
 } from "lucide-react"
 import { usePreferences, type TranslationKey } from "../../shared/state/preferences"
 import { SidebarProvider, useSidebar } from "../ui/tailadmin/upstream/SidebarContext"
@@ -129,7 +130,7 @@ function LayoutContent({
   section: string
   children: ReactNode
 }) {
-  const { isExpanded, isMobileOpen, toggleSidebar, toggleMobileSidebar } =
+  const { isExpanded, isMobile, isMobileOpen, toggleSidebar, toggleMobileSidebar } =
     useSidebar()
   const { user, db, act, busy } = useShop()
   const { lang, toggleLang, theme, toggleTheme, t } = usePreferences()
@@ -200,7 +201,7 @@ function LayoutContent({
     })
   return (
     <div
-      className={`ta-portal ${isExpanded ? "" : "ta-collapsed"} ${
+      className={`ta-portal ${!isMobile && !isExpanded ? "ta-collapsed" : ""} ${
         isMobileOpen ? "ta-mobile-open" : ""
       }`}
     >
@@ -228,23 +229,35 @@ function LayoutContent({
         id="portal-sidebar"
         className="ta-sidebar"
         aria-label="Menu quản trị"
-        inert={!isMobileOpen && window.innerWidth < 1024}
+        inert={isMobile && !isMobileOpen}
       >
-        <NavLink
-          className="ta-brand"
-          to="/admin/dashboard"
-          aria-label="TechZone - Tổng quan"
-        >
-          <span className="ta-brand-mark" aria-hidden="true">
-            <Zap size={15} strokeWidth={2} />
-          </span>
-          <span>
-            TechZone
-            <span className="ta-brand-sub">
-              {t("admin.portalSubtitle")}
+        <div className="ta-sidebar-top">
+          <NavLink
+            className="ta-brand"
+            to="/admin/dashboard"
+            aria-label="TechZone - Tổng quan"
+          >
+            <span className="ta-brand-mark" aria-hidden="true">
+              <Zap size={15} strokeWidth={2} />
             </span>
-          </span>
-        </NavLink>
+            <span className="ta-brand-text">
+              TechZone
+              <span className="ta-brand-sub">
+                {t("admin.portalSubtitle")}
+              </span>
+            </span>
+          </NavLink>
+          {isMobile && (
+            <button
+              type="button"
+              className="ta-close ta-mobile-close"
+              aria-label="Đóng menu quản trị"
+              onClick={toggleMobileSidebar}
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
         <nav aria-label="Chức năng quản trị" className="ta-accordion-nav">
           <NavLink
             to="/admin/dashboard"
@@ -270,7 +283,14 @@ function LayoutContent({
                   className={`ta-accordion-trigger ${hasActive ? "has-active" : ""}`}
                   aria-expanded={isOpen}
                   aria-controls={`ta-group-${group.id}`}
-                  onClick={() => setOpenGroup(isOpen ? null : group.id)}
+                  onClick={() => {
+                    if (!isMobile && !isExpanded) {
+                      toggleSidebar()
+                      setOpenGroup(group.id)
+                      return
+                    }
+                    setOpenGroup(isOpen ? null : group.id)
+                  }}
                   title={groupLabel}
                 >
                   <GroupIcon size={16} strokeWidth={1.6} />
@@ -339,12 +359,10 @@ function LayoutContent({
               aria-label="Đóng/mở menu quản trị"
               aria-controls="portal-sidebar"
               aria-expanded={
-                window.innerWidth < 1024 ? isMobileOpen : isExpanded
+                isMobile ? isMobileOpen : isExpanded
               }
               onClick={() =>
-                window.innerWidth >= 1024
-                  ? toggleSidebar()
-                  : toggleMobileSidebar()
+                isMobile ? toggleMobileSidebar() : toggleSidebar()
               }
             >
               {isMobileOpen ? <X size={20} /> : <Menu size={20} />}
@@ -378,7 +396,7 @@ function LayoutContent({
             </div>
             <IconButton
               className="ta-refresh"
-              icon={<RefreshCw size={18} />}
+              icon={<RefreshCw size={18} className={busy ? "ta-spin" : ""} />}
               aria-label={t("admin.reloadData")}
               variant="neutral"
               disabled={busy}
@@ -404,6 +422,12 @@ function LayoutContent({
           </div>
         </header>
         <main id="portal-main" tabIndex={-1} className="ta-content">
+          {busy && db.ready && (
+            <div className="ta-busy-banner" role="status" aria-live="polite">
+              <Loader2 size={15} className="ta-spin" aria-hidden="true" />
+              <span>Đang tải dữ liệu…</span>
+            </div>
+          )}
           {db.error ? (
             <>
               <Alert
@@ -418,6 +442,11 @@ function LayoutContent({
                 Thử kết nối lại
               </Button>
             </>
+          ) : !db.ready ? (
+            <div className="ta-loading-screen" role="status" aria-live="polite">
+              <Loader2 size={28} className="ta-spin" aria-hidden="true" />
+              <span>Đang tải dữ liệu quản trị…</span>
+            </div>
           ) : (
             children
           )}

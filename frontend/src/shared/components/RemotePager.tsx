@@ -1,5 +1,5 @@
 import ReactPaginate from "react-paginate"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
 import { Button } from "../../admin/ui/AdminControls"
 import type { Pagination } from "../types/store"
 import { usePortal } from "../../admin/layout/portal-context"
@@ -23,7 +23,14 @@ export default function RemotePager({ pagination, onPage, loading = false, error
   const route = currentRoute()
   return <nav className={`list-pagination ${portal ? "ta-pagination" : ""}`} aria-label="Phân trang danh sách" aria-busy={loading}>
     {error ? <div className="pagination-error"><p role="alert">{error}</p>{onRetry && <Button variant="neutral" onClick={onRetry}>Thử lại</Button>}</div> : <>
-      <p className="pagination-summary" role="status">{loading ? "Đang tải dữ liệu…" : `${pagination.total} kết quả · Trang ${page}/${last}`}</p>
+      <p className="pagination-summary" role="status">
+        {loading ? (
+          <span className="ta-inline-spin">
+            <Loader2 size={15} className="ta-spin" aria-hidden="true" />
+            <span>Đang tải dữ liệu…</span>
+          </span>
+        ) : `${pagination.total} kết quả · Trang ${page}/${last}`}
+      </p>
       <PaginationControl
         containerClassName="pagination-controls"
         pageCount={last}
